@@ -1380,7 +1380,7 @@ These are source-level sequential hunk-context checks, not a complete local `git
 
 ### Workflow correction
 
-Commit `6b3fa17a23de908b63f5cf7a316a433f2cf96548` was the earlier 95-patch workflow revision. It is superseded by workflow commits `a5564c186f65041bbb2ffed9d34b0162973c2e6f` and `f000c59e8e094a585a773c6e0ffa4a38557f1a2f`, which now encode 92 candidate patches and verify the added 0070/0072/0097 dispositions. The workflow remains manual-only and has not been run.
+Commit `6b3fa17a23de908b63f5cf7a316a433f2cf96548` was the earlier 95-patch workflow revision. It is superseded by workflow commits `a5564c186f65041bbb2ffed9d34b0162973c2e6f`, `f000c59e8e094a585a773c6e0ffa4a38557f1a2f` and `17f20c70458278dccc77da14b6fd9b1417fb9209`, which encode 92 candidate patches and verify the 0070/0072/0097 dispositions, including the guard/teardown folded into 0070. The workflow remains manual-only and has not been run.
 
 ### Immediate next work
 
