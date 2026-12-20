@@ -32,8 +32,8 @@ Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
  src/kernel/memoryAddressSpace.inc | 17 +++++++++++++++++
  tools/hybrid/build_kyty_gpu.py | 16 +++++++++++++---
  tools/hybrid/gen_kyty_gpu_exports.py | 15 ++++++++-------
- tests/hybrid/kytyGpuLoadTest.c | 5 ++---
- 10 files changed, 189 insertions(+), 70 deletions(-)
+ tests/hybrid/kytyGpuLoadTest.c | 4 ++--
+ 10 files changed, 189 insertions(+), 69 deletions(-)
 diff --git a/src/hybrid/kytyGpuApi.h b/src/hybrid/kytyGpuApi.h
 index b62835a0..a1a8d609 100644
 --- a/src/hybrid/kytyGpuApi.h
