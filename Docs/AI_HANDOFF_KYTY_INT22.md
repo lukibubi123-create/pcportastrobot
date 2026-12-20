@@ -701,7 +701,7 @@ User's gaming performance control is AstroHybrid v1.2.33. They found v1.2.34 wor
 
 ## Immediate next action
 
-Resume the numeric sequence at patch 0040. Patch 0007 has received a static API review; patch 0008 has been reduced to its one remaining independent test guard. Patches 0001 and 0002 are locally apply-checked and re-applied sequentially against the uploaded int22 snapshot; patch 0002's corrected tree matches the previous local application. Patches 0003–0006 have been reviewed against int22 APIs and adapted where noted, but the cumulative bridge has not been locally applied or built. Do not jump ahead to patch 0029.
+Resume the numeric sequence at patch 0041. Patch 0007 has received a static API review; patch 0008 has been reduced to its one remaining independent test guard. Patches 0001 and 0002 are locally apply-checked and re-applied sequentially against the uploaded int22 snapshot; patch 0002's corrected tree matches the previous local application. Patches 0003–0006 have been reviewed against int22 APIs and adapted where noted, but the cumulative bridge has not been locally applied or built. Do not jump ahead to patch 0029.
 
 Patches 0026–0027 have adapted patch artifacts and local checks for the modified int22 source hunks, but patch 0026's two new low-latency files were not fully applied locally; neither patch has been built or runtime-tested. Patch 0028 is intentionally excluded as documented above. Patches 0003–0013 still need a local sequential apply/build, and bridge-dependent patches 0018, 0022 and 0023 still need to be tested against the cumulative adapted bridge.
 
@@ -1249,3 +1249,21 @@ File:
 
 No patch-file rewrite was needed. Validation base:
 `2f6ad0e0fbbafdec75d34a4d04e281ff835adfbe`
+
+
+### Patch 0040 — ultrawide aspect recognition for DLSS Frame Generation
+
+File:
+`Source/kyty-hybrid/0040-feat-hybrid-accept-ultrawide-render-aspects-for-DLSS.patch`
+
+Classification: **dependent on excluded patch 0030 (Streamline/DLSS Frame Generation integration); not part of the active int22 stack.**
+
+Evidence:
+- The patch edits `RenderExecutor::NoteFrameGenCamera` and calls `FrameGen::CameraWanted()` / `FrameGen::SetCamera()`.
+- Pinned int22 `src/graphics/host_gpu/renderer/dlss.cpp` has no `NoteFrameGenCamera`, `FrameGen::CameraWanted`, or `FrameGen::SetCamera`. The target implementation is supplied by the excluded Frame Generation integration, not by int22.
+- Applying only this aspect-ratio hunk to int22 would be impossible and inventing a replacement camera hook would amount to porting the excluded Frame Generation subsystem.
+
+If patch 0030 is reconsidered later, also harden its proposed aspect check with `std::isfinite(m[0])`, `std::isfinite(m[5])`, and `std::isfinite(aspect)`: NaN comparisons against the 1.0–4.0 bounds are false and should not allow an invalid projection through. The current patch computes the ratio before validating `m[0]`; guard against zero/invalid values before relying on it.
+
+No source changes or patch commit made for 0040. Pinned int22 source blob:
+`4102a957740cc42f357292a50b0391c43c3e293e`.
