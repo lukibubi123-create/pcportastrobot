@@ -33,7 +33,7 @@ index e68eb740..677582ba 100644
  
  #include <SDL3/SDL.h>
  
-@@ -481,6 +484,32 @@ bool BridgeGuestAccessFault(const Common::HostException::ExceptionInfo& info) {
+@@ -481,7 +484,32 @@ bool BridgeGuestAccessFault(const Common::HostException::ExceptionInfo& info) {
  		case CoreAccess::Execute: access = GpuAccess::Execute; break;
  		default: return false;
  	}
