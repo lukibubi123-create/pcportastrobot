@@ -10,7 +10,6 @@ Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
  1 file changed, 24 insertions(+), 3 deletions(-)
 
 diff --git a/src/graphics/presentation/videoOut.cpp b/src/graphics/presentation/videoOut.cpp
-index 4b73fdb1..3f17232a 100644
 --- a/src/graphics/presentation/videoOut.cpp
 +++ b/src/graphics/presentation/videoOut.cpp
 @@ -892,6 +892,13 @@ constexpr std::array<uint32_t, 10> FRAME_LIMITS {30, 35, 40, 45, 50, 55, 60, 90,
@@ -72,7 +71,7 @@ index 4b73fdb1..3f17232a 100644
 +		                                        ? g_custom_frame_limit.load(std::memory_order_relaxed)
 +		                                        : FRAME_LIMITS[choice])
 +		                                 : 0u;
- 		const bool absolute = g_present_abs_vblank.On() ||
+ 		const bool absolute = g_present_abs_vblank.On() || ready_flips ||
  		                      (limit_enabled && Config::GetPresentMode() == Config::PresentMode::Immediate);
  		bool       behind      = false; // a vblank deadline was missed: may present a blank frame
 -- 
