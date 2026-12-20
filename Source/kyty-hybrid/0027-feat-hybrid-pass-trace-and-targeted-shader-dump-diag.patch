@@ -70,7 +70,7 @@ index 0000000..fee8fff
 +		char* end = nullptr;
 +		const auto seconds = std::strtoll(value, &end, 10);
 +		if (end == value || *end != '\0' || seconds <= 0 || seconds > 86400) {
-+			g_state.store(3, std::memory_order_relaxed);
++			g_state.store(3, std::memory_order_release);
 +			return false;
 +		}
 +		g_start_ns.store(NowNs() + static_cast<int64_t>(seconds) * 1'000'000'000LL,
@@ -84,14 +84,14 @@ index 0000000..fee8fff
 +// A guest flip was reserved (any thread): starts tracing when due, stops after 3 flips.
 +inline void NoteFlip() {
 +	using namespace Detail;
-+	auto state = g_state.load(std::memory_order_relaxed);
++	auto state = g_state.load(std::memory_order_acquire);
 +	if (state == 0) {
 +		(void)Active();
-+		state = g_state.load(std::memory_order_relaxed);
++		state = g_state.load(std::memory_order_acquire);
 +	}
 +	if (state == 1 && NowNs() >= g_start_ns.load(std::memory_order_relaxed)) {
 +		int expected = 1;
-+		if (g_state.compare_exchange_strong(expected, 4, std::memory_order_relaxed)) {
++		if (g_state.compare_exchange_strong(expected, 4, std::memory_order_acq_rel)) {
 +			g_flips.store(0, std::memory_order_relaxed);
 +			g_state.store(2, std::memory_order_release);
 +			std::printf("PassTrace flip start; tracing the next 3 flips\n");
@@ -101,9 +101,11 @@ index 0000000..fee8fff
 +	}
 +	if (state == 2) {
 +		const auto flips = g_flips.fetch_add(1, std::memory_order_relaxed) + 1;
-+		if (flips <= 3) { std::printf("PassTrace flip %u\n", flips); }
++		if (flips <= 3) {
++			std::printf("PassTrace flip %u\n", flips);
++		}
 +		if (flips >= 3) {
-+			g_state.store(3, std::memory_order_relaxed);
++			g_state.store(3, std::memory_order_release);
 +			std::fflush(stdout);
 +		}
 +	}
