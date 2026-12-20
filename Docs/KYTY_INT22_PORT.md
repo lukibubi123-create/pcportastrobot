@@ -84,3 +84,10 @@ The next decisive step is to use a real local/cloud checkout of the pinned int22
 - Run #56 (`50650545870`) checked out the pinned base and manifest, then failed at the ABI 1.4 pad-output patch (git-am sequence item 12; file `0013`). The bridge hunk's context/offset needed rebasing; no build was started.
 - The ABI 1.4 patch was corrected: trigger effects are no longer cleared on every unchanged poll, the trigger loop braces are fixed, and the ABI-size hunk and all hunk counts/offsets were reconciled. This remains unverified until the next workflow apply succeeds.
 - Run #57 (`50650986908`) and the subsequent queued validation are in progress/pending; inspect their actual patch and build results before updating the disposition ledger further.
+
+
+### Follow-up on ABI 1.4 patch validation (2026-12-20)
+
+- Runs #58 (`50651055493`) and #59 (`50651242190`) still used earlier revisions of patch 0013 and failed at the final `ApiInit` hunk. Their artifacts show that the pinned base's `ApiInit` condition itself matches the intended replacement; the actual issue was inconsistent new-file hunk offsets after the inserted relay code.
+- Recomputed the cumulative offsets from the preceding hunks: `Relay` log hunk starts at new line 286, the pad-publish hunk at new line 312, and the `ApiInit` hunk at new line 454. Corrected the patch accordingly; the final hunk has 2 old/2 new lines.
+- Run #60 (`50651358015`) is validating this corrected revision. Await its actual apply result before proceeding.
