@@ -58,12 +58,22 @@ index 0000000..fee8fff
 +		return false;
 +	}
 +	if (state == 0) {
++		int expected = 0;
++		if (!g_state.compare_exchange_strong(expected, 4, std::memory_order_relaxed)) {
++			return false;
++		}
 +		const char* value = std::getenv("ASTROHYBRID_PASS_TRACE");
 +		if (value == nullptr || value[0] == '\0' || value[0] == '0') {
 +			g_state.store(3, std::memory_order_relaxed);
 +			return false;
 +		}
-+		g_start_ns.store(NowNs() + static_cast<int64_t>(std::strtoll(value, nullptr, 10)) * 1'000'000'000LL,
++		char* end = nullptr;
++		const auto seconds = std::strtoll(value, &end, 10);
++		if (end == value || *end != '\0' || seconds <= 0 || seconds > 86400) {
++			g_state.store(3, std::memory_order_relaxed);
++			return false;
++		}
++		g_start_ns.store(NowNs() + static_cast<int64_t>(seconds) * 1'000'000'000LL,
 +		                 std::memory_order_relaxed);
 +		g_state.store(1, std::memory_order_relaxed);
 +		return false;
@@ -167,13 +177,21 @@ index 14c9fae..829a3d1 100644
 +				              static_cast<unsigned long long>(source.address),
 +				              static_cast<unsigned long long>(source.size));
 +				line += part;
-+				const auto* words = reinterpret_cast<const uint32_t*>(source.address);
-+				const auto  count = std::min<uint64_t>(24, source.size / 4);
++				uint64_t readable_size = 0;
++				const auto requested = std::min<uint64_t>(source.size, 24 * sizeof(uint32_t));
++				if (!HostMemoryQueryReadable(source.address, requested, readable_size)) {
++					line += " [unreadable]";
++					continue;
++				}
++				const auto* bytes = reinterpret_cast<const uint8_t*>(source.address);
++				const auto  count = std::min<uint64_t>(24, readable_size / sizeof(uint32_t));
 +				for (uint64_t i = 0; i < count; i++) {
++					uint32_t word = 0;
 +					float value = 0;
-+					std::memcpy(&value, &words[i], 4);
++					std::memcpy(&word, bytes + i * sizeof(word), sizeof(word));
++					std::memcpy(&value, &word, sizeof(value));
 +					std::snprintf(part, sizeof(part), " [%llu]%08x=%g", static_cast<unsigned long long>(i * 4),
-+					              words[i], static_cast<double>(value));
++					              word, static_cast<double>(value));
 +					line += part;
 +				}
 +			}
