@@ -246,10 +246,11 @@ index b6da560a..e9b970a7 100644
  	}
 -	return g_host.add_gpu_event(g_host.user, equeue, KYTY_GPU_EVENT_EOP_INTERRUPT, id, udata);
 +	const int added = g_host.add_gpu_event(g_host.user, equeue, KYTY_GPU_EVENT_EOP_INTERRUPT, id, udata);
-+	if (added != 0 || g_proxy == EventQueue::KERNEL_EQUEUE_INVALID) {
++	if (added != 0) {
 +		return added;
 +	}
 +	std::lock_guard lock(g_proxy_mutex);
++	if (g_proxy == EventQueue::KERNEL_EQUEUE_INVALID) return added;
 +	if (g_proxy_eop.insert(id).second &&
 +	    Libs::Graphics::Gen5Driver::AgcDriverAddEqEvent(g_proxy, id, nullptr) != 0) {
 +		Log(2, "sceAgcDriverAddEqEvent: Kyty refused the proxy registration for id %d", id);
@@ -274,10 +275,11 @@ index b6da560a..e9b970a7 100644
  	}
 -	return g_host.add_gpu_event(g_host.user, equeue, KYTY_GPU_EVENT_FLIP, handle, udata);
 +	const int added = g_host.add_gpu_event(g_host.user, equeue, KYTY_GPU_EVENT_FLIP, handle, udata);
-+	if (added != 0 || g_proxy == EventQueue::KERNEL_EQUEUE_INVALID) {
++	if (added != 0) {
 +		return added;
 +	}
 +	std::lock_guard lock(g_proxy_mutex);
++	if (g_proxy == EventQueue::KERNEL_EQUEUE_INVALID) return added;
 +	if (g_proxy_flip.insert(handle).second &&
 +	    Libs::VideoOut::VideoOutAddFlipEvent(g_proxy, handle, nullptr) != 0) {
 +		Log(2, "sceVideoOutAddFlipEvent: Kyty refused the proxy registration for handle %d", handle);
