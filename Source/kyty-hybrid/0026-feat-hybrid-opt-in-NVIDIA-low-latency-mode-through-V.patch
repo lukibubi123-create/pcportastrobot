@@ -76,7 +76,7 @@ new file mode 100644
 index 00000000..fe23dea6
 --- /dev/null
 +++ b/src/graphics/presentation/window/lowLatency.cpp
-@@ -0,0 +1,386 @@
+@@ -0,0 +1,395 @@
 +#include "graphics/presentation/window/lowLatency.h"
 +
 +#include "graphics/host_gpu/vulkanCommon.h"
