@@ -6,7 +6,7 @@ Updated: 2026-12-20
 
 - Repository: `lukibubi123-create/KytyInt22`
 - Branch: `ci/linux-release/u59-windows-20261118-int22`
-- Current head: `deeb72c154cbed3b1dc092cfb84483b3f608a5f4`
+- Current head: `a753bfb27dba7ee04f21584d7690ae78f3d34e6d`
 - Starting base: `85594a563b4c35b3d4f4cb05ceb828b7801d2732`
 - Patch source: `lukibubi123-create/pcportastrobot:Source/kyty-hybrid/`
 
@@ -111,3 +111,13 @@ The 97-patch inventory remains a bookkeeping baseline, not a final acceptance de
 - Ported patch 0088 to `drawPrep/readSet.h`: when sorted reads are disjoint under the existing page-boundary join rule, finalized ranges now point directly into the recorded-byte storage instead of copying into `m_merged`. Overlapping/adjacent reads retain the original conflict-checking merge path. Added fragmented-tail, reset, and disjoint-range coverage to `DrawPrepTests.cpp`. The fast path is deliberately after the existing lean-mode failure/online checks so it cannot clear ranges already assembled by lean recording. Commits: `da06add60ed284c52b95d168852f242f7db1cab1` and corrective `913960ab5dcdd48e8dda3bf639f879974efef365`.
 - Adapted patch 0093 to int22's current allocator (which has no matching `InVramImageCooldown` path): sparse-image allocations and native image creation first request VMA's within-budget allocation flag when driver usage is reportable and system-memory fallback is enabled. On allocation failure, retry without the budget gate; native image creation then retains its existing system-memory fallback behavior. Verified that the pinned VMA submodule revision defines `VMA_ALLOCATION_CREATE_WITHIN_BUDGET_BIT`. Commit: `deeb72c154cbed3b1dc092cfb84483b3f608a5f4`.
 - The read-set changes, descriptor recovery, PRT selector changes, pending-retirement accounting, and image allocation changes have been re-fetched from the target branch. These are structural checks only; no full int22 build, shader compilation, or runtime test has been completed.
+
+
+- Ported patch 0077: `MemoryTracker::SumRegions` now has a direct single-region path while retaining the same acquire-load order and missing-region behavior; added one-byte, boundary-crossing, dirty-signature and invalid-range assertions. Commit: `06ce49101a6382550b81fa1936c8e6b2a887c321`.
+- Ported patch 0078: draw-prep shader data now resizes retained storage, writes the validated user-data prefix directly and zeroes the remainder once, instead of clear/reserve/append plus a second fill. Same commit as 0077.
+- Ported patch 0079: same-tick shader-upload site-cache hits now return through the `reused(...)` path, so the caller's descriptor/push-shadow reuse accounting sees the allocation as reused. Commit: `a97ff0db624fa0445a101468d4f46a72081ddcf8`.
+- Ported patch 0080: prefetch policy is sampled once per prepared stage, then the hot loop issues hints directly; the existing per-binding API retains its guarded behavior for other callers. Same commit as 0079.
+- Ported patch 0081: descriptor reuse hashing classifies each write's descriptor type once; matching checks the full typed array slice with a single bounds check and `std::equal`. Commit: `8b1bdc7ce3cf61b2714f4bf3d1dc2fc377f6cbd8`.
+- Ported patch 0082: `DescriptorHeap` caches the last layout's map-node pointer and invalidates it before both `m_sets.clear()` sites. Ported patch 0083: stream-ring alignment uses a mask fast path for power-of-two alignments, retaining the general overflow-checked path otherwise. Commit: `a753bfb27dba7ee04f21584d7690ae78f3d34e6d`.
+- Patch 0097 does not need the older patch body: the current int22 target already has the newer `ReserveRules`/`ComputeCoreBudget` implementation behind `KYTY_CPU_RESERVE_SCALE`, including small-CPU one-logical fallback and forced-processor handling.
+- Re-fetched all changed files and checked the expected branches, cache invalidation sites and helper declarations. No full C++ build or runtime measurement was available.
