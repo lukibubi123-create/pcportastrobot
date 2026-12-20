@@ -6,6 +6,19 @@ This file is an operational handoff for continuing the port in a later ChatGPT c
 
 Port the Windows-relevant AstroHybrid v1.2.33 Kyty patch stack onto KytyPS5 int22. Preserve the v1.2.33 baseline and its behaviour. Do not silently skip failed patches, force-apply hunks, or trigger Actions after unverified edits. Resolve conflicts semantically against the actual int22 source.
 
+## Current state — 2026-12-20
+
+This section supersedes older progress notes below where they disagree.
+
+- Original directory: 97 numbered patches. Current dispositions: **90 candidates**, **2 deferred** (0028/0070), **1 subsumed** (0072), **3 already present** (0011/0094/0097), **1 Linux-only exclusion** (0068).
+- 0005: lazy resolver C linkage corrected; event-proxy handle checks moved under the proxy mutex.
+- VMA dependency chain 0043 → 0058 → 0061 → 0065 → 0073 → 0093 has been replayed against pinned int22 vma.cpp; all hunks matched in order.
+- Texture memo chain 0001 → 0075 now applies in order after rebasing 0075 onto the SlotRef/SlotEntry helpers.
+- Buffer-cache chain 0024 → 0080 → 0085 now applies in order. The bounded-GC patch includes the asynchronous-download path and preserves int22's exclusion filters.
+- 0094 is already present in pinned int22: its live switch and both eager-readback gates exist in bufferCache.cpp; workflow skips it and verifies those markers.
+- These are source-level checks, not a full cumulative git am, Windows build, tests or runtime validation. Latest confirmed Actions run #62 (50651660494) failed at patch 0013 before build. The recent edits have not triggered another run. Finish the code review, then run one cumulative validation.
+- Do not use the older 92-candidate/2-already-present figures or old run #60 status in the historical notes as current state.
+
 ## Repositories and pinned revisions
 
 - Target fork: https://github.com/lukibubi123-create/pcportastrobot
@@ -26,7 +39,7 @@ The v1.2.33 `Source/kyty-hybrid/` directory contains 97 numbered patch files (00
 - `0072-fix-xess-guard-windows.h-and-XeSS-runtime-loader-wit.patch`: subsumed into the Windows/runtime guard folded into the adapted 0070 artifact; it is not a standalone patch.
 - `0097-perf-scale-small-cpu-reservation.patch`: already present in the pinned int22 base through `ReserveRules`/`ComputeCoreBudget` and `KYTY_CPU_RESERVE_SCALE`.
 
-The **provisional** sequential application set is therefore 92 patches, with 2 deferred (0028, 0070), 1 subsumed (0072), 1 already present (0097), and 1 Linux-specific exclusion (0068). Keep all 97 original files for provenance and numeric order. This 92-count is a disposition update, not proof that the 92 patches apply; do not dispatch the workflow until local sequential validation is possible. Do not import post-v1.2.33 AstroHybrid changes.
+The **provisional** sequential application set is therefore 90 patches, with 2 deferred (0028, 0070), 1 subsumed (0072), 3 already present (0011, 0094, 0097), and 1 Linux-specific exclusion (0068). Keep all 97 original files for provenance and numeric order. This 92-count is a disposition update, not proof that the 92 patches apply; do not dispatch the workflow until local sequential validation is possible. Do not import post-v1.2.33 AstroHybrid changes.
 
 ## Mandatory per-patch procedure
 
