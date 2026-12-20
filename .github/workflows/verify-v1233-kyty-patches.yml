@@ -51,17 +51,22 @@ jobs:
           New-Item -ItemType Directory -Force validation-logs | Out-Null
           Start-Transcript -Path validation-logs\apply-transcript.txt
           try {
-            # Windows checkout may convert patch files to CRLF. Restore the patch repo with
-            # autocrlf disabled so git am receives the original LF-formatted mbox files.
+            # Normalize every mbox patch explicitly: Windows checkouts may materialize CRLF
+            # even after core.autocrlf is disabled, while git am expects LF patch framing.
             git -C port config core.autocrlf false
             git -C port reset --hard HEAD
             git -C kyty config core.autocrlf false
             git -C kyty reset --hard dd9f9901dbafc5419a8f8e98b8bda0eb80492b2c
-
+            $utf8NoBom = [System.Text.UTF8Encoding]::new($false)
+            Get-ChildItem 'port/Source/kyty-hybrid' -File -Filter '*.patch' | ForEach-Object {
+              $text = [System.IO.File]::ReadAllText($_.FullName)
+              $text = $text.Replace("`r`n", "`n").Replace("`r", "`n")
+              [System.IO.File]::WriteAllText($_.FullName, $text, $utf8NoBom)
+            }
             $firstPatchPath = (Get-ChildItem 'port/Source/kyty-hybrid' -File -Filter '0001-*.patch' | Select-Object -First 1).FullName
             if (!$firstPatchPath) { throw 'Patch 0001 is missing.' }
-            $firstPatch = Get-Content $firstPatchPath -Raw
-            if ($firstPatch.Contains("`r")) { throw 'Patch checkout still contains CR characters after autocrlf reset.' }
+            $firstPatch = [System.IO.File]::ReadAllText($firstPatchPath)
+            if ($firstPatch.Contains("`r")) { throw 'Patch normalization left CR characters in patch 0001.' }
             $original = @(Get-ChildItem 'astro-v1233/Source/kyty-hybrid' -File -Filter '*.patch' | Sort-Object Name | ForEach-Object Name)
             $adapted = @(Get-ChildItem 'port/Source/kyty-hybrid' -File -Filter '*.patch' | Sort-Object Name | ForEach-Object Name)
             Write-Host "Original patch files: $($original.Count)"
