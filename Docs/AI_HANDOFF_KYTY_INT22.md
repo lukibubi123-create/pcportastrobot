@@ -185,6 +185,19 @@ Classification: **no int22 adaptation identified**.
 
 Not locally applied yet because the cumulative hybrid files from 0003–0007 are not materialized in the local worktree; Windows test execution remains outstanding.
 
+
+### Patch 0009
+
+Original:
+`Source/kyty-hybrid/0009-chore-hybrid-snapshot-Claude-milestone-4-build-work.patch`
+
+Classification: **no int22 source adaptation identified**.
+- Adds renderer configuration from environment variables: present mode, shader optimization and vblank frequency. int22's `ConfigOptions` still has all three fields and the referenced enum values.
+- Updates the hybrid build script to locate `clang-cl.exe`/`lld-link.exe` beside the compiler recorded in `CMakeCache.txt` and to use `CMAKE_HOME_DIRECTORY`; those are standard CMake cache entries.
+- Expected preimage IDs match the outputs of patches 0006–0007, and the fork artifact exactly matches the pinned original.
+
+Static review only; the Windows build script has not yet been executed against an int22 build directory.
+
 ## Existing workflow history
 
 Workflow:
@@ -222,4 +235,4 @@ User's gaming performance control is AstroHybrid v1.2.33. They found v1.2.34 wor
 
 ## Immediate next action
 
-Continue with patch 0009 against the cumulative int22 source state. Patches 0003–0008 still need a local sequential apply/build. Patch 0006's three memory-source hunks have been separately adapted and apply-checked; the bridge-dependent hunks await the earlier added files. Keep the port ledger precise and do not claim a full build. Maintain this progress ledger after each meaningful result. Do not mark the port complete until the full stack applies, the resulting source builds, and runtime tests are recorded.
+Continue with patch 0010 against the cumulative int22 source state. Patches 0003–0009 still need a local sequential apply/build. Patch 0006's three memory-source hunks have been separately adapted and apply-checked; the bridge-dependent hunks await the earlier added files. Keep the port ledger precise and do not claim a full build. Maintain this progress ledger after each meaningful result. Do not mark the port complete until the full stack applies, the resulting source builds, and runtime tests are recorded.
