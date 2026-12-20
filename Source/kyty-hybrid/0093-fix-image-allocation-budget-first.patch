@@ -63,29 +63,18 @@ diff --git a/src/graphics/host_gpu/vma.cpp b/src/graphics/host_gpu/vma.cpp
  		auto allocate = [&] {
  			if (alloc_info.requiredFlags != 0 && DebugFailImageAllocation()) {
  				return vk::Result::eErrorOutOfDeviceMemory;
-@@ -980,10 +998,21 @@
- 			if (memory_failure(result)) {
- 				// Second fallback (#114): drop the device-local preference completely so VMA
- 				// allocates directly in host-visible system memory instead of failing OOM.
--				alloc_info.preferredFlags = 0;
--				result                    = allocate();
--			}
--			static std::atomic<uint32_t> reported {0};
-+				alloc_info.preferredFlags = 0;
-+				result                    = allocate();
-+			}
+@@ -1150,3 +1150,9 @@
+ 			alloc_info.preferredFlags = VK_MEMORY_PROPERTY_DEVICE_LOCAL_BIT;
+ 			result                    = allocate();
 +			if (memory_failure(result) && alloc_info.flags != 0) {
-+				// Budget estimates are not hard allocation limits. Keep the pre-existing
-+				// unrestricted recovery as a last resort, including on unified-memory GPUs.
++				// Budget estimates are not hard allocation limits. Retry without the budget gate.
 +				alloc_info.flags = 0;
-+				alloc_info.preferredFlags = VK_MEMORY_PROPERTY_DEVICE_LOCAL_BIT;
 +				result = allocate();
 +				if (memory_failure(result)) {
 +					alloc_info.preferredFlags = 0;
 +					result = allocate();
 +				}
 +			}
-+			static std::atomic<uint32_t> reported {0};
- 			if (reported.fetch_add(1, std::memory_order_relaxed) < 8) {
- 				std::fprintf(stderr, "Vulkan: video memory full, %s: %ux%ux%u format=%d layers=%u levels=%u "
- 				     "(KYTY_IMAGE_SYSMEM_FALLBACK)\n",
+ 			static std::atomic<uint32_t> reported {0};
+-- 
+2.55.0.windows.5
