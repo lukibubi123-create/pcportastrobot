@@ -1,14 +1,7 @@
 name: Verify adapted AstroHybrid patches on Kyty int22
 
 on:
-  push:
-    branches:
-      - kyty-int22-port
-    paths:
-      - ".github/workflows/verify-v1233-kyty-patches.yml"
-      - "Source/kyty-hybrid/**"
-      - "Docs/KYTY_INT22_PORT.md"
-      - "Docs/AI_HANDOFF_KYTY_INT22.md"
+  # Manual only until the adapted series has been locally validated end-to-end.
   workflow_dispatch:
 
 permissions:
