@@ -124,6 +124,22 @@ Classification: **no int22 source adaptation identified; sequential patch depend
 
 This is still a static compatibility review: patch 0003/0004 have not yet been applied together in the local int22 worktree or compiled. Keep both classified as reviewed, not fully validated.
 
+
+### Patch 0005
+
+Original:
+`Source/kyty-hybrid/0005-feat-hybrid-lazy-start-direct-memory-exports-and-GPU.patch`
+
+Classification: **no immediate int22 source adaptation identified; sequential preimage chain is consistent**.
+- It modifies the files introduced/extended by patches 0003–0004; the patch's expected preimage IDs match the earlier patches' declared output IDs.
+- The int22 tree contains `Libs::InitLibKernel_1_Mem` and the direct-memory `LIB_FUNC` registrations used by the new export table.
+- The int22 event queue API exposes `KernelEqueue`, `KernelEvent`, `KernelCreateEqueue`, `KernelAddUserEvent`, `KernelWaitEqueue` and `KernelTriggerUserEvent`; the AGC-driver and VideoOut proxy registration functions also exist.
+- The patch's generated libkernel NID rows correspond to the direct-memory initializer; the additional `EXTRA` graphics NIDs are present in int22's AGC-driver registration.
+- ABI 1.1 appends `donate_guest_range`; the bridge requires a host callback struct at least as large as the new ABI. The host module must therefore implement ABI 1.1 before lazy start can work.
+- The fork artifact exactly matches the pinned original patch.
+
+No local sequential apply or Windows build has been run for 0003–0005. The lazy resolver assembly, event pump lifecycle and host callback integration are particularly important compile/runtime checks; do not treat static API presence as proof of correctness.
+
 ## Existing workflow history
 
 Workflow:
@@ -161,4 +177,4 @@ User's gaming performance control is AstroHybrid v1.2.33. They found v1.2.34 wor
 
 ## Immediate next action
 
-Continue with patch 0005 against the cumulative int22 source state. Patch 0003 and 0004 still need to be materialized together in a local worktree, checked with `git apply --check`/`git am`, and built with the intended Windows toolchain. Maintain this progress ledger after each meaningful result. Do not mark the port complete until the full stack applies, the resulting source builds, and runtime tests are recorded.
+Continue with patch 0006 against the cumulative int22 source state. Patches 0003–0005 have only static compatibility reviews so far; materialize them together in a local worktree, run `git apply --check`/`git am`, and build with the intended Windows toolchain before treating them as validated. Maintain this progress ledger after each meaningful result. Do not mark the port complete until the full stack applies, the resulting source builds, and runtime tests are recorded.
