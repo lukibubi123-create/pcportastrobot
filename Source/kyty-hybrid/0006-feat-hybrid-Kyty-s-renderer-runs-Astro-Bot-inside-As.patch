@@ -32,7 +32,7 @@ Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
  src/kernel/memoryAddressSpace.inc    | 17 +++++++
  tools/hybrid/build_kyty_gpu.py       | 16 +++++--
  tools/hybrid/gen_kyty_gpu_exports.py | 15 +++---
- 9 files changed, 157 insertions(+), 41 deletions(-)
+ 10 files changed, 189 insertions(+), 70 deletions(-)
 
 diff --git a/src/hybrid/kytyGpuApi.h b/src/hybrid/kytyGpuApi.h
 index b62835a0..a1a8d609 100644
@@ -51,7 +51,6 @@ index b62835a0..a1a8d609 100644
  } KytyGpuHostCallbacks;
  
 diff --git a/src/hybrid/kytyGpuBridge.cpp b/src/hybrid/kytyGpuBridge.cpp
-index e9b970a7..68eb5862 100644
 --- a/src/hybrid/kytyGpuBridge.cpp
 +++ b/src/hybrid/kytyGpuBridge.cpp
 @@ -15,6 +15,8 @@
@@ -143,7 +142,7 @@ index e9b970a7..68eb5862 100644
 +			return KYTY_GPU_E_HOST_CALLBACK;
 +		}
 +		Libs::LibKernel::Memory::AdoptHostPlaceholders(LowBase, LowSize);
- 		const uint64_t gib     = EnvironmentSize("KYTY_GPU_GUEST_GIB", 64);
+ 		const uint64_t gib     = EnvironmentGiB("KYTY_GPU_GUEST_GIB", 64);
  		uint64_t       base    = 0;
  		const int      donated = g_host.donate_guest_range(g_host.user, gib << 30u, &base);
 @@ -393,8 +446,10 @@ int ApiStartGraphics() {
@@ -159,32 +158,81 @@ index e9b970a7..68eb5862 100644
  	}
  	g_renderer_result = 1;
  	g_renderer_thread = std::thread(RendererThread);
-@@ -407,6 +462,10 @@ int ApiStartGraphics() {
+@@ -407,7 +462,12 @@ int ApiStartGraphics() {
  	if (g_host.deliver_event != nullptr && !StartProxy()) {
+ 		g_state.store(State::Stopped);
  		return KYTY_GPU_E_STATE;
  	}
 +	if (!Common::HostException::InstallFirstAccessHandler(BridgeGuestAccessFault)) {
 +		Log(2, "start_graphics: Kyty's guest memory fault handler could not be installed");
++		g_state.store(State::Stopped);
 +		return KYTY_GPU_E_STATE;
 +	}
  	g_state.store(State::Graphics);
  	Log(0, "start_graphics: Kyty renderer running (%lld ms)",
  	    static_cast<long long>(std::chrono::duration_cast<std::chrono::milliseconds>(
-@@ -536,9 +595,14 @@ extern "C" void* KytyGpuLazyResolve(uint32_t index) {
- 				             g_rows[index].nid, KYTY_GPU_HOST_MODULE_DEFAULT, KYTY_GPU_HOST_ENTRY);
- 				KytyGpuUnboundNid(index);
- 			}
+@@ -536,26 +596,34 @@ extern "C" void* KytyGpuLazyResolve(uint32_t index) {
+-extern "C" void* KytyGpuLazyResolve(uint32_t index) {
+-	if (index >= g_row_count) {
+-		KytyGpuUnboundNid(index);
+-	}
+-	{
+-		std::lock_guard lock(g_lazy);
+-		if (g_state.load() == State::Loaded) {
+-			const auto* host = FindHost();
+-			if (host == nullptr) {
+-				std::fprintf(stderr, "kyty_gpu: %s was called, and no host module (%s) provides %s\n",
+-				             g_rows[index].nid, KYTY_GPU_HOST_MODULE_DEFAULT, KYTY_GPU_HOST_ENTRY);
+-				KytyGpuUnboundNid(index);
+-			}
+-			if (ApiInit(host) != KYTY_GPU_OK) {
+-				KytyGpuUnboundNid(index);
+-			}
+-		}
+-		if (g_state.load() == State::Initialized && ApiStartGraphics() != KYTY_GPU_OK) {
+-			KytyGpuUnboundNid(index);
+-		}
+-	}
+-	if (g_state.load() != State::Graphics || g_info[index].bound == 0) {
+-		KytyGpuUnboundNid(index);
+-	}
+-	return g_kyty_gpu_slots[index];
+-}
++extern "C" void* KytyGpuLazyResolve(uint32_t index) {
++	if (index >= g_row_count) {
++		KytyGpuUnboundNid(index);
++	}
++	{
++		std::lock_guard lock(g_lazy);
++		if (g_state.load() == State::Loaded) {
++			const auto* host = FindHost();
++			if (host == nullptr) {
++				std::fprintf(stderr, "kyty_gpu: %s was called, and no host module (%s) provides %s\n",
++				             g_rows[index].nid, KYTY_GPU_HOST_MODULE_DEFAULT, KYTY_GPU_HOST_ENTRY);
++				KytyGpuUnboundNid(index);
++			}
 +			g_stage_only = true;
- 			if (ApiInit(host) != KYTY_GPU_OK || ApiStartGraphics() != KYTY_GPU_OK) {
- 				KytyGpuUnboundNid(index);
- 			}
++			if (ApiInit(host) != KYTY_GPU_OK) {
++				KytyGpuUnboundNid(index);
++			}
++		}
++		if (g_state.load() == State::Initialized && ApiStartGraphics() != KYTY_GPU_OK) {
++			KytyGpuUnboundNid(index);
++		}
++		if (g_state.load() == State::Graphics && g_stage_only) {
 +			for (uint32_t i = 0; i < g_row_count; ++i) {
 +				g_kyty_gpu_slots[i] = g_staged[i];
 +				g_info[i].bound     = 1;
 +			}
- 		}
- 	}
- 	if (g_info[index].bound == 0) {
++			g_stage_only = false;
++		}
++	}
++	if (g_state.load() != State::Graphics || g_info[index].bound == 0) {
++		KytyGpuUnboundNid(index);
++	}
++	return g_kyty_gpu_slots[index];
++}
+
 diff --git a/src/hybrid/kytyGpuNids.inc b/src/hybrid/kytyGpuNids.inc
 index d188e7f4..dfb5ab2b 100644
 --- a/src/hybrid/kytyGpuNids.inc
@@ -337,7 +385,7 @@ index 73900db6..9da35946 100644
  		while (next_addr < guest_end) {
  			MEMORY_BASIC_INFORMATION info {};
  			if (VirtualQuery(reinterpret_cast<const void*>(next_addr), &info, sizeof(info)) == 0) {
-@@ -2460,7 +2476,8 @@ private:
+@@ -2460,6 +2476,7 @@ private:
  	// KYTY_LAST_SHARED_MAPPING.
  	std::atomic<uint64_t>                       m_mapped_generation {1};
  	std::vector<std::pair<uint64_t, uint64_t>> m_owned;
@@ -421,6 +469,16 @@ index aebda5e2..0522828e 100644
      for library, nids in EXTRA.items():
          imported[library] |= nids
      kyty = kyty_functions()
+diff --git a/tests/hybrid/kytyGpuLoadTest.c b/tests/hybrid/kytyGpuLoadTest.c
+index 45baf0d9..00000000 100644
+--- a/tests/hybrid/kytyGpuLoadTest.c
++++ b/tests/hybrid/kytyGpuLoadTest.c
+@@ -171,1 +171,1 @@
+-	CHECK(count == 97, "%u NIDs in the table, expected 97 (82 graphics imports of AstroBot.exe, 2 imported by AnyPS5 modules, 13 libkernel direct-memory)", count);
++	CHECK(count == 101, "%u NIDs in the table, expected 101 (82 graphics imports of AstroBot.exe, 2 imported by AnyPS5 modules, 17 libkernel direct/flexible-memory)", count);
+@@ -181,1 +181,1 @@
+-	CHECK(per_library[0] == 66 && per_library[1] == 7 && per_library[2] == 11 && per_library[3] == 13, "per library %u/%u/%u/%u, expected 66/7/11/13", per_library[0], per_library[1], per_library[2], per_library[3]);
++	CHECK(per_library[0] == 66 && per_library[1] == 7 && per_library[2] == 11 && per_library[3] == 17, "per library %u/%u/%u/%u, expected 66/7/11/17", per_library[0], per_library[1], per_library[2], per_library[3]);
 -- 
 2.55.0.windows.5
 
