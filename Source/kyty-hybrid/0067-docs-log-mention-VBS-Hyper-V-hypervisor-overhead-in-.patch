@@ -1,26 +1,26 @@
 From 52f41fd26b5d8e95216460060772aba20a0e77e7 Mon Sep 17 00:00:00 2001
 From: Local Build <local@invalid>
 Date: Tue, 24 Nov 2026 19:56:45 +0000
-Subject: [PATCH 67/67] docs(log): mention VBS/Hyper-V hypervisor overhead in
- slow write-tracking warning (#238)
+Subject: [PATCH 67/67] docs(log): mention VBS/Hyper-V overhead in slow write-tracking warning
 
 ---
- src/graphics/host_gpu/faultCost.cpp | 7 +++++++
- 1 file changed, 7 insertions(+)
+ src/graphics/host_gpu/faultCost.cpp | 8 ++++++++
+ 1 file changed, 8 insertions(+)
 
 diff --git a/src/graphics/host_gpu/faultCost.cpp b/src/graphics/host_gpu/faultCost.cpp
-index 1374b813..0d95ca1c 100644
---- a/src/graphics/host_gpu/faultCost.cpp
-+++ b/src/graphics/host_gpu/faultCost.cpp
-@@ -1134,6 +1134,13 @@ void AdvanceFrame() noexcept {
+@@ -1159,6 +1159,14 @@ void AdvanceFrame() noexcept {
+ 			if (level != before) {
+ 				g_slow_level.store(level, std::memory_order_relaxed);
  				std::printf("Kyty fault cost: write tracking is slow on this PC (tightening protection calls %.1f us "
  				            "each beyond their pages for %d periods in a row): level %d\n",
  				            fixed, SlowLevelTracker::PeriodsNeeded, level);
 +#if KYTY_PLATFORM == KYTY_PLATFORM_WINDOWS
 +				if (level >= 1) {
-+					std::printf("Kyty fault cost: on Windows, even with Memory Integrity off, active VBS/Hyper-V "
-+					            "(VirtualizationBasedSecurityStatus=2) adds hypervisor overhead to VirtualProtect; "
-+					            "disabling the hypervisor (bcdedit /set hypervisorlaunchtype off) can restore full speed.\n");
++					std::printf("Kyty fault cost: if VBS is active (Win32_DeviceGuard.VirtualizationBasedSecurityStatus=2), "
++					            "Hyper-V may add VirtualProtect overhead even with Memory Integrity off. Optional test: run "
++					            "`bcdedit /set hypervisorlaunchtype off` as administrator and reboot (disables Hyper-V/"
++					            "WSL2/VM/Sandbox and may reduce security protections); re-enable with "
++					            "`bcdedit /set hypervisorlaunchtype auto` and reboot.\n");
 +				}
 +#endif
  				std::fflush(stdout);
@@ -28,4 +28,3 @@ index 1374b813..0d95ca1c 100644
  		}
 -- 
 2.55.0.windows.5
-
