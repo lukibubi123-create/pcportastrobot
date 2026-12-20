@@ -40,36 +40,44 @@ jobs:
           test "${#port_patches[@]}" = "97"
           diff -u <(printf '%s\n' "${original_patches[@]}") <(printf '%s\n' "${port_patches[@]}")
 
-          # 0068 is explicitly RADV/Linux DRM-specific.
-          # 0028 adds a second NGX/DLSS implementation that conflicts with int22's existing
-          # renderer/dlss.cpp + renderPssr.cpp path; its own VK_NVX_binary_import probe documents
-          # a device-creation/address-window blocker. Keep the original patch file for reference.
-          excluded=(
-            "0068-linux-throttle-the-idle-flush-GPU-timeline-query.patch"
-            "0028-feat-hybrid-opt-in-DLSS-Super-Resolution-for-the-gam.patch"
-          )
+          # 0068 is the only explicitly Linux/RADV-specific patch.
+          # 0028 is Windows-relevant but deferred: its separate NGX/DLSS implementation conflicts
+          # with int22's existing DLSS API, and its VK_NVX_binary_import experiment documents a
+          # device-creation/address-window blocker. Count it as a disposition, not a silent skip.
+          linux_excluded="0068-linux-throttle-the-idle-flush-GPU-timeline-query.patch"
+          deferred="0028-feat-hybrid-opt-in-DLSS-Super-Resolution-for-the-gam.patch"
           patch_paths=()
           applied=0
+          deferred_count=0
+          linux_excluded_count=0
           for name in "${port_patches[@]}"; do
-            skip=false
-            for excluded_name in "${excluded[@]}"; do
-              if [[ "$name" == "$excluded_name" ]]; then
-                skip=true
-                case "$name" in
-                  0068-*) echo "Excluded Linux-specific patch: $name" ;;
-                  0028-*) echo "Excluded superseded/blocked DLSS patch: $name" ;;
-                esac
-                break
-              fi
-            done
-            if [[ "$skip" == false ]]; then
-              patch_paths+=("$GITHUB_WORKSPACE/port/Source/kyty-hybrid/$name")
-              ((applied+=1))
+            if [[ "$name" == "$linux_excluded" ]]; then
+              echo "Excluded Linux-specific patch: $name"
+              ((linux_excluded_count+=1))
+              continue
             fi
+            if [[ "$name" == "$deferred" ]]; then
+              test -f kyty/src/graphics/host_gpu/renderer/dlss.cpp
+              test -f kyty/src/graphics/host_gpu/renderer/dlss.h
+              test -f kyty/src/graphics/host_gpu/renderer/renderPssr.cpp
+              grep -q 'void AppendExtensions' kyty/src/graphics/host_gpu/renderer/dlss.h
+              grep -q 'Dlss::AppendExtensions' kyty/src/graphics/presentation/window/vulkanWindow.cpp
+              grep -q 'Dlss::Evaluate' kyty/src/graphics/host_gpu/renderer/renderPssr.cpp
+              echo "Deferred blocked DLSS experiment (int22 has a different NGX/PSSR implementation): $name"
+              ((deferred_count+=1))
+              continue
+            fi
+            patch_paths+=("$GITHUB_WORKSPACE/port/Source/kyty-hybrid/$name")
+            ((applied+=1))
           done
 
-          echo "Patches selected for int22 port: $applied"
+          echo "Applied patches: $applied"
+          echo "Deferred Windows-relevant patches: $deferred_count"
+          echo "Excluded Linux-specific patches: $linux_excluded_count"
           test "$applied" = "95"
+          test "$deferred_count" = "1"
+          test "$linux_excluded_count" = "1"
+          test "$((applied + deferred_count))" = "96"
           git -C kyty -c user.name="Patch verification" -c user.email="patch-verification@example.invalid" am --keep-cr "${patch_paths[@]}"
           count=$(git -C kyty rev-list --count dd9f9901dbafc5419a8f8e98b8bda0eb80492b2c..HEAD)
           tree=$(git -C kyty rev-parse 'HEAD^{tree}')
