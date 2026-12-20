@@ -4,8 +4,8 @@ Date: Thu, 26 Nov 2026 11:42:59 +0000
 Subject: [PATCH] Remove bounded buffer-cache GC candidate heap allocations
 
 ---
- .../host_gpu/renderer/cache/bufferCache.cpp   | 24 ++++++++++---------
- 1 file changed, 13 insertions(+), 11 deletions(-)
+ .../host_gpu/renderer/cache/bufferCache.cpp   | 28 ++++++++++++++------------
+ 1 file changed, 15 insertions(+), 13 deletions(-)
 
 diff --git a/src/graphics/host_gpu/renderer/cache/bufferCache.cpp b/src/graphics/host_gpu/renderer/cache/bufferCache.cpp
 index b4142423..1bafdcbf 100644
@@ -70,15 +70,14 @@ index b4142423..1bafdcbf 100644
  		return;
  	}
  
-@@ -5369,7 +5371,7 @@ void BufferCache::RunGarbageCollector() {
- 	const auto completion_tick = m_scheduler.CurrentTick();
- 	m_scheduler.Wait(completion_tick);
+@@ -6973,2 +6975,2 @@
+-		pending.reserve(dirty_buffers.size());
+-		for (const auto id: dirty_buffers) {
++		pending.reserve(dirty_count);
++		for (const auto id: std::span(dirty_buffers).first(dirty_count)) {
+@@ -7015,2 +7017,2 @@
  	m_scheduler.WaitPriorityOperations(completion_tick);
 -	for (const auto id: dirty_buffers) {
 +	for (const auto id: std::span(dirty_buffers).first(dirty_count)) {
- 		auto& buffer = m_slot_buffers[id];
- 		m_memory_tracker.UnmarkRegionAsGpuModified(buffer.CpuAddress(), buffer.Size());
- 		if (m_memory_tracker.IsRegionGpuModified(buffer.CpuAddress(), buffer.Size()) ||
 -- 
 2.55.0.windows.5
-
