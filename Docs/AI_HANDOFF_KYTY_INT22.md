@@ -701,7 +701,7 @@ User's gaming performance control is AstroHybrid v1.2.33. They found v1.2.34 wor
 
 ## Immediate next action
 
-Resume the numeric sequence at patch 0028. Patch 0007 has received a static API review; patch 0008 has been reduced to its one remaining independent test guard. Patches 0001 and 0002 are locally apply-checked and re-applied sequentially against the uploaded int22 snapshot; patch 0002's corrected tree matches the previous local application. Patches 0003–0006 have been reviewed against int22 APIs and adapted where noted, but the cumulative bridge has not been locally applied or built. Do not jump ahead to patch 0029.
+Resume the numeric sequence at patch 0029. Patch 0007 has received a static API review; patch 0008 has been reduced to its one remaining independent test guard. Patches 0001 and 0002 are locally apply-checked and re-applied sequentially against the uploaded int22 snapshot; patch 0002's corrected tree matches the previous local application. Patches 0003–0006 have been reviewed against int22 APIs and adapted where noted, but the cumulative bridge has not been locally applied or built. Do not jump ahead to patch 0029.
 
 Patches 0026–0027 have adapted patch artifacts and local checks for the modified int22 source hunks, but patch 0026's two new low-latency files were not fully applied locally; neither patch has been built or runtime-tested. Patch 0028 is intentionally excluded as documented above. Patches 0003–0013 still need a local sequential apply/build, and bridge-dependent patches 0018, 0022 and 0023 still need to be tested against the cumulative adapted bridge.
 
@@ -1048,3 +1048,18 @@ Fix commits:
 `53df8548304244a9e73a31962a7d04c379db8085`
 
 Classification: **sequential old-side contexts verified in-memory against the cumulative int22 patch outputs; no local Git apply, build, or runtime trace has been performed**. Use only with `ASTROHYBRID_PASS_TRACE` explicitly set; targeted CB reads are now guarded, but pass tracing remains intentionally expensive.
+
+
+### Patch 0028 — DLSS game-pass replacement: blocked/superseded, not in active stack
+
+Original:
+`Source/kyty-hybrid/0028-feat-hybrid-opt-in-DLSS-Super-Resolution-for-the-gam.patch`
+
+Do **not** apply this patch to int22:
+- int22 already has `src/graphics/host_gpu/renderer/dlss.cpp` and `dlss.h` (pinned blobs `4102a957...` and `a6ab19d6...`) with a dynamic NGX loader, required-extension discovery, initialization, feature creation/evaluation, and shutdown. Patch 0028 tries to add new files at those exact paths with a different API and a second `Dlss` implementation.
+- Patch 0028's own subject says `(blocked)`; its body documents the `VK_NVX_binary_import` address-window failure in this process. It is not a Linux-only patch, but the original approach is explicitly known not to work on this process layout.
+- It adds a static NGX SDK link and hard-coded development paths. Its narrow-to-wide path construction is not a correct UTF-8 path conversion.
+- Its game constant-buffer read directly dereferences `pixel.buffer_sources[0].address`, which is a guest address; patch 0027's guarded `HostMemoryQueryReadable` approach would be required even for a revived experiment.
+- The int22 DLSS subsystem is not a drop-in replacement for this game-specific pass hook. A future attempt would need to adapt the hook to int22's existing dynamic `Dlss` API and independently solve the binary-import/address-window issue, not add duplicate files.
+
+Classification: **blocked/superseded; excluded from active patch series**. Preserve the original patch for reference. Active series now excludes 0068 (Linux-only) and 0028 (blocked/duplicate), for 95 candidate patches. This is a deliberate exception to the Windows-only filter, not a claim that 0028 is Linux-specific.
