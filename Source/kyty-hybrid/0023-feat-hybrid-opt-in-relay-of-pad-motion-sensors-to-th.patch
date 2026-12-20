@@ -95,4 +95,3 @@ diff --git a/src/hybrid/kytyGpuBridge.cpp b/src/hybrid/kytyGpuBridge.cpp
  			g_host.publish_pad(g_host.user, 0, &state);
 -- 
 2.55.0.windows.5
-
