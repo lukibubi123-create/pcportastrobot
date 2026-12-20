@@ -58,7 +58,9 @@ jobs:
             git -C kyty config core.autocrlf false
             git -C kyty reset --hard dd9f9901dbafc5419a8f8e98b8bda0eb80492b2c
 
-            $firstPatch = Get-Content 'port/Source/kyty-hybrid/0001-perf-texture-binding-memo.patch' -Raw
+            $firstPatchPath = (Get-ChildItem 'port/Source/kyty-hybrid' -File -Filter '0001-*.patch' | Select-Object -First 1).FullName
+            if (!$firstPatchPath) { throw 'Patch 0001 is missing.' }
+            $firstPatch = Get-Content $firstPatchPath -Raw
             if ($firstPatch.Contains("`r")) { throw 'Patch checkout still contains CR characters after autocrlf reset.' }
             $original = @(Get-ChildItem 'astro-v1233/Source/kyty-hybrid' -File -Filter '*.patch' | Sort-Object Name | ForEach-Object Name)
             $adapted = @(Get-ChildItem 'port/Source/kyty-hybrid' -File -Filter '*.patch' | Sort-Object Name | ForEach-Object Name)
