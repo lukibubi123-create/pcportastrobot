@@ -41,6 +41,7 @@ Updated: 2026-12-20
 - Exact target copies of `kytyGpuApi.h`, `astroHybrid.h`, and `passTrace.h` were transferred into the local workspace and verified byte-for-byte using their Git blob IDs.
 - The ABI header passed GCC C11, GCC C++20, and Clang C++20 syntax checks. Layout assertions passed for PadState (28 bytes), PadOutput (128 bytes), PadMotion (24 bytes), Packet (16 bytes), and the ABI 1.3 callback-table boundary.
 - `astroHybrid.h` and `passTrace.h` passed GCC/Clang C++20 syntax checks. A local state-machine test with `ASTROHYBRID_PASS_TRACE=1` confirmed delayed activation, exactly three traced flips, and deactivation.
+- The exact retrieved `build_kyty_gpu.py` and `gen_kyty_gpu_exports.py` also matched their target Git blob IDs and passed `python3 -m py_compile`.
 - Direct GitHub archive download currently fails because the container cannot resolve GitHub hostnames. Individual files remain retrievable through the GitHub connector and can be transferred into the local workspace for targeted checks.
 
 ## Required next work
