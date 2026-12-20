@@ -23,17 +23,17 @@ renders correctly at 51-60 fps (run-20261106-205252).
 
 Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
 ---
- src/hybrid/kytyGpuApi.h              |  5 +-
- src/hybrid/kytyGpuBridge.cpp         | 72 ++++++++++++++++++++++++++--
- src/hybrid/kytyGpuNids.inc           | 30 +++++++-----
- src/hybrid/kyty_gpu.def              | 30 +++++++-----
- src/kernel/memory.cpp                |  8 ++++
- src/kernel/memory.h                  |  5 ++
- src/kernel/memoryAddressSpace.inc    | 17 +++++++
- tools/hybrid/build_kyty_gpu.py       | 16 +++++--
- tools/hybrid/gen_kyty_gpu_exports.py | 15 +++---
+ src/hybrid/kytyGpuApi.h | 5 ++++-
+ src/hybrid/kytyGpuBridge.cpp | 128 ++++++++++++++++++++++++------------------------
+ src/hybrid/kytyGpuNids.inc | 30 +++++++++++++++++-------------
+ src/hybrid/kyty_gpu.def | 30 +++++++++++++++++-------------
+ src/kernel/memory.cpp | 8 ++++++++
+ src/kernel/memory.h | 5 +++++
+ src/kernel/memoryAddressSpace.inc | 17 +++++++++++++++++
+ tools/hybrid/build_kyty_gpu.py | 16 +++++++++++++---
+ tools/hybrid/gen_kyty_gpu_exports.py | 15 ++++++++-------
+ tests/hybrid/kytyGpuLoadTest.c | 5 ++---
  10 files changed, 189 insertions(+), 70 deletions(-)
-
 diff --git a/src/hybrid/kytyGpuApi.h b/src/hybrid/kytyGpuApi.h
 index b62835a0..a1a8d609 100644
 --- a/src/hybrid/kytyGpuApi.h
@@ -473,7 +473,6 @@ index aebda5e2..0522828e 100644
          imported[library] |= nids
      kyty = kyty_functions()
 diff --git a/tests/hybrid/kytyGpuLoadTest.c b/tests/hybrid/kytyGpuLoadTest.c
-index 45baf0d9..00000000 100644
 --- a/tests/hybrid/kytyGpuLoadTest.c
 +++ b/tests/hybrid/kytyGpuLoadTest.c
 @@ -171,1 +171,1 @@
