@@ -1872,3 +1872,14 @@ File:
 - A failed/partial plan is rejected by the caller; a later successful plan overwrites the full active range. No stale sampler/tag value can be consumed by a valid plan.
 - Static review only; no local apply/build or allocation-count benchmark.
 
+
+
+### Patch 0087 — hold-to-tilt when pad motion sensors are disabled
+
+File:
+`Source/kyty-hybrid/0087-fix-controller-hold-to-tilt-with-motion-controls-disabled.patch`
+
+- Centralizes the startup-time `ASTROHYBRID_PAD_MOTION` check in `PadMotionEnabled()`. Default remains enabled; setting it to `0` leaves accelerometer/gyro sensors off.
+- When motion is disabled, a controller's physical gyro no longer suppresses the existing Back/View hold-to-tilt emulation from the right stick. The pad diagnostic reports the effective mode rather than hardware sensor presence alone.
+- No change to default motion behavior identified. No local build or SDL controller test; validate DualSense Create and Xbox View/Back behavior with motion on/off.
+
