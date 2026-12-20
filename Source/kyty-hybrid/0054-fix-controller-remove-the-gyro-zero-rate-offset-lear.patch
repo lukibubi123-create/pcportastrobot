@@ -47,7 +47,7 @@ index 57d6f099..c24edd32 100644
  	m_gyro_emulation = false;
  	m_emulated_time  = 0;
  	m_emulated_stick = {128, 128};
-@@ -787,7 +790,17 @@ void GameController::Motion(int id, Sensor sensor, const float* data, uint64_t t
+@@ -787,7 +790,21 @@ void GameController::Motion(int id, Sensor sensor, const float* data, uint64_t t
  			m_up_reference_valid = true;
  		}
  	} else {
