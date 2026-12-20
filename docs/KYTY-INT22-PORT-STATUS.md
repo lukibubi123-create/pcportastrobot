@@ -6,7 +6,7 @@ Updated: 2026-12-20
 
 - Repository: `lukibubi123-create/KytyInt22`
 - Branch: `ci/linux-release/u59-windows-20261118-int22`
-- Current head: `ae21dd3bfafe955356cef3b01eb5811b62644eda`
+- Current head: `5b1e9d7493cf1d4a433a3fc0dccaf904c19a6d7f`
 - Starting base: `85594a563b4c35b3d4f4cb05ceb828b7801d2732`
 - Patch source: `lukibubi123-create/pcportastrobot:Source/kyty-hybrid/`
 
@@ -88,3 +88,10 @@ The objective is AstroBot frame-time parity, not generic ABI completeness. For a
 - Revisit previous deferrals under this policy. In particular, draw-preparation concurrency and GPU-produced draw-buffer paths must be compared by behavior and call path, not dismissed solely because int22 has its own worker/cache implementation.
 
 The 97-patch inventory remains a bookkeeping baseline, not a final acceptance decision. Existing labels such as deferred and already present are provisional until checked against this AstroBot-first policy.
+
+
+## AstroBot-first follow-up (2026-12-20)
+
+- Ported the substance of patch 0084 to int22 `workerGate.h`: when the effective worker spin budget is zero, workers now park without executing `WorkerRelax` loops or repeated clock reads. Commit: `a2752701e20697bfd4a729377fb91ec8b41b8bdc`.
+- Ported patch 0076's ready-head observation to int22 `window.h` and `drawPrep.cpp`: an acquire load identifies worker-claimed/pending and completed heads; only an actually Published head attempts the claim CAS. This avoids a failed locked RMW on a worker-owned head. Commit: `5b1e9d7493cf1d4a433a3fc0dccaf904c19a6d7f`.
+- Re-fetched all three changed target files and verified the intended code paths structurally. No full target build or DrawPrepTests execution was available; runtime/performance impact remains unmeasured.
