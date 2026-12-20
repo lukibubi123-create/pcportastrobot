@@ -64,16 +64,23 @@ Record the exact applied manifest, final Kyty tree hash and DLL build provenance
 
 The original v1.2.33 directory still contains 97 patch files. The previously documented 95-patch candidate set is now stale after the later source review. The **provisional** int22 disposition is:
 
-- **92 candidate patches** for sequential application, pending local validation.
+- **91 candidate patches** for sequential application, pending cumulative apply/build validation.
 - **2 deferred:** 0028 (separate NGX/DLSS implementation conflicts with int22 PSSR) and 0070 (XeSS renderer hook requires a semantic rewrite against int22's PSSR request path).
 - **1 subsumed:** 0072's Windows/runtime guard is folded into the adapted 0070 artifact; it is not a standalone patch. Because 0070 is deferred, 0072 is also skipped as subsumed.
-- **1 already present:** 0097's small-CPU reservation scaling is already implemented in the pinned int22 base through `ReserveRules`, `ComputeCoreBudget` and `KYTY_CPU_RESERVE_SCALE`.
+- **2 already present:** 0011's draw-prep worker priority is superseded by int22's `Common::HelperPriority::Check(0)` / `KYTY_HELPER_PRIORITY`; 0097's CPU reservation scaling is implemented through `ReserveRules`, `ComputeCoreBudget` and `KYTY_CPU_RESERVE_SCALE`.
 - **1 excluded:** 0068 is Linux/RADV-specific.
 
 This accounts for all 96 Windows-relevant dispositions plus the single Linux-specific exclusion. Keep every original patch file in the fork for provenance and numeric order. Do not silently skip any other patch; 0065 and the VMA/FSR dependency clusters still require semantic adaptation where documented.
 
-The workflow `.github/workflows/verify-v1233-kyty-patches.yml` has been updated to verify the 97-file manifest and these dispositions, then apply the 92 candidate patches to pinned int22 commit `dd9f9901dbafc5419a8f8e98b8bda0eb80492b2c`. It checks the int22 PSSR implementation for deferred 0070 and the existing CoreBudget implementation for 0097. It remains **manual-dispatch only and has not been run**.
+The workflow `.github/workflows/verify-v1233-kyty-patches.yml` has been updated to verify the 97-file manifest and these dispositions, then apply the 91 candidate patches to pinned int22 commit `dd9f9901dbafc5419a8f8e98b8bda0eb80492b2c`. It checks the int22 PSSR implementation for deferred 0070 and the existing CoreBudget implementation for 0097. It remains **manual-dispatch only and has not been run**.
 
 The current execution workspace does not contain the historical source ZIP (`/mnt/data` is empty), and a local clone attempt failed because GitHub DNS/network access is unavailable. The GitHub connector can inspect individual public files, but no local cumulative `git apply`, Windows build, or runtime validation has been performed in this continuation. Do not trigger Actions as a substitute for that missing validation.
 
-The next decisive step is to use a real local/cloud checkout of the pinned int22 commit, reconcile any remaining patch conflicts, apply the 92 candidates sequentially, record the resulting commit count and tree hash, then run the Windows build and targeted runtime tests. The historical 97-patch/int21 experiments above are not validation of the current int22 port.
+The next decisive step is to use a real local/cloud checkout of the pinned int22 commit, reconcile any remaining patch conflicts, apply the 91 candidates sequentially, record the resulting commit count and tree hash, then run the Windows build and targeted runtime tests. The historical 97-patch/int21 experiments above are not validation of the current int22 port.
+
+
+## Latest sequential validation
+
+- Run #56 (`50650545870`) checked out the pinned base and manifest, then failed at the ABI 1.4 pad-output patch (git-am sequence item 12; file `0013`). The bridge hunk's context/offset needed rebasing; no build was started.
+- The ABI 1.4 patch was corrected: trigger effects are no longer cleared on every unchanged poll, the trigger loop braces are fixed, and the ABI-size hunk and all hunk counts/offsets were reconciled. This remains unverified until the next workflow apply succeeds.
+- Run #57 (`50650986908`) and the subsequent queued validation are in progress/pending; inspect their actual patch and build results before updating the disposition ledger further.
