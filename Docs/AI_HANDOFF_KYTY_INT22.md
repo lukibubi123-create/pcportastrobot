@@ -19,6 +19,9 @@ This section supersedes older progress notes below where they disagree.
 - 0095 is already present in pinned int22: the 262144-entry BDA log, 4096-entry stable prefix, lazy tail fetch and codegen fingerprint/version markers exist; workflow skips it and verifies them.
 - DLSS/FrameGen stack 0029/0030/0031/0033/0040/0052/0055/0071/0089 is deferred: 0030 depends on DLSS/PSSR symbols absent from int22's PSSR renderer. Patch 0032 remains in the candidate stack; 0017→0018→0019→0020→0032 replays cleanly.
 - 0076/0084 draw-prep concurrency patches are deferred: int22's batched worker loop and Bookkeep handover are materially different from the simpler upstream loop these patches target.
+- 0042's pad APIs now capture player pointers under `g_router_mutex` and perform HID work after releasing it; controller port-state checks close the validation/close race.
+- 0047's `ANYPS5_GPU` filter is rebased to int22's Vulkan discovery and keeps the OpenXR headset fallback on a name miss. `KYTY_GPU_INDEX` parsing now rejects malformed strings instead of silently selecting GPU 0.
+- 0049 now scopes the strength override to `TriggerEffectIntensity`; speaker-volume scaling is unaffected. 0054's stillness learner is Switch-only and accepts stable offsets through 0.15 rad/s, covering the ~5 deg/s offset described by the patch.
 - 0050/0051 are now deferred: their FSR integration points depend on legacy DLSS/NGX APIs absent from int22's PSSR renderer. Source replay fails in `dlss.cpp`, `render.h`, `renderDraw.cpp`, and `CMakeLists.txt`; rework against PSSR rather than forcing the old hunks.
 - 0034's preferred-pad disconnect path now promotes another still-connected preferred-family pad; only when none remains does it choose a fallback.
 - 0061/0093 are adapted: draw guards preserve PassCensus, and the VMA budget fallback clears the budget flag before its unrestricted retry.
