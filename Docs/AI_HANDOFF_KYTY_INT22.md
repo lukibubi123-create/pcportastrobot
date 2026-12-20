@@ -1940,3 +1940,15 @@ File:
 - The patch targets a reported RADV/Mesa 26.2 miscompile of specialization-constant vector selection; `standard64_3d.inc` already uses scalar selectors on the pinned base and needs no change.
 - Static review only; run shader compilation and `GpuTilerCpuParity` on RADV plus at least one other Vulkan driver before validation.
 
+
+
+### Patch 0093 — budget-first image allocation with unrestricted recovery
+
+File:
+`Source/kyty-hybrid/0093-fix-image-allocation-budget-first.patch`
+
+- Enables `VMA_ALLOCATION_CREATE_WITHIN_BUDGET_BIT` only when memory usage can be reported and system-memory fallback is enabled. This asks VMA to reuse existing suballocations where possible without growing an over-budget heap first.
+- Preserves the fallback ladder: retry with the existing system-memory-capable preference, then clear the budget flag and retry device-local, then clear the device-local preference for the final unrestricted system-memory attempt. The additional allocation helper similarly drops the budget flag only after expected memory/fragmentation failures.
+- Error classification includes device/host OOM and Vulkan fragmentation results; unrelated errors are not treated as budget pressure. The last-resort unrestricted paths remain, avoiding a hard budget estimate becoming a permanent allocation limit.
+- Must be rebased together with patches 0058/0061/0065 and 0073, all of which touch `vma.cpp` allocation and budget logic. Static review only; no local apply/build or discrete/unified-memory OOM test.
+
