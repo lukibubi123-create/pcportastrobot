@@ -311,7 +311,7 @@ index 7c6d6c1..870059f 100644
  // KYTY_CUBE_EVERY=<n> (live, 1 to 8, default 1 = every frame; usa-ratt/KytyPS5-GT7 fed07dcc3,
  // round 85): the draws into a reflection cube run every nth frame only; on the other frames the
  // cube keeps the last pictures drawn into it. GT7 draws its surroundings into a 512x512 cube of
-@@ -7986,11 +8023,27 @@ void RenderExecutor::ExecutePreparedDraw(uint64_t submit_id, CommandBuffer& buff
+@@ -7986,12 +8023,27 @@ void RenderExecutor::ExecutePreparedDraw(uint64_t submit_id, CommandBuffer& buff
  	if (inline_b) {
  		KYTY_PROFILER_DETAIL_BLOCK("Draw::CommitBindings");
  		const CommitStats::SubScope push_scope(CommitStats::Sub::Push);
