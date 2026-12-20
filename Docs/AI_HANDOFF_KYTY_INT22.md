@@ -1861,3 +1861,14 @@ File:
 - Only initialized prefixes are traversed via `std::span(...).first(count)`. Side readbacks, downloads, scheduler waits and ownership checks retain their original order.
 - Depends on patch 0080's `bufferCache.cpp` output (the earlier prefetch helper additions); no conflict identified. Static review only; no local apply/build or GC stress test.
 
+
+
+### Patch 0086 — avoid redundant sampler and texture-tag initialization
+
+File:
+`Source/kyty-hybrid/0086-perf-draw-prep-sampler-tag-writes.patch`
+
+- Replaces `assign(count, default)` with `resize(count)` for sampler and texture-tag vectors. On a successful plan, every sampler is overwritten (invalid sampler snapshots abort the plan), and every texture tag is assigned to either the hint or zero after `TryDecode` succeeds.
+- A failed/partial plan is rejected by the caller; a later successful plan overwrites the full active range. No stale sampler/tag value can be consumed by a valid plan.
+- Static review only; no local apply/build or allocation-count benchmark.
+
