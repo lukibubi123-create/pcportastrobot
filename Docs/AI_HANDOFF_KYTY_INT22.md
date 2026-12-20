@@ -701,7 +701,7 @@ User's gaming performance control is AstroHybrid v1.2.33. They found v1.2.34 wor
 
 ## Immediate next action
 
-Resume the numeric sequence at patch 0032. Patch 0007 has received a static API review; patch 0008 has been reduced to its one remaining independent test guard. Patches 0001 and 0002 are locally apply-checked and re-applied sequentially against the uploaded int22 snapshot; patch 0002's corrected tree matches the previous local application. Patches 0003–0006 have been reviewed against int22 APIs and adapted where noted, but the cumulative bridge has not been locally applied or built. Do not jump ahead to patch 0029.
+Resume the numeric sequence at patch 0033. Patch 0007 has received a static API review; patch 0008 has been reduced to its one remaining independent test guard. Patches 0001 and 0002 are locally apply-checked and re-applied sequentially against the uploaded int22 snapshot; patch 0002's corrected tree matches the previous local application. Patches 0003–0006 have been reviewed against int22 APIs and adapted where noted, but the cumulative bridge has not been locally applied or built. Do not jump ahead to patch 0029.
 
 Patches 0026–0027 have adapted patch artifacts and local checks for the modified int22 source hunks, but patch 0026's two new low-latency files were not fully applied locally; neither patch has been built or runtime-tested. Patch 0028 is intentionally excluded as documented above. Patches 0003–0013 still need a local sequential apply/build, and bridge-dependent patches 0018, 0022 and 0023 still need to be tested against the cumulative adapted bridge.
 
@@ -1100,3 +1100,27 @@ This patch adds `FrameGen::ShownPerGameFrame()` to the new `frameGen.cpp/.h` and
 Additional review note: the header comment says the shown ratio returns to 1 when generation is paused/window unfocused, but the implementation only updates the EMA in `PresentEnd` and does not reset it on focus loss or inactivity. If revived, add a last-present timestamp and return 1 after an inactivity timeout (or query the runtime's active state).
 
 Classification: **dependent on excluded patch 0030; excluded from active stack**. Active candidate count is now 92 (excluding 0068 and the DLSS/Streamline chain 0028–0031).
+
+
+### Patch 0017 follow-up — restore unmarked lambda-closing lines
+
+A second format audit found four lines in the `FrameLimitChoice` lambda with no unified-diff prefix (the closing loop/if, disabled return and lambda close). They had been silently omitted by the earlier count parser and would have left the source syntactically incomplete. Restored them as added lines and corrected the first hunk to `-830,6 +830,45`. Also corrected the window-title hunk to 5 old / 8 new lines. Current parse: zero hunk-count errors; 84 insertions / 4 deletions.
+
+Fix commits:
+`8f35b4b6ab3b91751572c1506412229fc913e7ff`
+`5b7e8d87c5cfaf911a6944dd50941b3f86b00bcb`
+
+### Patch 0032 — arbitrary integer FPS limit (10–240)
+
+File:
+`Source/kyty-hybrid/0032-feat-hybrid-ASTROHYBRID_FPS_LIMIT-accepts-any-value-.patch`
+
+- Extends the existing frame limiter with a custom whole-number limit from 10 to 240 FPS. Existing named presets and Ctrl+F2 cycling remain unchanged; cycling from custom returns to the first preset (30 FPS).
+- The initial preimage index was stale for this port, and the final PresentThread context omitted int22/AstroHybrid's existing `ready_flips ||` condition. Removed the stale index and rebased that context to preserve ready-flip pacing.
+- In-memory sequential apply verification succeeded for the `videoOut.cpp` file from pinned int22 through patches 0017, 0018, 0019, 0020, 0026, and then 0032. All hunks matched in sequence.
+- Hunk-count parse: zero errors; 24 insertions / 3 deletions.
+
+Fix commit:
+`ae7bba2a4c869b1e8c24328e7c7b92f68419fb24`
+
+No local Git apply, Windows build, or runtime cadence test has been performed. Test custom rates (especially 10–20 and 200–240 FPS) against present mode and the game's own flip pacing.
