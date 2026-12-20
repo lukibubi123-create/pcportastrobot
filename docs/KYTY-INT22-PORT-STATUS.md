@@ -6,15 +6,17 @@ Updated: 2026-12-20
 
 - Repository: `lukibubi123-create/KytyInt22`
 - Branch: `ci/linux-release/u59-windows-20261118-int22`
-- Current head: `4cf729e7b5205d6c3b8afb629c8112befbbac92f`
+- Current head (verified 2026-12-20): `42168671fa00310c32c677072fb42dfa1b0b2cb1`
 - Starting base: `85594a563b4c35b3d4f4cb05ceb828b7801d2732`
 - Patch source: `lukibubi123-create/pcportastrobot:Source/kyty-hybrid/`
 
 ## Patch inventory
 
-- Applied or adapted: 0001–0010, 0012–0027.
+The initial int22 port batch covered the following subset; this is a historical batch summary, not the current AstroBot acceptance inventory. The current `Source/kyty-hybrid` directory on the AstroBot work branch contains 100 numbered patch files, 0001–0100, with no numbering gaps.
+
+- Initial batch applied or adapted: 0001–0010, 0012–0027.
 - 0011: not re-applied; classified as already present in the int22 target.
-- Not yet ported in this batch: 0028 onward.
+- Later int22 follow-ups and AstroBot-specific ports are recorded in the sections below.
 - Existing planned deferrals remain: DLSS/frame-generation, XeSS rewrite, draw-prep concurrency, and Linux-only exclusions as listed in the verification workflow.
 
 ## Confirmed target adaptations
@@ -166,6 +168,12 @@ The 97-patch inventory remains a bookkeeping baseline, not a final acceptance de
 - **0087 – hold-to-tilt controller fix: not directly applicable.** int22's `GameController` uses a different gyro-emulation implementation and has no `GyroEmulationApplies` call path from the patch; porting requires a separate input behavior change.
 - **0090 – DualSense speaker-volume control: not a frame-time fix and no AstroBot requirement has been demonstrated.
 
+
+## Live repository snapshot (verified 2026-12-20)
+
+- AstroBot work branch `pcportastrobot:kyty-int22-port`: `8ab010497f425f43270c5cc1fdf74a1c9f18a853`.
+- Kyty reference branch `KytyInt22:ci/linux-release/u59-windows-20261118-int22`: `42168671fa00310c32c677072fb42dfa1b0b2cb1`.
+- The three AstroBot follow-up patch files 0098–0100 are present in the work branch. Their patch hunk counts and contents were reviewed, but full-series application/build/runtime validation remains outstanding.
 
 ## AstroBot source-series integration (2026-12-20)
 
