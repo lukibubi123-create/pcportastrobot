@@ -63,7 +63,7 @@ diff --git a/src/graphics/host_gpu/vma.cpp b/src/graphics/host_gpu/vma.cpp
  		auto allocate = [&] {
  			if (alloc_info.requiredFlags != 0 && DebugFailImageAllocation()) {
  				return vk::Result::eErrorOutOfDeviceMemory;
-@@ -1150,3 +1150,9 @@
+@@ -1150,3 +1168,12 @@
  			alloc_info.preferredFlags = VK_MEMORY_PROPERTY_DEVICE_LOCAL_BIT;
  			result                    = allocate();
 +			if (memory_failure(result) && alloc_info.flags != 0) {
