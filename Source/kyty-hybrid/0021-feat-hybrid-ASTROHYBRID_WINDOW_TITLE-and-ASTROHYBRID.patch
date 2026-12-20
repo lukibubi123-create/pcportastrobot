@@ -90,7 +90,7 @@ diff --git a/src/graphics/presentation/window/window.cpp b/src/graphics/presenta
 index 9e724a2..0f0c6e1 100644
 --- a/src/graphics/presentation/window/window.cpp
 +++ b/src/graphics/presentation/window/window.cpp
-@@ -1052,7 +1052,11 @@ void WindowContext::UpdateTitle(uint64_t frame_num, double current_fps) {
+@@ -1052,6 +1052,11 @@ void WindowContext::UpdateTitle(uint64_t frame_num, double current_fps) {
  	if (const auto* limit = VideoOut::FrameLimitLabel()) {
  		text += fmt::format(" | FPS limit: {}", limit);
  	}
