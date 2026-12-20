@@ -1656,3 +1656,15 @@ File:
 - The feature chain also explicitly preserves `depth_clip_control` as the head of the device-create pNext chain. No semantic conflict identified; this is a compatibility fallback (views use minLod 0 when unsupported).
 - Static review only; no local apply/build or Intel Arc/older-GPU runtime test. Verify device creation both with and without the extension and ensure nonzero minLod views safely fall back.
 
+
+
+### Patch 0067 — VBS/Hyper-V write-tracking diagnostic
+
+File:
+`Source/kyty-hybrid/0067-docs-log-mention-VBS-Hyper-V-hypervisor-overhead-in-.patch`
+
+- Adapted the insertion to int22's current `AdvanceFrame` slow-level transition; the original surrounding log text had changed. It remains Windows-only and prints only when the slow-tracking level changes to 1 or higher.
+- Kept the hint conditional: the program does not query VBS status itself; it tells the user to check `Win32_DeviceGuard.VirtualizationBasedSecurityStatus=2`.
+- Hardened the original advice. The optional `bcdedit /set hypervisorlaunchtype off` test now explicitly warns that it disables Hyper-V-dependent features (WSL2, VMs, Sandbox) and may reduce security protections, and gives the `auto` re-enable command. It is diagnostic text only; the program changes no boot settings.
+- No local apply/build or Windows VBS test yet.
+
