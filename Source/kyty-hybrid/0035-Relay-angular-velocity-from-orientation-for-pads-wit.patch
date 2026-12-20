@@ -21,7 +21,7 @@ diff --git a/src/hybrid/kytyGpuBridge.cpp b/src/hybrid/kytyGpuBridge.cpp
  #include <cstdio>
 +#include <cmath>
  #include <cstdlib>
-@@ -291,10 +292,17 @@ void Relay() {
+@@ -291,8 +292,15 @@ void Relay() {
  	const char* motion_env = std::getenv("ASTROHYBRID_PAD_MOTION");
  	const bool  motion     = motion_env != nullptr && std::strcmp(motion_env, "1") == 0 && g_host.publish_pad_motion != nullptr;
  	bool        motion_seen = false;
