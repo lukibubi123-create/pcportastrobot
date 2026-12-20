@@ -701,7 +701,7 @@ User's gaming performance control is AstroHybrid v1.2.33. They found v1.2.34 wor
 
 ## Immediate next action
 
-Resume the numeric sequence at patch 0030. Patch 0007 has received a static API review; patch 0008 has been reduced to its one remaining independent test guard. Patches 0001 and 0002 are locally apply-checked and re-applied sequentially against the uploaded int22 snapshot; patch 0002's corrected tree matches the previous local application. Patches 0003–0006 have been reviewed against int22 APIs and adapted where noted, but the cumulative bridge has not been locally applied or built. Do not jump ahead to patch 0029.
+Resume the numeric sequence at patch 0031. Patch 0007 has received a static API review; patch 0008 has been reduced to its one remaining independent test guard. Patches 0001 and 0002 are locally apply-checked and re-applied sequentially against the uploaded int22 snapshot; patch 0002's corrected tree matches the previous local application. Patches 0003–0006 have been reviewed against int22 APIs and adapted where noted, but the cumulative bridge has not been locally applied or built. Do not jump ahead to patch 0029.
 
 Patches 0026–0027 have adapted patch artifacts and local checks for the modified int22 source hunks, but patch 0026's two new low-latency files were not fully applied locally; neither patch has been built or runtime-tested. Patch 0028 is intentionally excluded as documented above. Patches 0003–0013 still need a local sequential apply/build, and bridge-dependent patches 0018, 0022 and 0023 still need to be tested against the cumulative adapted bridge.
 
@@ -1073,3 +1073,18 @@ Original:
 This is a documentation-only follow-up to patch 0028. It targets the `dlss.h` created by 0028 (preimage blob `31e311c7`), not int22's existing `dlss.h` (pinned blob `a6ab19d6...`). The comment references `ASTROHYBRID_CUDA_HOLE` and `ASTROHYBRID_DLSS_PROBE`, which are implemented only by the blocked 0028 code and are not present in int22's DLSS subsystem. Applying the comment to int22 would document controls that do not exist.
 
 Classification: **dependent documentation for blocked patch 0028; excluded from active stack**. Preserve for reference. Active candidate count is now 94 (excluding 0068, 0028 and 0029).
+
+
+### Patch 0030 — DLSS Frame Generation via Streamline: dependent on blocked DLSS branch
+
+Original:
+`Source/kyty-hybrid/0030-feat-hybrid-opt-in-DLSS-Frame-Generation-through-Str.patch`
+
+Do **not** include in the active int22 series:
+- Its `dlss.cpp` and `dlss.h` preimages are the files created/modified by blocked patch 0028 (`7cf7cdd4`, `62f20f52`), not int22's existing dynamic NGX implementation. It calls into the AstroHybrid game-specific DLSS SR state and pass hook introduced by 0028.
+- It also changes the low-latency frame hooks from patch 0026 to delegate marker/sleep ownership to Streamline Reflex. That integration is coupled to the DLSS-G runtime and its Vulkan interposer; it is not an independent drop-in.
+- The new camera capture and constant-buffer scanning paths directly dereference guest virtual addresses. If revived, these must use the guarded readable-range approach added in patch 0027.
+- Streamline is optional at build/runtime, but when `ASTROHYBRID_DLSSG=1` is requested in a build without the SDK, the low-latency extension path is still suppressed; this needs a fallback decision before any future integration.
+- The module has no explicit `slShutdown`/interposer unload or device-teardown cleanup in this patch; lifecycle/recreate testing would be required.
+
+Classification: **dependent on blocked patch 0028; excluded from active stack**. Preserve for a separate Streamline investigation. Active candidate count is now 93 (excluding 0068, 0028, 0029 and 0030).
