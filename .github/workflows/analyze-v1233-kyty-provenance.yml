@@ -46,11 +46,11 @@ jobs:
           git -C kyty diff --name-status 744705ee1df4b0acb1af382ff5c32ca4a20aa5f7 dd9f9901dbafc5419a8f8e98b8bda0eb80492b2c > "$GITHUB_WORKSPACE/report/int21-int22-files.txt"
           git -C kyty diff --name-status dd9f9901dbafc5419a8f8e98b8bda0eb80492b2c HEAD > "$GITHUB_WORKSPACE/report/astrohybrid-vs-int22-files.txt"
           python3 - <<'PY'
-          import pathlib, re, subprocess
+          import os, pathlib, re, subprocess
           root = pathlib.Path("astro/Source/kyty-hybrid")
           patches = sorted(root.glob("*.patch"))
           int22 = "dd9f9901dbafc5419a8f8e98b8bda0eb80492b2c"
-          worktree = pathlib.Path("report/int22-worktree")
+          worktree = pathlib.Path(os.environ["RUNNER_TEMP"]) / "kyty-int22-worktree"
           subprocess.run(["git", "-C", "kyty", "worktree", "add", "--detach", str(worktree), int22],
                          check=True, stdout=subprocess.DEVNULL)
           report = []
