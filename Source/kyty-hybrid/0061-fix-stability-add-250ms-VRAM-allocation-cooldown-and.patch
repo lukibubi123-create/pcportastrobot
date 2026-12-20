@@ -44,13 +44,14 @@ index 60a28536..506a7166 100644
  		return;
  	}
  
-@@ -5038,7 +5053,8 @@ void RenderExecutor::DrawAuto(uint64_t submit_id, CommandBuffer& buffer, const D
+@@ -5038,8 +5053,9 @@ void RenderExecutor::DrawAuto(uint64_t submit_id, CommandBuffer& buffer, const D
  	// KYTY_DRAW_RUN: only a draw that records through the eligible path seeds the next continuation.
  	BeginDrawRun();
  	CommitStats::StepMark(CommitStats::Step::BeginRun);
 -	if (args.vertex_count == 0 || args.instance_count == 0) {
 +	if (args.vertex_count == 0 || args.instance_count == 0 ||
 +	    IsAbsurdDraw(args.vertex_count, args.instance_count, "DrawIndexAuto")) {
+ 		PassCensus::Drop('d', 0, "skipped: zero vertices or instances");
  		return;
  	}
  
