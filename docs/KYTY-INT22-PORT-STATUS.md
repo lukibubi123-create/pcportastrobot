@@ -6,7 +6,7 @@ Updated: 2026-12-20
 
 - Repository: `lukibubi123-create/KytyInt22`
 - Branch: `ci/linux-release/u59-windows-20261118-int22`
-- Current head: `157f76240111823985bd004de8f2a412e6eb74d4`
+- Current head: `3ba48ce6009d0664d85abf409cc4cdd56afa158f`
 - Starting base: `85594a563b4c35b3d4f4cb05ceb828b7801d2732`
 - Patch source: `lukibubi123-create/pcportastrobot:Source/kyty-hybrid/`
 
@@ -137,6 +137,7 @@ The 97-patch inventory remains a bookkeeping baseline, not a final acceptance de
 
 
 - Follow-up hardening for the 0053/0058 callback: publish `GraphicContext::relieve_memory_pressure` only at the end of successful `TextureCache` construction, after its other potentially allocating initialization. This avoids leaving a callback that captures a partially constructed cache if initialization fails. Commit: `157f76240111823985bd004de8f2a412e6eb74d4`.
+- Follow-up audit found that image creation reaches VMA from `TextureCache::FindImage` while the same thread already owns `m_lock`; the original nonblocking pressure callback therefore returned without evicting anything on that path. Added `TrackingSpinLock::IsOwnedByCurrentThread()` and let `RelieveMemoryPressure` reuse existing ownership, while retaining nonblocking acquisition for other threads. Also replaced `RetireUnusedImages`' dynamic candidate vector with a bounded 4096-entry stack array, removing a heap allocation from regular GC as well as OOM recovery. Commit: `3ba48ce6009d0664d85abf409cc4cdd56afa158f`. Re-fetched both changed files and verified ownership reuse, conditional unlock, fixed-capacity collection and bounded iteration structurally; no full build or runtime test was available.
 
 
 ### Remaining feature-patch decisions
