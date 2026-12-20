@@ -701,7 +701,7 @@ User's gaming performance control is AstroHybrid v1.2.33. They found v1.2.34 wor
 
 ## Immediate next action
 
-Resume the numeric sequence at patch 0025. Patch 0007 has received a static API review; patch 0008 has been reduced to its one remaining independent test guard. Patches 0001 and 0002 are locally apply-checked and re-applied sequentially against the uploaded int22 snapshot; patch 0002's corrected tree matches the previous local application. Patches 0003–0006 have been reviewed against int22 APIs and adapted where noted, but the cumulative bridge has not been locally applied or built. Do not jump ahead to patch 0029.
+Resume the numeric sequence at patch 0026. Patch 0007 has received a static API review; patch 0008 has been reduced to its one remaining independent test guard. Patches 0001 and 0002 are locally apply-checked and re-applied sequentially against the uploaded int22 snapshot; patch 0002's corrected tree matches the previous local application. Patches 0003–0006 have been reviewed against int22 APIs and adapted where noted, but the cumulative bridge has not been locally applied or built. Do not jump ahead to patch 0029.
 
 Patches 0026–0027 have adapted patch artifacts and local checks for the modified int22 source hunks, but patch 0026's two new low-latency files were not fully applied locally; neither patch has been built or runtime-tested. Patch 0028 is intentionally excluded as documented above. Patches 0003–0013 still need a local sequential apply/build, and bridge-dependent patches 0018, 0022 and 0023 still need to be tested against the cumulative adapted bridge.
 
@@ -978,3 +978,23 @@ Fix commits:
 `d962b7ff5b9783934803b8e9b60a17e423af962f`
 
 This is a high-risk cache fast path. Keep it off until a build and verify-mode stress run establish equivalence under CPU writes, readback, side-readback, image writeback and memory pressure. No local cumulative apply/build/runtime test has been performed.
+
+
+### Patch 0025 — reuse clean read-memo proof for the commit-epoch mode
+
+File:
+`Source/kyty-hybrid/0025-feat-hybrid-carry-the-read-memo-s-cross-epoch-proof-.patch`
+
+- The patch extends the new `WrittenEpochTotals` from patch 0024 with read cross-epoch hit/verify counters and includes them in the periodic summary.
+- The `ObtainReadBindingMemo` hunk uses int22's existing `BindingMemo::settled` proof and `KYTY_BINDING_CROSS_SETTLED` live switch. The hunk context matches the pinned int22 source; the other two hunks intentionally target structures/functions introduced by patch 0024.
+- Compile issue found and fixed: `Live::Switch::Get()` returns `int64_t`, while `m_written_epoch_mode` is `int`. The unqualified `std::max` could not deduce one template type; changed to `std::max<int64_t>(...)`.
+- The cpp preimage index `44582ae` referred to the pre-correction output of patch 0024. Because patch 0024 now has two additional invalidation lines, that index was removed so patch 0025 applies by its exact hunk context instead of advertising a stale base blob. The header index still matches patch 0024's output.
+- Corrected the read-memo hunk count (12 old lines, not 13). Current hunk-count parse: zero errors; 39 insertions / 11 deletions.
+
+Fix commits:
+`26c6099a94dc2e5b66d1e1f244477566ea235f87`
+`0ffb15fb09da3aafb32f0f0588c673dc8b24de1d`
+`7c62ff4340158afa5c49678412efa7a99b77e31c`
+`3464b724280cbe1d120a61f030b1a9ca1407e567`
+
+No local cumulative apply, compile, or runtime verify test has been performed. Keep the writable fast path disabled until patch 0024/0025 are built and verify-tested together.
