@@ -1,6 +1,6 @@
 # KytyPS5 int22 port
 
-Status: clean port branch based on AstroHybrid v1.2.33. Only the v1.2.33 AstroHybrid runtime integration is in scope; every AstroHybrid change after v1.2.33 is excluded.
+Status: clean port branch based on AstroHybrid v1.2.33. Only the AstroHybrid runtime integration used by the v1.2.33 DLL is in scope. All AstroHybrid changes after v1.2.33 are excluded.
 
 ## Pinned bases
 
@@ -8,21 +8,28 @@ Status: clean port branch based on AstroHybrid v1.2.33. Only the v1.2.33 AstroHy
 - Original Kyty base used by v1.2.33: `u59-windows-20261024-int21`, commit `744705ee1df4b0acb1af382ff5c32ca4a20aa5f7`
 - Target Kyty base: `u59-windows-20261118-int22`, commit `dd9f9901dbafc5419a8f8e98b8bda0eb80492b2c`
 
+## Intended v1.2.33 patch manifest
+
+The v1.2.33 `Source/README.md` says the shipped DLL contains 64 patches and explicitly excludes patch 0062. The directory has 97 files, numbered 0001 through 0097. The count resolves cleanly as:
+
+- Include `0001–0061` (61 patches).
+- Exclude `0062` (explicitly not in the release line).
+- Include `0063–0065` (3 patches).
+- Exclude `0066–0097` (32 files present in the directory, but outside the 64-patch release series).
+
+Thus the README's 64-patch count is internally consistent: 61 + 3 = 64. The 97-file directory is a superset, not evidence that all 97 were linked into the shipped DLL. Patch 0094's filename references int22, which is another warning not to equate directory membership with inclusion in the v1.2.33 runtime.
+
+Before calling the manifest byte-for-byte proven, apply the 64 selected patches to the exact int21 base and verify the resulting tree hash against the provenance hash recorded in the historical README: `766ea2d05fe7a907e7e649ee9db83ed83e4d4b6e`. If the hash does not match, stop and investigate rather than adding later patches to force a match.
+
 ## Scope rule
 
-Port only the AstroHybrid Kyty integration represented by the v1.2.33 release. Do not use any AstroHybrid source or patch added in v1.2.34 or later. This excludes later changes such as gameplay cheats/F10, trophy notifications, scheduler/draw-binding candidates, and later pipeline/stutter experiments.
-
-## Patch manifest discrepancy to resolve before applying
-
-The v1.2.33 `Source/README.md` says the shipped DLL was built with 64 patches and that patch 0062 is not in the release line. However, the `Source/kyty-hybrid` directory at the v1.2.33 tag contains 97 `.patch` files. The patch files are identical to the corresponding first 97 files in the later fork, but file presence does not prove that every file was applied to the shipped DLL.
-
-Therefore, first reconstruct the exact 64-patch applied series and verify it against the v1.2.33 source provenance/tree hash. Do not blindly run `git am Source/kyty-hybrid/*.patch`. Record the exact applied filenames and resulting tree hash before rebasing that series onto int22.
+Port only the 64-patch v1.2.33 release series identified above. Do not use any AstroHybrid source or patch added after patch 0065. In particular, exclude later cheats/F10, trophy notifications, scheduler/draw-binding candidates, pipeline/stutter experiments and all other post-v1.2.33 changes.
 
 ## Port and validation steps
 
-1. Start from the exact KytyPS5 int22 commit above and initialize submodules.
-2. Reconstruct and apply only the exact AstroHybrid v1.2.33 patch series.
-3. Port the bridge, exports, NID routing, and other integration required by the v1.2.33 host.
+1. Start from the exact KytyPS5 int22 commit above and initialize its submodules.
+2. Verify the 64-patch v1.2.33 manifest against the int21 provenance tree hash.
+3. Port those 64 changes onto int22, preserving the AstroHybrid bridge, exports, NID routing and required host/runtime integration.
 4. Resolve conflicts in favor of int22's newer Kyty implementation except where v1.2.33 requires AstroHybrid-specific behavior.
 5. Audit compiler, PGO, CPU-target and build options for int22; do not assume int21 settings remain correct.
 6. Record the applied patch list, final Kyty tree hash and build provenance.
