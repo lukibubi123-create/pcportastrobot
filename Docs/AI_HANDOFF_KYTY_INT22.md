@@ -701,7 +701,7 @@ User's gaming performance control is AstroHybrid v1.2.33. They found v1.2.34 wor
 
 ## Immediate next action
 
-Resume the numeric sequence at patch 0009. Patch 0007 has received a static API review; patch 0008 has been reduced to its one remaining independent test guard. Patches 0001 and 0002 are locally apply-checked and re-applied sequentially against the uploaded int22 snapshot; patch 0002's corrected tree matches the previous local application. Patches 0003–0006 have been reviewed against int22 APIs and adapted where noted, but the cumulative bridge has not been locally applied or built. Do not jump ahead to patch 0029.
+Resume the numeric sequence at patch 0010. Patch 0007 has received a static API review; patch 0008 has been reduced to its one remaining independent test guard. Patches 0001 and 0002 are locally apply-checked and re-applied sequentially against the uploaded int22 snapshot; patch 0002's corrected tree matches the previous local application. Patches 0003–0006 have been reviewed against int22 APIs and adapted where noted, but the cumulative bridge has not been locally applied or built. Do not jump ahead to patch 0029.
 
 Patches 0026–0027 have adapted patch artifacts and local checks for the modified int22 source hunks, but patch 0026's two new low-latency files were not fully applied locally; neither patch has been built or runtime-tested. Patch 0028 is intentionally excluded as documented above. Patches 0003–0013 still need a local sequential apply/build, and bridge-dependent patches 0018, 0022 and 0023 still need to be tested against the cumulative adapted bridge.
 
@@ -734,3 +734,16 @@ The fork's patch 0008 artifact was therefore reduced to the remaining test impro
 `77b4d9115e0c5a6d6a523eafa6b3701bd2836445`.
 
 The retained hunk targets a separate region of `kytyGpuLoadTest.c` from patch 0006's count changes, so there is no textual overlap. This was reviewed against the patch sequence, but no local cumulative apply or test execution was possible in this session. Keep classification **adapted/reviewed, not locally applied**.
+
+
+### Patch 0009 — static int22 compatibility review
+
+Original:
+`Source/kyty-hybrid/0009-chore-hybrid-snapshot-Claude-milestone-4-build-work.patch`
+
+- The renderer config fields and enums used by the patch are present in int22's pinned `src/common/emulatorConfig.h`: `PresentMode::{Fifo,Mailbox,Immediate}`, `ShaderOptimizationType::{None,Size,Performance}`, `ConfigOptions::present_mode`, `shader_optimization_type`, and `vblank_frequency`.
+- The bridge hunks are based on the output of patch 0007 (bridge preimage `5d8208f6`) and do not overlap the input relay changes.
+- The build-script change reads `CMAKE_CXX_COMPILER` and `CMAKE_HOME_DIRECTORY` from the CMake cache, then uses the compiler's directory and source root. This is compatible with ordinary CMake cache entries; the script still assumes the configured compiler is clang-cl and retains its Visual Studio Build Tools environment path.
+- The `used` attributes protect the thunk slot table and lazy resolver from linker dead-stripping.
+
+Classification: **no int22 source adaptation identified; static review only**. Patch 0007/0009 have not been sequentially applied locally, and the Windows build script has not been executed against an int22 build directory.
