@@ -1794,3 +1794,15 @@ File:
 - The `reused` helper only clears `fresh`; the existing hit/bytes-avoided counters remain unchanged. The same-tick allocation lifetime guarantee is documented in `UploadShaderData` (ring wrap submits/completes the old tick before reuse).
 - No allocation/lifetime change identified. Static review only; no descriptor-write counter test or local build.
 
+
+
+### Patch 0080 — snapshot buffer-prefetch policy and skip read-only write proofs
+
+File:
+`Source/kyty-hybrid/0080-perf-buffer-binding-stage-prefetch.patch`
+
+- Adds `CanPrefetchReadBinding()` so each stage snapshots the live prefetch mode once, then calls the unchecked hint helper only when the memo storage exists and the policy matches. The existing public wrapper retains its guard for other callers.
+- In `FindBuffers` and `RebindBuffers`, this removes repeated live-switch/memo-pointer checks inside the per-binding loops without changing which read-only, unformatted bindings are prefetched.
+- Read-only bindings now skip `ResolveWrittenRanges`. int22's helper explicitly returns `nullptr` for `!resource.written`, so bypassing it is equivalent and avoids needless write-proof work. Writable bindings retain the existing proof and timing path.
+- Static review only; no local apply/build or buffer-prefetch/write-range profiling.
+
