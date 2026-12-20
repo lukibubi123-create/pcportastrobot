@@ -6,7 +6,7 @@ Updated: 2026-12-20
 
 - Repository: `lukibubi123-create/KytyInt22`
 - Branch: `ci/linux-release/u59-windows-20261118-int22`
-- Current head: `5b1e9d7493cf1d4a433a3fc0dccaf904c19a6d7f`
+- Current head: `40ab41b2a1fd0f606f69c513aa190353ff2c3187`
 - Starting base: `85594a563b4c35b3d4f4cb05ceb828b7801d2732`
 - Patch source: `lukibubi123-create/pcportastrobot:Source/kyty-hybrid/`
 
@@ -95,3 +95,8 @@ The 97-patch inventory remains a bookkeeping baseline, not a final acceptance de
 - Ported the substance of patch 0084 to int22 `workerGate.h`: when the effective worker spin budget is zero, workers now park without executing `WorkerRelax` loops or repeated clock reads. Commit: `a2752701e20697bfd4a729377fb91ec8b41b8bdc`.
 - Ported patch 0076's ready-head observation to int22 `window.h` and `drawPrep.cpp`: an acquire load identifies worker-claimed/pending and completed heads; only an actually Published head attempts the claim CAS. This avoids a failed locked RMW on a worker-owned head. Commit: `5b1e9d7493cf1d4a433a3fc0dccaf904c19a6d7f`.
 - Re-fetched all three changed target files and verified the intended code paths structurally. No full target build or DrawPrepTests execution was available; runtime/performance impact remains unmeasured.
+
+
+- Ported patch 0086 to int22 `bindingPlan.cpp`: sampler and texture-tag vectors now retain capacity between draw preparations; every successful plan overwrites all active entries, including zeroing missed texture hints. This removes redundant initialization while preserving the failed-plan contract.
+- Ported patch 0085 to int22 `bufferCache.cpp`: both bounded buffer-GC candidate lists now use fixed 64-entry stack arrays instead of per-collection vector allocations. The dirty list is bounded by the existing retirement limit (32 or 64); async and synchronous retirement iterate only populated entries.
+- Target commit: `40ab41b2a1fd0f606f69c513aa190353ff2c3187`. Re-fetched both changed files after the branch update. Changes were checked structurally; no full int22 build or runtime test was available.
