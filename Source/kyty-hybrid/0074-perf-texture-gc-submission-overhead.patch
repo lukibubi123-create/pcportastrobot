@@ -13,9 +13,7 @@ diff --git a/src/graphics/host_gpu/renderer/cache/textureCache.cpp b/src/graphic
 index cdc9c19b..86ef8855 100644
 --- a/src/graphics/host_gpu/renderer/cache/textureCache.cpp
 +++ b/src/graphics/host_gpu/renderer/cache/textureCache.cpp
-@@ -6728,11 +6728,17 @@ uint64_t TextureCache::RetireUnusedImages(uint64_t frame, uint64_t min_age, size
- void TextureCache::RunGarbageCollector() {
- 	std::scoped_lock lock {m_lock};
+@@ -6728,6 +6728,11 @@ void TextureCache::RunGarbageCollector() {
  	RetireIdlePartialImages();
 -	const uint64_t   tick = m_gc_tick++;
 -	if (m_graphics.CanReportMemoryUsage()) {
@@ -31,9 +29,6 @@ index cdc9c19b..86ef8855 100644
  		m_total_used_memory = m_graphics.GetDeviceMemoryUsage();
  	}
 -	const auto frame = m_frame.load(std::memory_order_relaxed);
- 	// Always (one entry per frame): KYTY_VRAM_GC_BUDGET is a live switch and needs recent frames.
- 	NoteFrameTick(frame, tick);
- 	if (m_idle_frames != 0 && frame >= m_idle_next_frame) {
 @@ -6740,14 +6746,14 @@ void TextureCache::RunGarbageCollector() {
  		(void)RetireUnusedImages(frame, m_idle_frames, 512, UINT64_MAX, true);
  	}
