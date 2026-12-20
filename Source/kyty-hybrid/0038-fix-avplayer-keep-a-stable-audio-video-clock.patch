@@ -4,10 +4,14 @@ Date: Tue, 17 Nov 2026 02:28:02 +0000
 Subject: fix(avplayer): keep a stable audio-video clock
 
 ---
- src/libs/avPlayer.cpp | 12 +++++++++---
- 1 file changed, 9 insertions(+), 3 deletions(-)
+ src/libs/avPlayer.cpp | 15 +++++++++++++--
+ 1 file changed, 12 insertions(+), 3 deletions(-)
 
 diff --git a/src/libs/avPlayer.cpp b/src/libs/avPlayer.cpp
+@@ -975,2 +975,3 @@ int StartImpl(uint64_t ms, bool paused_after_start = false, bool show_seek_frame = false) {
+ 			ResetNoLock(true);
++			audio_clock_anchored = false;
+ 			if (!video_id && !audio_id) {
 index 9302f3e3..25171eb7 100644
 --- a/src/libs/avPlayer.cpp
 +++ b/src/libs/avPlayer.cpp
@@ -15,11 +19,11 @@ index 9302f3e3..25171eb7 100644
  		if (!frame) {
  			return false;
  		}
-+		const bool first_audio_frame = !current_audio;
++		const bool first_audio_frame = !audio_clock_anchored;
  		if (current_audio) {
  			audio_buffers.Push(std::move(current_audio->buffer));
  		}
-@@ -1026,9 +1027,14 @@ public:
+@@ -1026,9 +1027,15 @@ public:
  		out->details.audio.size          = current_audio->info.details.audio.size;
  		std::memcpy(out->details.audio.language_code,
  		            current_audio->info.details.audio.language_code, 4);
@@ -33,10 +37,18 @@ index 9302f3e3..25171eb7 100644
 +			start_time_ms = current_audio->info.time_stamp + current_audio->timestamp_offset;
 +			clock_start   = std::chrono::steady_clock::now();
 +			paused_extra  = {};
++			audio_clock_anchored = true;
 +		}
  		RecordLoopBoundary(*current_audio);
  		return true;
  	}
+@@ -1920,4 +1921,5 @@
+ 	bool                                     paused                   = false;
++	bool                                     audio_clock_anchored     = false;
+ 	bool                                     seek_video_frame_pending = false;
+ 	std::atomic_bool                         loop {false};
+ 	int32_t                                  trick_speed   = AVPLAYER_TRICK_SPEED_NORMAL;
+
 -- 
 2.55.0.windows.5
 
