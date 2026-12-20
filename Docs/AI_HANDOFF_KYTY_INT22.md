@@ -1386,3 +1386,17 @@ Commit `6b3fa17a23de908b63f5cf7a316a433f2cf96548` changes the manual workflow to
 ### Immediate next work
 
 Continue through every patch in numeric order and verify every file section, not just the Bridge/API files. In particular, complete the full-file checks for 0003–0012 (including memory, test and build-script files), then continue in order. Keep the cumulative int22 state and disposition ledger accurate. Do not claim completion until all 96 Windows-relevant dispositions are resolved, the 95 selected patches apply sequentially, the build succeeds, and runtime testing is performed.
+
+
+### Patch 0045 — right-stick tilt strength and DualSense speaker mute
+
+File:
+`Source/kyty-hybrid/0045-feat-hybrid-right-stick-tilt-strength-and-DualSense-.patch`
+
+- Static sequence review: the bridge preimage `b8628fcd` is the output of patch 0036; the controller preimage `e99e2902` is the output of patch 0044. The two hunks therefore follow the documented patch chain.
+- `ASTROHYBRID_TILT_STRENGTH` is read once, defaults to 100%, treats non-positive/invalid input as default, and clamps positive values to 25–200%. The controller translation unit already includes `<algorithm>` and `<cstdlib>`.
+- `ASTROHYBRID_DS_SPEAKER=0` bypasses only speaker audio, leaving haptics routing intact. It reports the submitted audio duration in microseconds; the stored int22 artifact uses ceiling division and a 1-us minimum so short blocks are not reported as zero/shortened. This matches the duration-unit contract of `DualSenseHaptics::Queue`.
+- No additional int22 source adaptation identified. The fork artifact differs from the pinned original only in the speaker-duration rounding expression (floor -> ceiling).
+- Static review only: no cumulative local `git apply --check`/`git am`, Windows build, or controller runtime test has been performed. Test 25/100/200% tilt, invalid/out-of-range values, speaker mute over wired and Bluetooth connections, and confirm haptics remain active.
+- This isolated review does not close the earlier outstanding full-file/cumulative checks for patches 0003–0012.
+
