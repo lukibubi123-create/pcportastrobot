@@ -47,7 +47,6 @@ diff --git a/src/libs/controller.cpp b/src/libs/controller.cpp
  		m_connected_count++;
  	}
  	m_active_id     = active_id;
-
 @@ -1348,6 +1348,36 @@ static void StopHostPad(SDL_Gamepad* pad) {
  	SetHostPadLED(pad, 0, 0, 0);
  }
@@ -268,7 +267,6 @@ diff --git a/src/libs/controller.cpp b/src/libs/controller.cpp
  		ClaimPlayerOneIfSilent(id);
  	}
  	if (auto* player = PlayerForDevice(id)) {
-
 diff --git a/src/libs/controller.h b/src/libs/controller.h
 --- a/src/libs/controller.h
 +++ b/src/libs/controller.h
@@ -283,4 +281,3 @@ diff --git a/src/libs/controller.h b/src/libs/controller.h
  void SetButton(int id, uint32_t button, bool down);
 -- 
 2.55.0.windows.5
-
