@@ -77,6 +77,10 @@ jobs:
             $linuxExcluded = '0068-linux-throttle-the-idle-flush-GPU-timeline-query.patch'
             $deferredDlss = '0028-feat-hybrid-opt-in-DLSS-Super-Resolution-for-the-gam.patch'
             $deferredXess = '0070-feat-hybrid-opt-in-Intel-XeSS-Super-Resolution-for-t.patch'
+            $deferredDrawPrep = @(
+              '0076-perf-draw-prep-ready-head.patch',
+              '0084-perf-draw-prep-zero-spin.patch'
+            )
             $deferredDlssFrameGen = @(
               '0029-docs-hybrid-DLSS-needs-the-host-s-CUDA-address-windo.patch',
               '0030-feat-hybrid-opt-in-DLSS-Frame-Generation-through-Str.patch',
@@ -112,6 +116,15 @@ jobs:
                   throw 'Expected int22 PSSR entry points are missing.'
                 }
                 Write-Host "Deferred XeSS renderer rewrite: $name"; $deferred++; continue
+              }
+              if ($name -in $deferredDrawPrep) {
+                $workerGate = Get-Content 'kyty/src/graphics/host_gpu/renderer/drawPrep/workerGate.h' -Raw
+                $drawPrep = Get-Content 'kyty/src/graphics/host_gpu/renderer/drawPrep/drawPrep.cpp' -Raw
+                if (!$workerGate.Contains('RunPreparationWorkerBatched') -or
+                    !$drawPrep.Contains('m_ready_run') -or !$drawPrep.Contains('Bookkeep::Mode')) {
+                  throw 'Expected int22 batched-worker/handover implementation markers are missing.'
+                }
+                Write-Host "Deferred draw-prep concurrency rewrite against int22 batched workers: $name"; $deferred++; continue
               }
               if ($name -in $deferredDlssFrameGen) {
                 $renderPssr = Get-Content 'kyty/src/graphics/host_gpu/renderer/renderPssr.cpp' -Raw
