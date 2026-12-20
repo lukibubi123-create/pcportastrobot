@@ -1482,3 +1482,17 @@ Both fork artifacts are byte-for-byte identical to the immutable v1.2.33 origina
 - **0052 targets the obsolete `RenderExecutor::TryDlssUpscale` implementation** and cannot be applied to int22's `dlss.cpp`. int22 already defers replaced NGX feature release through `CommandScheduler::DeferOperation` in `renderPssr.cpp`, so the use-after-free protection is already present. It still keeps one feature per PSSR request context rather than retaining a separate feature per output size. If that repeated recreation is confirmed in int22, adapt the output-size/LRU policy in `PssrState::Upscale`, keyed by both request context and output dimensions.
 - Neither patch has been applied or tested. Keep 0051 coupled to the 0050 FSR redesign; treat 0052's lifetime fix as already covered by int22 but its output-size caching as an adaptation question, not as a mechanical cherry-pick.
 
+
+
+### Patch 0053 — evict clean, unused cached images on buffer-allocation pressure
+
+File:
+`Source/kyty-hybrid/0053-fix-vram-evict-unused-cached-images-when-a-buffer-do.patch`
+
+- Fork artifact is byte-for-byte identical to the immutable v1.2.33 original.
+- The `GraphicContext.h` preimage `1f042b33` follows patch 0043's output. The `streamBuffer.cpp` preimage `72f43b4a` follows patch 0048's output; 0053 must be applied after both.
+- int22's `TextureCache` uses `TrackingSpinLock`, and `RetireUnusedImages` is designed to run while that lock is held. The new `try_lock` rejects same-thread recursion and contention without waiting, then retires only images that `IdleRetirable` deems safe: unmodified by the GPU, not bound/target/presentation/bindless-pinned, and unused for the requested age.
+- The callback is installed by `TextureCache` construction and cleared at destruction. The pressure path retries video-memory allocation after clean-image eviction, before removing the budget restriction or using the patch-0048 host-memory fallback.
+- The debug delay `KYTY_DEBUG_FAIL_BUFFER_ALLOC_AFTER` counts non-host-preferred allocation attempts, not strictly successful buffers; it is a test aid, not production behavior.
+- No int22 semantic conflict identified in the reviewed paths. Some blob preimages still require cumulative verification; no local apply/build or runtime test has been performed. Test allocation while the cache lock is already held, contention from another thread, image age/eligibility, deferred destruction, and interaction with patches 0048/0058.
+
