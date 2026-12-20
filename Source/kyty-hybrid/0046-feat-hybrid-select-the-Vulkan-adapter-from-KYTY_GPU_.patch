@@ -15,8 +15,8 @@ launcher has into the renderer's configuration in the hybrid launch mode.
 
 From pcportastrobot PR #23 (mitch030504), Source/kyty-hybrid/0037 there.
 ---
- src/hybrid/kytyGpuBridge.cpp | 6 ++++++
- 1 file changed, 6 insertions(+)
+ src/hybrid/kytyGpuBridge.cpp | 9 +++++++++
+ 1 file changed, 9 insertions(+)
 
 diff --git a/src/hybrid/kytyGpuBridge.cpp b/src/hybrid/kytyGpuBridge.cpp
 index 37408439..8a77c88f 100644
@@ -38,5 +38,6 @@ index 37408439..8a77c88f 100644
  		// KYTY_GPU_FULLSCREEN=1: start in desktop fullscreen with the cursor hidden (F11 or Alt+Enter
  		// still toggles it).
  		if (const char* fullscreen = std::getenv("KYTY_GPU_FULLSCREEN"); fullscreen != nullptr && fullscreen[0] == '1') {
+
 -- 
 2.55.0.windows.5
