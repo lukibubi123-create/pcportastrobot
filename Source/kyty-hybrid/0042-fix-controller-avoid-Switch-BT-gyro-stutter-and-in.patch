@@ -477,27 +477,91 @@ index ad393f7e..84f1ad62 100644
  }
  
  void GameController::GetConnectionInfo(bool* flag, int* count) {
-@@ -1681,7 +1772,6 @@ int KYTY_SYSV_ABI PadRead(int handle, PadData* data, int num) {
- 
+@@ -1681,19 +1772,25 @@ int KYTY_SYSV_ABI PadSetVibration(int handle, const PadVibrationParam* param) {
  int KYTY_SYSV_ABI PadSetVibration(int handle, const PadVibrationParam* param) {
  	PRINT_NAME();
 -	Common::LockGuard lock(g_router_mutex);
- 
+-
  	if (const auto error = PadCheckHandle(handle); error != OK) {
  		return error;
-@@ -1711,7 +1801,6 @@ int KYTY_SYSV_ABI PadResetLightBar(int handle) {
+ 	}
+ 	if (param == nullptr) {
+ 		return PAD_ERROR_INVALID_ARG;
+ 	}
  
++	GameController* player = nullptr;
++	{
++		Common::LockGuard lock(g_router_mutex);
++		if (const auto error = PadCheckHandle(handle); error != OK) {
++			return error;
++		}
++		player = PlayerForHandle(handle);
++	}
++	if (player == nullptr) {
++		return PAD_ERROR_INVALID_HANDLE;
++	}
+ 	LOGF("\t large_motor = %d\n"
+ 	     "\t small_motor = %d\n",
+ 	     static_cast<int>(param->large_motor), static_cast<int>(param->small_motor));
+ 
+-	PlayerForHandle(handle)->SetVibration(param->large_motor, param->small_motor);
++	player->SetVibration(param->large_motor, param->small_motor);
+ 
+ 	return OK;
+ }
+ 
+@@ -1711,15 +1801,21 @@ int KYTY_SYSV_ABI PadSetLightBar(int handle, const PadLightBarParam* param) {
  int KYTY_SYSV_ABI PadSetLightBar(int handle, const PadLightBarParam* param) {
  	PRINT_NAME();
 -	Common::LockGuard lock(g_router_mutex);
- 
+-
  	if (const auto error = PadCheckHandle(handle); error != OK) {
  		return error;
-@@ -1727,7 +1816,6 @@ int KYTY_SYSV_ABI PadSetLightBar(int handle, const PadLightBarParam* param) {
+ 	}
+ 	if (param == nullptr) {
+ 		return PAD_ERROR_INVALID_ARG;
+ 	}
  
+-	PlayerForHandle(handle)->SetLightBar(param->r, param->g, param->b);
++	GameController* player = nullptr;
++	{
++		Common::LockGuard lock(g_router_mutex);
++		if (const auto error = PadCheckHandle(handle); error != OK) {
++			return error;
++		}
++		player = PlayerForHandle(handle);
++	}
++	if (player == nullptr) {
++		return PAD_ERROR_INVALID_HANDLE;
++	}
++	player->SetLightBar(param->r, param->g, param->b);
+ 
+ 	return OK;
+ }
+ 
+@@ -1727,13 +1816,19 @@ int KYTY_SYSV_ABI PadSetTriggerEffect(int handle, const PadTriggerEffectParam* param) {
  int KYTY_SYSV_ABI PadSetTriggerEffect(int handle, const PadTriggerEffectParam* param) {
  	PRINT_NAME();
 -	Common::LockGuard lock(g_router_mutex);
- 
+-
  	if (const auto error = PadCheckHandle(handle); error != OK) {
  		return error;
+ 	}
+ 	if (param == nullptr) {
+ 		return PAD_ERROR_INVALID_ARG;
+ 	}
+ 
+-	return PlayerForHandle(handle)->SetTriggerEffect(*param) ? OK : PAD_ERROR_INVALID_ARG;
++	GameController* player = nullptr;
++	{
++		Common::LockGuard lock(g_router_mutex);
++		if (const auto error = PadCheckHandle(handle); error != OK) {
++			return error;
++		}
++		player = PlayerForHandle(handle);
++	}
++	if (player == nullptr) {
++		return PAD_ERROR_INVALID_HANDLE;
++	}
++	return player->SetTriggerEffect(*param) ? OK : PAD_ERROR_INVALID_ARG;
+ }
