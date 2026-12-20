@@ -39,7 +39,7 @@ diff --git a/src/graphics/presentation/window/window.cpp b/src/graphics/presenta
 diff --git a/src/libs/controller.cpp b/src/libs/controller.cpp
 --- a/src/libs/controller.cpp
 +++ b/src/libs/controller.cpp
-@@ -909,6 +909,35 @@ static void StopHostPad(SDL_Gamepad* pad) {
+@@ -909,6 +909,36 @@ static void StopHostPad(SDL_Gamepad* pad) {
  	SetHostPadLED(pad, 0, 0, 0);
  }
  
@@ -76,7 +76,7 @@ diff --git a/src/libs/controller.cpp b/src/libs/controller.cpp
  void GameController::SetVibration(uint8_t large_motor, uint8_t small_motor) {
  	Common::LockGuard lock(m_mutex);
  	m_vibration       = {large_motor, small_motor};
-@@ -938,8 +967,8 @@ void GameController::ApplyVibration() {
+@@ -938,8 +968,8 @@ void GameController::ApplyVibration() {
  		return;
  	}
  
@@ -87,7 +87,7 @@ diff --git a/src/libs/controller.cpp b/src/libs/controller.cpp
  	if (!SDL_RumbleGamepad(pad, large, small, duration)) {
  		LOGF("\t rumble failed: %s\n", SDL_GetError());
  	}
-@@ -1157,6 +1186,135 @@ static void RefreshPlayers() {
+@@ -1157,6 +1187,135 @@ static void RefreshPlayers() {
  	}
  }
  
@@ -223,7 +223,7 @@ diff --git a/src/libs/controller.cpp b/src/libs/controller.cpp
  void Connect(int id) {
  	// KYTY_HOST_INPUT_ONLY=1: real pads are ignored; the host keyboard/mouse input drives player 1.
  	if (HostInputOnly() && id != HOST_INPUT_CONTROLLER_ID) {
-@@ -1169,6 +1327,10 @@ void Connect(int id) {
+@@ -1169,6 +1328,10 @@ void Connect(int id) {
  	}
  	g_pad_players.emplace_back(id, -1);
  	RefreshPlayers();
@@ -234,7 +234,7 @@ diff --git a/src/libs/controller.cpp b/src/libs/controller.cpp
  }
  
  void Disconnect(int id) {
-@@ -1613,5 +1775,13 @@ void Disconnect(int id) {
+@@ -1615,3 +1778,12 @@ void Disconnect(int id) {
  	std::erase_if(g_pad_players, [id](const auto& pad) { return pad.first == id; });
  	RefreshPlayers();
 +	const int mode = PadPreference();
@@ -247,7 +247,7 @@ diff --git a/src/libs/controller.cpp b/src/libs/controller.cpp
 +		}
 +	}
  }
-@@ -1653,7 +1823,7 @@ void SetButton(int id, uint32_t button, bool down) {
+@@ -1654,5 +1826,5 @@ void SetButton(int id, uint32_t button, bool down) {
  	Common::LockGuard lock(g_router_mutex);
 -	if (down) {
 +	if (down && PadPreference() < 0) {
