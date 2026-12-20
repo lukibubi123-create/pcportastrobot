@@ -98,7 +98,7 @@ index b6da560a..e9b970a7 100644
  
 -// Reached from a thunk with the export index in r11d. Jumps (does not call) to the reporter, so
 -// the stack is exactly as at the guest's call.
-+void* KytyGpuLazyResolve(uint32_t index);
++extern "C" void* KytyGpuLazyResolve(uint32_t index);
 +
 +// Reached from a thunk with the export index in r11d, as the guest's System V call left it. Saves
 +// every System V argument register (rdi rsi rdx rcx r8 r9, al for varargs, xmm0-7), calls the
