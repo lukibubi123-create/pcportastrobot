@@ -45,10 +45,10 @@ every game frame gets a generated one (220/220 and 280/280 per 10 s) for
 over two minutes, 45 FPS on screen with the game at 22 FPS (FSR), picture
 and HUD correct, clean exit.
 ---
- src/graphics/host_gpu/renderer/fsr.cpp        | 377 ++++++++++++++++--
+ src/graphics/host_gpu/renderer/fsr.cpp        | 382 +++++++++++++++++---
  src/graphics/host_gpu/renderer/fsr.h          |   9 +-
  .../presentation/window/vulkanWindow.cpp      |  71 +++-
- 3 files changed, 411 insertions(+), 46 deletions(-)
+ 3 files changed, 416 insertions(+), 46 deletions(-)
 
 diff --git a/src/graphics/host_gpu/renderer/fsr.cpp b/src/graphics/host_gpu/renderer/fsr.cpp
 index b1246a7f..7e828dbc 100644
@@ -314,7 +314,7 @@ index b1246a7f..7e828dbc 100644
  	if (s.frame_gen_context != nullptr && s.frame_gen_desc.maxRenderSize.width >= render_width &&
  	    s.frame_gen_desc.maxRenderSize.height >= render_height) {
  		return;
-@@ -720,30 +916,126 @@ void EnsureFrameGenContext(uint32_t render_width, uint32_t render_height) {
+@@ -720,30 +916,131 @@ void EnsureFrameGenContext(uint32_t render_width, uint32_t render_height) {
  	s.frame_gen_backend.deviceContext.vkDevice         = s.device.device;
  	s.frame_gen_backend.deviceContext.vkPhysicalDevice = s.device.physical_device;
  	s.frame_gen_backend.deviceContext.vkDeviceProcAddr = &DeviceProcAddr;
