@@ -17,7 +17,7 @@ concurrency:
 
 jobs:
   apply-and-build-windows:
-    name: Apply 90 patches and build Windows tests
+    name: Apply 88 patches and build Windows tests
     runs-on: windows-2022
     timeout-minutes: 360
     steps:
@@ -81,6 +81,7 @@ jobs:
             $alreadyPresentCpu = '0097-perf-scale-small-cpu-reservation.patch'
             $alreadyPresentDrawPrep = '0011-perf-add-opt-in-draw-preparation-worker-priority.patch'
             $alreadyPresentEagerReadbacks = '0094-perf-int22-eager-write-readbacks.patch'
+            $alreadyPresentBdaOverflow = '0095-fix-int22-bda-store-overflow.patch'
             $patchPaths = [System.Collections.Generic.List[string]]::new()
             $deferred = 0; $subsumed = 0; $alreadyPresent = 0; $excluded = 0
 
@@ -133,12 +134,30 @@ jobs:
                 }
                 Write-Host "Already implemented by int22 eager readbacks: $name"; $alreadyPresent++; continue
               }
+              if ($name -eq $alreadyPresentBdaOverflow) {
+                $bufferCacheHeader = Get-Content 'kyty/src/graphics/host_gpu/renderer/cache/bufferCache.h' -Raw
+                $faultManager = Get-Content 'kyty/src/graphics/host_gpu/renderer/cache/faultManager.cpp' -Raw
+                $faultManagerHeader = Get-Content 'kyty/src/graphics/host_gpu/renderer/cache/faultManager.h' -Raw
+                $codegenVersion = Get-Content 'kyty/src/codegen_version.cmake' -Raw
+                $fingerprint = Get-Content 'kyty/src/graphics/shader/recompiler/CodegenFingerprint.cpp' -Raw
+                if (!$bufferCacheHeader.Contains('BDA_STORE_LOG_ENTRIES') -or
+                    !$bufferCacheHeader.Contains('262144') -or
+                    !$bufferCacheHeader.Contains('4096') -or
+                    !$faultManager.Contains('FetchBdaStoreLogTail') -or
+                    !$faultManager.Contains('BdaStoreLogOffset') -or
+                    !$faultManagerHeader.Contains('m_bda_tail_download') -or
+                    !$codegenVersion.Contains('BDA_STORE_LOG_ENTRIES') -or
+                    !$fingerprint.Contains('BDA_STORE_LOG_ENTRIES')) {
+                  throw 'int22 BDA store-log overflow implementation markers are missing.'
+                }
+                Write-Host "Already implemented by int22 BDA store-log overflow: $name"; $alreadyPresent++; continue
+              }
               $patchPaths.Add((Join-Path (Get-Location) "port/Source/kyty-hybrid/$name"))
             }
 
             Write-Host "Candidate patches: $($patchPaths.Count)"
             Write-Host "Deferred: $deferred; subsumed: $subsumed; already present: $alreadyPresent; Linux excluded: $excluded"
-            if ($patchPaths.Count -ne 90 -or $deferred -ne 2 -or $subsumed -ne 1 -or $alreadyPresent -ne 3 -or $excluded -ne 1) {
+            if ($patchPaths.Count -ne 88 -or $deferred -ne 2 -or $subsumed -ne 1 -or $alreadyPresent -ne 5 -or $excluded -ne 1) {
               throw 'Patch disposition counts do not match the reviewed ledger.'
             }
 
@@ -151,7 +170,7 @@ jobs:
             $tree = (git -C kyty rev-parse 'HEAD^{tree}').Trim()
             "Applied patch commits: $count" | Tee-Object -FilePath validation-logs\patch-result.txt
             "Resulting tree: $tree" | Tee-Object -FilePath validation-logs\patch-result.txt -Append
-            if ($count -ne 90) { throw "Expected 90 applied commits, got $count." }
+            if ($count -ne 88) { throw "Expected 88 applied commits, got $count." }
             git -C kyty status --short | Out-File validation-logs\kyty-status.txt
             git -C kyty format-patch --stdout dd9f9901dbafc5419a8f8e98b8bda0eb80492b2c..HEAD | Out-File -Encoding utf8 validation-logs\applied-series.patch
           }
