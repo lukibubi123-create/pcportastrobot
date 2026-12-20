@@ -21,7 +21,7 @@ This file is an operational handoff for continuing the port in a later ChatGPT c
 
 Historical goal: port the Windows-relevant AstroHybrid v1.2.33 Kyty patch stack onto KytyPS5 int22. This patch-replay objective has been superseded by direct development in the KytyInt22 fork as described above.
 
-## Current state — 2026-12-21
+## Historical patch-port state — superseded
 
 This section supersedes older progress notes below where they disagree.
 
@@ -45,7 +45,7 @@ This section supersedes older progress notes below where they disagree.
 - These are source-level checks, not a full cumulative git am, Windows build, tests or runtime validation. Latest confirmed Actions run #62 (50651660494) failed at patch 0013 before build. The recent edits have not triggered another run. Finish the code review, then run one cumulative validation.
 - Do not use the older 92-candidate/2-already-present figures or old run #60 status in the historical notes as current state.
 
-## Repositories and pinned revisions
+## Historical repositories and pinned revisions
 
 - Target fork: https://github.com/lukibubi123-create/pcportastrobot
 - Working branch: `kyty-int22-port`
@@ -56,7 +56,7 @@ This section supersedes older progress notes below where they disagree.
 
 Historical archive note: an earlier session recorded an uploaded int22 source ZIP with SHA-256 `b2a7df79397cd0645f472e2f2658923380556b74bbc24b84ade321413fcfafa6`; its embedded Git HEAD was `c9ece9dc3faac2c1418d851c04e0655157050618`, not the pinned tag commit above. **That ZIP is not present in the current execution workspace** (`/mnt/data` is empty), so do not rely on the historical path or claim it is currently available. Individual public GitHub files can still be inspected through the connected repository. A local `git clone` attempt in this runtime failed because GitHub DNS/network access is unavailable; no local cumulative `git apply` or build can currently be run.
 
-## Patch manifest and scope
+## Historical patch manifest and scope
 
 The v1.2.33 `Source/kyty-hybrid/` directory contains 97 numbered patch files (0001–0097). There are **96 Windows-relevant patch dispositions**. Current static review has identified:
 - `0068-linux-throttle-the-idle-flush-GPU-timeline-query.patch`: Linux/RADV-specific; excluded.
@@ -67,7 +67,7 @@ The v1.2.33 `Source/kyty-hybrid/` directory contains 97 numbered patch files (00
 
 The **provisional** sequential application set is therefore 76 patches, with 15 deferred (0028, 0029, 0030, 0031, 0033, 0040, 0050, 0051, 0052, 0055, 0070, 0071, 0076, 0084, 0089), 1 subsumed (0072), 4 already present (0011, 0094, 0095, 0097), and 1 Linux-specific exclusion (0068). Keep all 97 original files for provenance and numeric order. This 76-candidate count is a disposition update, not proof that the 78 patches apply; do not dispatch the workflow until local sequential validation is possible. Do not import post-v1.2.33 AstroHybrid changes.
 
-## Mandatory per-patch procedure
+## Former per-patch procedure (not current)
 
 For every in-scope patch, in numeric order:
 
@@ -82,7 +82,7 @@ For every in-scope patch, in numeric order:
 
 CI must fail immediately if any selected patch fails. The only permitted non-applied dispositions are the explicitly counted categories above: Linux exclusion 0068; deferred 0028/0029/0030/0031/0033/0040/0052/0055/0070/0071/0076/0084/0089; subsumed 0072; already-present 0011/0094/0095/0097. The workflow must verify and report each separately. Never silently skip a patch or use a misleading expected commit count.
 
-## Current verified progress
+## Historical patch-port verification record
 
 ### Patch 0001
 
