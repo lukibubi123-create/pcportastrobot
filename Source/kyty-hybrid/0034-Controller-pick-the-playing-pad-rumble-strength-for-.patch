@@ -232,8 +232,8 @@ diff --git a/src/libs/controller.cpp b/src/libs/controller.cpp
  	}
  	g_pad_players.emplace_back(id, -1);
  	RefreshPlayers();
++	LogPad(id);
 +	if (PadPreference() >= 0) {
-+		LogPad(id);
 +		FollowPad(id, true);
 +	}
  }
