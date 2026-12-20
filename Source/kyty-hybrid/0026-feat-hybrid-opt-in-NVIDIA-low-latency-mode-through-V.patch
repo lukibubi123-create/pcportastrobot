@@ -5,10 +5,12 @@ Subject: [PATCH] feat(hybrid): wire NVIDIA low latency into int22 presentation
 
 ---
  src/graphics/presentation/videoOut.cpp        | 15 +++++++++--
+ .../presentation/window/lowLatency.cpp        | 395 +++++++++++++++++++++++++
+ .../presentation/window/lowLatency.h          |  63 ++++
  .../presentation/window/swapchain.cpp         | 14 +++++++++++
  .../presentation/window/vulkanWindow.cpp      | 25 +++++++++++++++++++
- src/libs/agc.cpp                              |  4 +++
- 4 files changed, 56 insertions(+), 2 deletions(-)
+ src/libs/agc.cpp                              |  4 ++++
+ 6 files changed, 514 insertions(+), 2 deletions(-)
 
 diff --git a/src/graphics/presentation/videoOut.cpp b/src/graphics/presentation/videoOut.cpp
 index 92735cd..cc9a437 100644
@@ -490,7 +492,8 @@ index 00000000..c30fd2b8
 +// VK_NV_low_latency2 and VK_KHR_present_id with its presentId feature; otherwise the switch is
 +// ignored and logged as unavailable.
 +//
-+// Frames are numbered by guest flips, in the order the guest issues them:
++// CPU and GPU flip paths use separate monotonic counters. Keep one flip source per run: mixing
++// CPU and GPU flips can produce duplicate/out-of-order IDs, which BeginPresent drops safely.
 +//  - guest render thread: a DCB submission that carries a flip packet (AgcDcbSetFlip since the
 +//    previous submission), or a CPU flip (sceVideoOutSubmitFlip), ends frame N
 +//    (SIMULATION_END N); the thread then calls vkLatencySleepNV and waits for its semaphore
