@@ -365,7 +365,7 @@ index 3cfed8b9..77de9b02 100644
 +    "src/libs/dualSenseBluetooth.cpp",
 +    "src/libs/dualSenseHaptics.cpp",
 +)
- LLVM_DEFAULT = pathlib.Path(r"C:\Program Files (x86)\Microsoft Visual Studio\2022\BuildTools\VC\Tools\Llvm\x64\bin")
+ LLVM = pathlib.Path(r"C:\Program Files (x86)\Microsoft Visual Studio\2022\BuildTools\VC\Tools\Llvm\x64\bin")
  
  
 -- 
