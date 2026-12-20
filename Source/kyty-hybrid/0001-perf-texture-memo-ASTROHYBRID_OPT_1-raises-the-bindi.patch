@@ -13,7 +13,7 @@ diff --git a/src/graphics/host_gpu/renderer/pipeline/textureBindingMemo.cpp b/sr
 index cabc1b4..0363635 100644
 --- a/src/graphics/host_gpu/renderer/pipeline/textureBindingMemo.cpp
 +++ b/src/graphics/host_gpu/renderer/pipeline/textureBindingMemo.cpp
-@@ -237,10 +237,24 @@ void TextureBindingMemo::ReportRevalidateMismatch() {
+@@ -237,11 +237,25 @@ void TextureBindingMemo::ReportRevalidateMismatch() {
  	}
  }
 
@@ -29,7 +29,7 @@ index cabc1b4..0363635 100644
 +	}();
 +	return enabled;
 +}
-+
+ 
  uint32_t TextureBindingMemo::SlotCount() {
  	static constexpr auto slots_init = [] {
  		const auto* value = std::getenv("KYTY_TEXTURE_MEMO_SLOTS");
