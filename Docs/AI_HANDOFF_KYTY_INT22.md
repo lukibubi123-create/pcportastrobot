@@ -574,6 +574,36 @@ Remaining risks / validation:
 - The host API's memory-registration functions remain separate from the direct-memory NID exports; do not assume all host memory adapter paths are implemented.
 - The 120-second startup timeout still relies on the host calling ApiShutdown to signal and join a renderer thread that may be stuck before SDL initialization.
 
+
+### Patch 0006
+
+File:
+`Source/kyty-hybrid/0006-feat-hybrid-Kyty-s-renderer-runs-Astro-Bot-inside-As.patch`
+
+int22 compatibility review:
+- The patch's pinned preimage blob hashes for `src/kernel/memory.cpp`, `src/kernel/memory.h`, and `src/kernel/memoryAddressSpace.inc` match the uploaded int22 source snapshot.
+- The adapted final `memoryAddressSpace.inc` hunk matches int22's newer `m_mapped_generation` / `m_live_stacks` member layout.
+- int22 exposes `Common::HostException::InstallFirstAccessHandler`, `ExceptionInfo`, and `AccessViolationType`; `PageManager::HandleGpuFault` and `Graphics::PageFaultAccess` also exist with the expected interface.
+- The four added flexible-memory NIDs (`4h6F1LLbTiw`, `aNz11fnnzi4`, `mL8NDH86iQI`, `n1-v6FgU7MQ`) match int22's `InitLibKernel_1_Mem` registrations. The full direct/flexible-memory set is 17 `libkernel.prx` entries.
+
+Port adaptations applied in commits `603ffa30`, `c82dabc3`, `d2e5ef4d`, and `e5bc2d74`:
+- Rebased the bridge hunk on the hardened patch-0005 state: preserve the renderer-thread joinable guard, use `EnvironmentGiB` for the guest window, retain Stopped-state handling for proxy-start failure, and mark the state Stopped if first-access-handler installation fails.
+- Reworked the lazy resolver staging so NID slots remain unpublished until ApiInit and ApiStartGraphics both succeed; explicit ApiInit followed by lazy startup is also handled.
+- Updated the load-test expectations from 97 to 101 NIDs and from 13 to 17 libkernel entries.
+- Kept the int22 memory placeholder adoption hunks and added the new `m_adopted` tracking so the memory address-space destructor does not VirtualFree ranges owned by the host.
+- Patch file now has 10 file sections, 189 insertions and 69 deletions; all hunk line counts were recalculated and checked.
+
+Important runtime contract / risks:
+- When `donate_guest_range` is supplied, the host must return exact, non-overlapping reserved placeholder ranges for the fixed driver range, low system-managed range, and guest window. A callback failure aborts startup; it does not fall back to ordinary address-space scanning.
+- The int22 memory initializer adopts only ranges that `VirtualQuery` reports as `MEM_RESERVE` at the requested base and with sufficient region size. If any range is split or not reserved exactly as expected, initialization fails.
+- Supplying any host placeholders causes the address-space initializer to skip its normal broad free-range scan and use the adopted ranges. The host therefore must supply all required ranges and ensure they do not overlap.
+- The test host's `donate_guest_range` callback is still null, so the placeholder-adoption path is not covered by the load test.
+- The direct/flexible-memory NID-to-HLE registration mapping is confirmed, but the imported function argument/return ABI is still not runtime-verified.
+- The first-chance access-violation handler and event-pump shutdown path have not been runtime-tested.
+- The build script reuses the emulator target's compile flags extracted from `agc.cpp` for the replacement `memory.cpp` object. No source-specific CMake flags were found, but this remains unbuilt/unverified.
+
+No cumulative local apply or Windows build has yet been completed for patches 0003–0006. The current patch artifacts are reviewed/adapted, not declared build-ready.
+
 ### Patch 0026
 
 Original:
@@ -671,7 +701,7 @@ User's gaming performance control is AstroHybrid v1.2.33. They found v1.2.34 wor
 
 ## Immediate next action
 
-Resume the numeric sequence at patch 0006. Patches 0001 and 0002 are locally apply-checked and re-applied sequentially against the uploaded int22 snapshot; patch 0002's corrected tree matches the previous local application. Patches 0003–0005 have been reviewed against int22 APIs and adapted where noted, but the cumulative bridge has not been locally applied or built. Do not jump ahead to patch 0029.
+Resume the numeric sequence at patch 0007. Patches 0001 and 0002 are locally apply-checked and re-applied sequentially against the uploaded int22 snapshot; patch 0002's corrected tree matches the previous local application. Patches 0003–0006 have been reviewed against int22 APIs and adapted where noted, but the cumulative bridge has not been locally applied or built. Do not jump ahead to patch 0029.
 
 Patches 0026–0027 have adapted patch artifacts and local checks for the modified int22 source hunks, but patch 0026's two new low-latency files were not fully applied locally; neither patch has been built or runtime-tested. Patch 0028 is intentionally excluded as documented above. Patches 0003–0013 still need a local sequential apply/build, and bridge-dependent patches 0018, 0022 and 0023 still need to be tested against the cumulative adapted bridge.
 
