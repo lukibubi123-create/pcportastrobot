@@ -157,7 +157,7 @@ jobs:
 
             Write-Host "Candidate patches: $($patchPaths.Count)"
             Write-Host "Deferred: $deferred; subsumed: $subsumed; already present: $alreadyPresent; Linux excluded: $excluded"
-            if ($patchPaths.Count -ne 88 -or $deferred -ne 2 -or $subsumed -ne 1 -or $alreadyPresent -ne 5 -or $excluded -ne 1) {
+            if ($patchPaths.Count -ne 89 -or $deferred -ne 2 -or $subsumed -ne 1 -or $alreadyPresent -ne 4 -or $excluded -ne 1) {
               throw 'Patch disposition counts do not match the reviewed ledger.'
             }
 
