@@ -701,7 +701,7 @@ User's gaming performance control is AstroHybrid v1.2.33. They found v1.2.34 wor
 
 ## Immediate next action
 
-Resume the numeric sequence at patch 0022. Patch 0007 has received a static API review; patch 0008 has been reduced to its one remaining independent test guard. Patches 0001 and 0002 are locally apply-checked and re-applied sequentially against the uploaded int22 snapshot; patch 0002's corrected tree matches the previous local application. Patches 0003–0006 have been reviewed against int22 APIs and adapted where noted, but the cumulative bridge has not been locally applied or built. Do not jump ahead to patch 0029.
+Resume the numeric sequence at patch 0023. Patch 0007 has received a static API review; patch 0008 has been reduced to its one remaining independent test guard. Patches 0001 and 0002 are locally apply-checked and re-applied sequentially against the uploaded int22 snapshot; patch 0002's corrected tree matches the previous local application. Patches 0003–0006 have been reviewed against int22 APIs and adapted where noted, but the cumulative bridge has not been locally applied or built. Do not jump ahead to patch 0029.
 
 Patches 0026–0027 have adapted patch artifacts and local checks for the modified int22 source hunks, but patch 0026's two new low-latency files were not fully applied locally; neither patch has been built or runtime-tested. Patch 0028 is intentionally excluded as documented above. Patches 0003–0013 still need a local sequential apply/build, and bridge-dependent patches 0018, 0022 and 0023 still need to be tested against the cumulative adapted bridge.
 
@@ -931,3 +931,17 @@ Fix commits:
 `49d38c6f5738ea2bd12886bb846433fc4d3e5ce9`
 
 No local cumulative apply, compile, or UI runtime test has been performed.
+
+
+### Patch 0022 — publish native context for opt-in guest read faults
+
+File:
+`Source/kyty-hybrid/0022-feat-hybrid-opt-in-guest-load-fault-context-for-read.patch`
+
+- The bridge hunk is based on patch 0018's output blob (`e68eb740`), so the dependency chain follows the ABI 1.4 relay and fullscreen changes.
+- Pinned int22 provides all referenced APIs: `GuestLoad::Register` and `GuestLoad::FaultScope` in `common/guestLoad.h`; `ExceptionInfo::native_context` in `common/hostException.h`; `FaultCost::MapEnabled/SetFaultInstruction`; and `X64InstructionEmulator::DecodeGuestLoad/ApplyGuestLoad`.
+- The handler scopes the native context only for read faults whose faulting instruction belongs to the main executable module. Other faults continue through the existing GPU fault handler without a published guest-load context.
+- The switch `ASTROHYBRID_GUEST_LOAD_FAULTS` defaults off. Keep it off until the load emulator path is tested against the exact title build; a wrong context or unsupported instruction must be declined by GuestLoad's decoder.
+- Corrected the bridge hunk count (7 old lines, not 6). Fix commit: `b7cb6a43c5cec36b3c913714032eb1689696f25a`. Full patch hunk-count parse reports zero errors.
+
+Classification: **pinned int22 API compatibility verified statically; no local cumulative apply, Windows build, or read-fault runtime test**.
