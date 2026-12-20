@@ -239,7 +239,7 @@ index ad393f7e..84f1ad62 100644
  }
  
  // ASTROHYBRID_RUMBLE_SCALE=percent (default 100, 0..200): rumble strength for pads other than a
-@@ -933,92 +982,130 @@ static uint16_t HostRumble(int id, uint8_t motor) {
+@@ -933,92 +982,142 @@ static uint16_t HostRumble(int id, uint8_t motor) {
  }
  
  void GameController::SetVibration(uint8_t large_motor, uint8_t small_motor) {
@@ -477,7 +477,7 @@ index ad393f7e..84f1ad62 100644
  }
  
  void GameController::GetConnectionInfo(bool* flag, int* count) {
-@@ -1681,19 +1772,25 @@ int KYTY_SYSV_ABI PadSetVibration(int handle, const PadVibrationParam* param) {
+@@ -1681,20 +1772,26 @@ int KYTY_SYSV_ABI PadSetVibration(int handle, const PadVibrationParam* param) {
  int KYTY_SYSV_ABI PadSetVibration(int handle, const PadVibrationParam* param) {
  	PRINT_NAME();
 -	Common::LockGuard lock(g_router_mutex);
@@ -507,7 +507,7 @@ index ad393f7e..84f1ad62 100644
  	return OK;
  }
  
-@@ -1711,15 +1801,21 @@ int KYTY_SYSV_ABI PadSetLightBar(int handle, const PadLightBarParam* param) {
+@@ -1711,16 +1801,22 @@ int KYTY_SYSV_ABI PadSetLightBar(int handle, const PadLightBarParam* param) {
  int KYTY_SYSV_ABI PadSetLightBar(int handle, const PadLightBarParam* param) {
  	PRINT_NAME();
 -	Common::LockGuard lock(g_router_mutex);
