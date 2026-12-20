@@ -24,7 +24,6 @@ Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
  3 files changed, 163 insertions(+), 2 deletions(-)
 
 diff --git a/src/graphics/presentation/window/window.cpp b/src/graphics/presentation/window/window.cpp
-index 38ed15b3..ae017617 100644
 --- a/src/graphics/presentation/window/window.cpp
 +++ b/src/graphics/presentation/window/window.cpp
 @@ -316,6 +316,9 @@ static void GameEventController([[maybe_unused]] const EventController& f) {
@@ -38,11 +37,10 @@ index 38ed15b3..ae017617 100644
  		HostInputPadButton(f.id, f.button, f.down);
  	}
 diff --git a/src/libs/controller.cpp b/src/libs/controller.cpp
-index 0d716996..ad393f7e 100644
 --- a/src/libs/controller.cpp
 +++ b/src/libs/controller.cpp
 @@ -909,6 +909,29 @@ static void StopHostPad(SDL_Gamepad* pad) {
- 	(void)SDL_SetGamepadLED(pad, 0, 0, 0);
+ 	SetHostPadLED(pad, 0, 0, 0);
  }
  
 +// ASTROHYBRID_RUMBLE_SCALE=percent (default 100, 0..200): rumble strength for pads other than a
@@ -60,9 +58,16 @@ index 0d716996..ad393f7e 100644
 +	if (motor == 0) {
 +		return 0;
 +	}
++	const auto type = SDL_GetGamepadTypeForID(static_cast<SDL_JoystickID>(id));
++	if (type == SDL_GAMEPAD_TYPE_PS5) {
++		return static_cast<uint16_t>(motor * 0x101U);
++	}
 +	int value = motor * scale / 100;
-+	if (floor > 0 && SDL_GetGamepadTypeForID(static_cast<SDL_JoystickID>(id)) >= SDL_GAMEPAD_TYPE_NINTENDO_SWITCH_PRO &&
-+	    SDL_GetGamepadTypeForID(static_cast<SDL_JoystickID>(id)) <= SDL_GAMEPAD_TYPE_NINTENDO_SWITCH_JOYCON_PAIR) {
++	const bool switch_type = type == SDL_GAMEPAD_TYPE_NINTENDO_SWITCH_PRO ||
++	                         type == SDL_GAMEPAD_TYPE_NINTENDO_SWITCH_JOYCON_LEFT ||
++	                         type == SDL_GAMEPAD_TYPE_NINTENDO_SWITCH_JOYCON_RIGHT ||
++	                         type == SDL_GAMEPAD_TYPE_NINTENDO_SWITCH_JOYCON_PAIR;
++	if (floor > 0 && switch_type) {
 +		value = std::max(value, floor);
 +	}
 +	return static_cast<uint16_t>(std::clamp(value, 0, 255) * 0x101);
@@ -128,7 +133,7 @@ index 0d716996..ad393f7e 100644
 +		if (v == "generic") {
 +			return 1 + static_cast<int>(PadFamily::Generic);
 +		}
-+		return 0;
++		return -1;
 +	}();
 +	return mode;
 +}
@@ -151,8 +156,8 @@ index 0d716996..ad393f7e 100644
 +	std::fprintf(stderr,
 +	             "[astrohybrid 0] controller %d: '%s' (%s, type %s, %04x:%04x), rumble %s, motion %s\n", id,
 +	             SDL_GetGamepadName(pad), FamilyName(FamilyOf(id)),
-+	             SDL_GetGamepadStringForType(SDL_GetGamepadType(pad)), SDL_GetGamepadVendor(pad),
-+	             SDL_GetGamepadProduct(pad),
++	             SDL_GetGamepadStringForType(SDL_GetGamepadType(pad)), static_cast<unsigned>(SDL_GetGamepadVendor(pad)),
++	             static_cast<unsigned>(SDL_GetGamepadProduct(pad)),
 +	             SDL_GetBooleanProperty(props, SDL_PROP_GAMEPAD_CAP_RUMBLE_BOOLEAN, false) ? "yes" : "no",
 +	             SDL_GamepadHasSensor(pad, SDL_SENSOR_GYRO) ? "yes" : "no (Back/View toggles right-stick tilt)");
 +	std::fflush(stderr);
@@ -177,7 +182,7 @@ index 0d716996..ad393f7e 100644
 +	RefreshPlayers();
 +	std::fprintf(stderr, "[astrohybrid 0] controller %d is player 1 now\n", id);
 +	std::fflush(stderr);
-+	if (FamilyOf(id) != PadFamily::PlayStation) {
++	if (SDL_GetGamepadTypeForID(static_cast<SDL_JoystickID>(id)) != SDL_GAMEPAD_TYPE_PS5) {
 +		if (auto* pad = SDL_GetGamepadFromID(static_cast<SDL_JoystickID>(id))) {
 +			(void)SDL_RumbleGamepad(pad, 0x6000, 0x6000, 150);
 +		}
@@ -229,8 +234,25 @@ index 0d716996..ad393f7e 100644
  }
  
  void Disconnect(int id) {
+@@ -1613,5 +1769,9 @@ void Disconnect(int id) {
+ 	std::erase_if(g_pad_players, [id](const auto& pad) { return pad.first == id; });
+ 	RefreshPlayers();
++	const int mode = PadPreference();
++	if (mode > 0 && !g_pad_players.empty() &&
++	    !PreferredPadConnected(static_cast<PadFamily>(mode - 1))) {
++		FollowPad(g_pad_players.front().first, false);
++	}
+ }
++
++@@ -1653,7 +1813,7 @@ void SetButton(int id, uint32_t button, bool down) {
+ 	Common::LockGuard lock(g_router_mutex);
+-	if (down) {
++	if (down && PadPreference() < 0) {
+ 		ClaimPlayerOneIfSilent(id);
+ 	}
+ 	if (auto* player = PlayerForDevice(id)) {
+
 diff --git a/src/libs/controller.h b/src/libs/controller.h
-index 881d4c82..1dd3379a 100644
 --- a/src/libs/controller.h
 +++ b/src/libs/controller.h
 @@ -74,6 +74,8 @@ inline int controller_get_axis(int min, int max, int value) {
