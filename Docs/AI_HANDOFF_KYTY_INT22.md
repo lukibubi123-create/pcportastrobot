@@ -701,7 +701,7 @@ User's gaming performance control is AstroHybrid v1.2.33. They found v1.2.34 wor
 
 ## Immediate next action
 
-Resume the numeric sequence at patch 0010. Patch 0007 has received a static API review; patch 0008 has been reduced to its one remaining independent test guard. Patches 0001 and 0002 are locally apply-checked and re-applied sequentially against the uploaded int22 snapshot; patch 0002's corrected tree matches the previous local application. Patches 0003–0006 have been reviewed against int22 APIs and adapted where noted, but the cumulative bridge has not been locally applied or built. Do not jump ahead to patch 0029.
+Resume the numeric sequence at patch 0011. Patch 0007 has received a static API review; patch 0008 has been reduced to its one remaining independent test guard. Patches 0001 and 0002 are locally apply-checked and re-applied sequentially against the uploaded int22 snapshot; patch 0002's corrected tree matches the previous local application. Patches 0003–0006 have been reviewed against int22 APIs and adapted where noted, but the cumulative bridge has not been locally applied or built. Do not jump ahead to patch 0029.
 
 Patches 0026–0027 have adapted patch artifacts and local checks for the modified int22 source hunks, but patch 0026's two new low-latency files were not fully applied locally; neither patch has been built or runtime-tested. Patch 0028 is intentionally excluded as documented above. Patches 0003–0013 still need a local sequential apply/build, and bridge-dependent patches 0018, 0022 and 0023 still need to be tested against the cumulative adapted bridge.
 
@@ -747,3 +747,17 @@ Original:
 - The `used` attributes protect the thunk slot table and lazy resolver from linker dead-stripping.
 
 Classification: **no int22 source adaptation identified; static review only**. Patch 0007/0009 have not been sequentially applied locally, and the Windows build script has not been executed against an int22 build directory.
+
+
+### Patch 0010 — static ABI/lifecycle review
+
+Original:
+`Source/kyty-hybrid/0010-hybrid-ABI-1.3-a-closed-window-asks-the-host-to-exit.patch`
+
+- Appends `request_exit` after the ABI 1.2 `publish_pad` callback and bumps the minor version to 1.3. Patch 0005's size-bounded copy into a zero-initialized callback struct preserves older host layouts; the new callback remains null for older hosts.
+- The renderer-thread changes are based on patch 0009's bridge output (`e55a6dcd`); the API header and test-host preimages correspond to patch 0007's outputs.
+- The window thread deliberately remains alive after `WindowRun()` returns until the host calls shutdown, avoiding teardown while game submissions may still be in flight.
+- Lifecycle caveat: `request_exit` is invoked from the renderer thread. The host callback must request process exit asynchronously/non-blockingly; it must not synchronously call `ApiShutdown` from that same renderer thread, because shutdown joins the renderer thread. Confirm the real host callback follows this contract.
+- If the callback is null, window close is intentionally ignored until the host invokes shutdown.
+
+Classification: **no int22 source adaptation identified; static review only**. No cumulative apply, Windows build, or close-window runtime test has been performed.
