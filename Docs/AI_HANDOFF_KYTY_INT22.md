@@ -1584,3 +1584,15 @@ File:
 - Hardened the original condition: it used “non-empty and not exactly 0”, which hid the window for invalid text even though `EnvU64` would not start preparation. It now uses `strtoull`, matching int22's numeric environment parsing.
 - No local apply/build or launcher test. Verify preparation hides the window, normal launch remains visible, and invalid/empty/zero values do not hide it.
 
+
+
+### Patch 0061 — VRAM allocation cooldown and absurd-draw guard
+
+File:
+`Source/kyty-hybrid/0061-fix-stability-add-250ms-VRAM-allocation-cooldown-and.patch`
+
+- Static review only; **do not apply as written**. Its `vma.cpp` hunk expects the original 0058 output, while 0058 has been adapted to int22's direct sparse-allocation path. Its `renderDraw.cpp` preimage is also from a different renderer revision; int22's draw paths have `PassCensus::Drop` handling that should be preserved.
+- The 250-ms cooldown is enabled whenever `KYTY_IMAGE_SYSMEM_FALLBACK` is enabled (default on). After an allocation spills to host memory, subsequent allocations at least as large as the smallest failed request prefer host-visible memory during the cooldown. This avoids repeated driver/eviction attempts but can temporarily move many later images to system memory if the triggering request was small; measure frame times and memory placement.
+- The absurd-draw guard rejects direct draws with `count * instance_count >= 2^30`. The 64-bit multiplication is safe for two uint32 inputs. It does not cover indirect draws; preserve the existing `PassCensus` reason when adapting the early returns. Extremely large but legitimate direct draws would be dropped, so test representative workloads.
+- `vma.cpp` already includes the required atomic/chrono/algorithm headers. The adaptation must integrate the cooldown with the patch-0058 retry/fallback sequence and the FSR-related VMA changes still pending from 0055. No source changes, local apply, build, or runtime test have been made.
+
