@@ -14,26 +14,38 @@ diff --git a/src/graphics/host_gpu/renderer/cache/bufferCache.cpp b/src/graphics
 index 13dabc7b..b4142423 100644
 --- a/src/graphics/host_gpu/renderer/cache/bufferCache.cpp
 +++ b/src/graphics/host_gpu/renderer/cache/bufferCache.cpp
-@@ -3909,10 +3909,17 @@ void BufferCache::PrintWrittenEpochSummary() {
- 	totals.printed_ns = now;
- }
- 
+@@ -4993,12 +4993,19 @@ void BufferCache::PrefetchReadBinding(uint64_t vaddr, uint64_t size, bool at_find) const noexcept {
+-void BufferCache::PrefetchReadBinding(uint64_t vaddr, uint64_t size, bool at_find) const noexcept {
+-	if (m_binding_memo == nullptr || g_binding_batch_prefetch.Get() != (at_find ? 2 : 1)) {
+-		return;
+-	}
+-	const auto* slot =
+-	    &m_binding_memo[static_cast<size_t>(BindingMemoHash(vaddr, size) >> m_binding_memo_shift)];
+-#if defined(__clang__) || defined(__GNUC__)
+-	__builtin_prefetch(slot, 0, 3);
+-#elif defined(_M_X64) || defined(_M_IX86)
+-	_mm_prefetch(reinterpret_cast<const char*>(slot), _MM_HINT_T0);
+-#endif
+-}
 +bool BufferCache::CanPrefetchReadBinding(bool at_find) const noexcept {
 +	return m_binding_memo != nullptr && g_binding_batch_prefetch.Get() == (at_find ? 2 : 1);
 +}
 +
- void BufferCache::PrefetchReadBinding(uint64_t vaddr, uint64_t size, bool at_find) const noexcept {
--	if (m_binding_memo == nullptr || g_binding_batch_prefetch.Get() != (at_find ? 2 : 1)) {
--		return;
++void BufferCache::PrefetchReadBinding(uint64_t vaddr, uint64_t size, bool at_find) const noexcept {
 +	if (CanPrefetchReadBinding(at_find)) {
 +		PrefetchReadBindingHint(vaddr, size);
- 	}
++	}
 +}
 +
 +void BufferCache::PrefetchReadBindingHint(uint64_t vaddr, uint64_t size) const noexcept {
- 	const auto* slot =
- 	    &m_binding_memo[static_cast<size_t>(BindingMemoHash(vaddr, size) >> m_binding_memo_shift)];
- #if defined(__clang__) || defined(__GNUC__)
++	const auto* slot =
++	    &m_binding_memo[static_cast<size_t>(BindingMemoHash(vaddr, size) >> m_binding_memo_shift)];
++#if defined(__clang__) || defined(__GNUC__)
++	__builtin_prefetch(slot, 0, 3);
++#elif defined(_M_X64) || defined(_M_IX86)
++	_mm_prefetch(reinterpret_cast<const char*>(slot), _MM_HINT_T0);
++#endif
++}
 diff --git a/src/graphics/host_gpu/renderer/cache/bufferCache.h b/src/graphics/host_gpu/renderer/cache/bufferCache.h
 index 6c2192a7..498bf0ef 100644
 --- a/src/graphics/host_gpu/renderer/cache/bufferCache.h
