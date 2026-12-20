@@ -26,3 +26,4 @@ Bundled apply pass after ABI 1.4 hunk count correction.
 Rerun after correcting actual disposition totals (80 candidates, 4 present).
 ABI 1.4 hunk count correction c92f469
 Batch patch syntax and conflict audit after 97-file hunk review
+Repair three missing format-patch separators; rerun consolidated syntax and apply audit
