@@ -6,7 +6,7 @@ Adapt upstream 7eded28c58a195f5bbeb8b5133c4a39a67152511 to retain AstroHybrid's 
 diff --git a/src/graphics/host_gpu/renderer/pipeline/descriptorHeap.cpp b/src/graphics/host_gpu/renderer/pipeline/descriptorHeap.cpp
 --- a/src/graphics/host_gpu/renderer/pipeline/descriptorHeap.cpp
 +++ b/src/graphics/host_gpu/renderer/pipeline/descriptorHeap.cpp
-@@ -63,7 +63,33 @@ vk::DescriptorSet DescriptorHeap::Commit(vk::DescriptorSetLayout layout) {
+@@ -63,7 +63,39 @@ vk::DescriptorSet DescriptorHeap::Commit(vk::DescriptorSetLayout layout) {
  	if (batch.size != 0) {
  		return batch.sets[--batch.size];
  	}
