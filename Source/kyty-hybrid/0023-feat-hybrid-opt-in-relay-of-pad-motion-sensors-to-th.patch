@@ -55,7 +55,7 @@ diff --git a/src/hybrid/kytyGpuBridge.cpp b/src/hybrid/kytyGpuBridge.cpp
 index 677582ba..666efc59 100644
 --- a/src/hybrid/kytyGpuBridge.cpp
 +++ b/src/hybrid/kytyGpuBridge.cpp
-@@ -287,6 +287,12 @@ void Relay() {
+@@ -287,8 +287,14 @@ void Relay() {
  	}
  	Log(0, "input relay: Kyty pad %d for user %d -> host port 0%s", handle, user,
  	    g_host.fetch_pad_output != nullptr ? ", rumble, light bar and trigger effects <- host" : "");
@@ -67,6 +67,8 @@ index 677582ba..666efc59 100644
 +	Log(0, "input relay: motion sensors %s", motion ? "-> host" : "not relayed");
  	uint32_t         output_seen = 0;
  	KytyGpuPadOutput output_applied {};
+ 	uint8_t output_connected_count = 0;
+ 	bool output_connected = false;
  	while (!g_relay_stop.load(std::memory_order_acquire)) {
 @@ -307,7 +313,24 @@ void Relay() {
  				state.touch[i].y      = data.touch_data.touch[i].y;
