@@ -8,7 +8,7 @@ Subject: [PATCH] fix(pipeline): support ASTROHYBRID_CACHE_TITLE_ID and app0/eboo
  1 file changed, 4 insertions(+), 2 deletions(-)
 
 diff --git a/src/graphics/host_gpu/renderer/pipeline/pipelineCache.cpp b/src/graphics/host_gpu/renderer/pipeline/pipelineCache.cpp
-@@ -8267,7 +8267,7 @@ void PipelineCache::InitializePipelineList() {
+@@ -8269,7 +8269,7 @@ void PipelineCache::InitializePipelineList() {
  	const bool  unset   = setting == nullptr || *setting == '\0';
  	const bool  off     = !unset && std::strcmp(setting, "0") == 0;
  	if (off && !prepare) return;
@@ -17,7 +17,7 @@ diff --git a/src/graphics/host_gpu/renderer/pipeline/pipelineCache.cpp b/src/gra
  	if (title_id.empty()) return;
  	const auto begin = CompileClockNs();
  	std::string game_version;
-@@ -8318,4 +8318,7 @@ void PipelineCache::InitializePipelineList() {
+@@ -8320,4 +8320,7 @@ void PipelineCache::InitializePipelineList() {
  	// A game folder's file, or a member of a game archive (a .zar game: "<game>.zar!/eboot.bin").
 -	const auto executable = PipelineListExecutable();
 +	auto executable = PipelineListExecutable();
