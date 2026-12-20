@@ -521,6 +521,27 @@ Validation:
 - No build or runtime test has been performed. CMake configuration remains blocked by the unavailable Opus download.
 - High-risk, NVIDIA-specific driver integration. Test with `ASTROHYBRID_LOW_LATENCY=measure` first; only then consider `=1`. The implementation uses separate CPU/GPU flip counters; keep one flip source per run. Mixing sources can produce duplicate/out-of-order present IDs, which are dropped safely.
 
+
+### Patch 0027
+
+Original:
+`Source/kyty-hybrid/0027-feat-hybrid-pass-trace-and-targeted-shader-dump-diag.patch`
+
+**Int22 adaptation required**:
+- Adds `passTrace.h` and traces draw/dispatch stage hashes, sampled/storage images, draw render targets, and (optionally) the first 24 dwords of buffers for one selected shader.
+- `ASTROHYBRID_PASS_TRACE=<seconds>` starts the trace after that many seconds from the first traced pass and captures exactly three flips (the starting flip counts as 1/3). `ASTROHYBRID_PASS_TRACE_CB=<hex shader hash>` enables the optional buffer-word dump for that shader only.
+- Adds hooks to int22's `PrepareGraphicsBindings`, direct/indirect dispatch preparation and `FlipQueue::Reserve`.
+- int22 already has the more complete `KYTY_SHADER_DUMP=<folder>;<hashes>` selection, so the duplicate AstroHybrid shader-dump parser and its hardcoded default directory were not ported. Instead, the existing `KYTY_SHADER_DUMP` now also writes the original guest code as `.bin`, alongside its existing `.rdna2`, `.ir.txt` and `.spv` outputs.
+
+Patch artifact commits:
+`1f7caad7449c05ce2867a3f2d532b68429ab7a85`
+`641e48c8f0779698ff92d1cb3475b8133f9ab7df` (final targeted binary-dump addition)
+
+Validation:
+- Local `git diff --check` passed.
+- The adapted patch passed `git apply --check` and `git am --keep-cr` in a clean worktree based on the adapted patch 0026 source changes.
+- No build or runtime test has been performed. Buffer-word reads are opt-in and should only be enabled for a known shader hash.
+
 ## Existing workflow history
 
 Workflow:
@@ -558,4 +579,4 @@ User's gaming performance control is AstroHybrid v1.2.33. They found v1.2.34 wor
 
 ## Immediate next action
 
-Continue with patch 0027 against the cumulative int22 source state. Patches 0003–0013 still need a local sequential apply/build. Patches 0006 and 0014–0026 have int22-specific adaptations or reviews; bridge-dependent patches 0018, 0022, 0023 and 0026 are not fully locally applied. Patches 0024–0026 are unbuilt. Full-series validation and Windows build remain outstanding. Full-series validation and Windows build remain outstanding. Keep the port ledger precise and do not claim a full build. Maintain this progress ledger after each meaningful result. Do not mark the port complete until the full stack applies, the resulting source builds, and runtime tests are recorded.
+Continue with patch 0028 against the cumulative int22 source state. Patches 0003–0013 still need a local sequential apply/build. Patches 0006 and 0014–0027 have int22-specific adaptations or reviews; bridge-dependent patches 0018, 0022, 0023 and 0026 are not fully locally applied. Patches 0024–0027 are unbuilt. Full-series validation and Windows build remain outstanding. Full-series validation and Windows build remain outstanding. Keep the port ledger precise and do not claim a full build. Maintain this progress ledger after each meaningful result. Do not mark the port complete until the full stack applies, the resulting source builds, and runtime tests are recorded.
