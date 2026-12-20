@@ -11,7 +11,7 @@ Subject: [PATCH] feat(hybrid): Bluetooth DualSense speaker/haptics bridge,
  src/libs/dualSenseHaptics.cpp   |  34 ++++++++++-
  src/libs/libSaveData.cpp        |  30 ++++++++-
  tools/hybrid/build_kyty_gpu.py  |   6 +-
- 6 files changed, 202 insertions(+), 17 deletions(-)
+ 6 files changed, 203 insertions(+), 17 deletions(-)
 
 diff --git a/src/hybrid/kytyGpuBridge.cpp b/src/hybrid/kytyGpuBridge.cpp
 index 8f4a8b97..b8628fcd 100644
@@ -166,7 +166,7 @@ diff --git a/src/libs/dualSenseBluetooth.cpp b/src/libs/dualSenseBluetooth.cpp
 index fa21e965..0bc85692 100644
 --- a/src/libs/dualSenseBluetooth.cpp
 +++ b/src/libs/dualSenseBluetooth.cpp
-@@ -67,30 +67,49 @@ SDL_hid_device* OpenDevice(int controller) {
+@@ -67,30 +67,48 @@ SDL_hid_device* OpenDevice(int controller) {
  	SDL_LockJoysticks();
  	auto*      pad      = SDL_GetGamepadFromID(static_cast<SDL_JoystickID>(controller));
  	const bool wireless = pad != nullptr && SDL_GetGamepadType(pad) == SDL_GAMEPAD_TYPE_PS5 &&
@@ -309,14 +309,15 @@ diff --git a/src/libs/libSaveData.cpp b/src/libs/libSaveData.cpp
 index 0b24e296..d7d15b43 100644
 --- a/src/libs/libSaveData.cpp
 +++ b/src/libs/libSaveData.cpp
-@@ -931,11 +931,37 @@ int KYTY_SYSV_ABI SaveDataTransferringMount(const SaveDataTransferringMount* mou
+@@ -931,11 +931,39 @@ int KYTY_SYSV_ABI SaveDataTransferringMount(const SaveDataTransferringMount* mou
  		return SAVE_DATA_ERROR_MOUNT_FULL;
  	}
  
 +	// If the directory doesn't exist, create it with a default block size.
 +	// This handles game versions (like 01.007.000) that call SaveDataTransferringMount
 +	// before the save directory has been created by SaveDataMount3.
- 	if (!Common::File::IsDirectoryExisting(mount_dir)) {
+ 	bool created = false;
+	if (!Common::File::IsDirectoryExisting(mount_dir)) {
 -		return SAVE_DATA_ERROR_NOT_FOUND;
 +		constexpr uint64_t default_blocks = 256; // Reasonable default for game saves
 +		if (default_blocks < SAVE_DATA_BLOCKS_MIN || default_blocks > SAVE_DATA_BLOCKS_MAX) {
@@ -342,10 +343,11 @@ index 0b24e296..d7d15b43 100644
 +			return param_status;
 +		}
 +		LOGF("\t created save directory at %s\n", Common::PathToString(mount_dir).c_str());
++		created = true;
  	}
  
 -	return mount_save_data(slot, mount_dir, 0, mount_result);
-+	return mount_save_data(slot, mount_dir, 1, mount_result); // 1 = newly created
++	return mount_save_data(slot, mount_dir, created ? 1u : 0u, mount_result);
  }
  
  int KYTY_SYSV_ABI SaveDataUmount2(uint32_t mode, const SaveDataMountPoint* mount_point) {
