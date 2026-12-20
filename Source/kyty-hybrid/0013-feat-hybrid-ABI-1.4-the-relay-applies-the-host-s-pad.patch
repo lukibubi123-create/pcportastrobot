@@ -11,7 +11,7 @@ Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
  2 files changed, 81 insertions(+), 5 deletions(-)
 
 diff --git a/src/hybrid/kytyGpuApi.h b/src/hybrid/kytyGpuApi.h
-index 722904ef..a1e1c261 100644
+
 --- a/src/hybrid/kytyGpuApi.h
 +++ b/src/hybrid/kytyGpuApi.h
 @@ -21,7 +21,7 @@ extern "C" {
@@ -64,7 +64,7 @@ index 722904ef..a1e1c261 100644
   * init: LoadLibrary(KYTY_GPU_HOST_MODULE or "libAstroHybridHost.prx"), then this function. */
  #define KYTY_GPU_HOST_MODULE_DEFAULT "libAstroHybridHost.prx"
 diff --git a/src/hybrid/kytyGpuBridge.cpp b/src/hybrid/kytyGpuBridge.cpp
-index 90da1800..be1b565d 100644
+
 --- a/src/hybrid/kytyGpuBridge.cpp
 +++ b/src/hybrid/kytyGpuBridge.cpp
 @@ -35,6 +35,7 @@
@@ -75,7 +75,7 @@ index 90da1800..be1b565d 100644
  #include <atomic>
  #include <chrono>
  #include <condition_variable>
-@@ -221,6 +222,51 @@ void Pump() {
+@@ -221,6 +222,55 @@ void Pump() {
  std::thread       g_relay;
  std::atomic<bool> g_relay_stop {false};
  
@@ -115,6 +115,9 @@ index 90da1800..be1b565d 100644
 +		     std::memcmp(out.trigger_command[trigger], applied.trigger_command[trigger], 56) != 0)) {
 +			param[0] |= static_cast<uint8_t>(1u << trigger);
 +			std::memcpy(param + 8 + 56 * trigger, out.trigger_command[trigger], 56);
++		} else if (applied.trigger_set[trigger] != 0) {
++			// A zero-initialized command (mode 0) clears the trigger effect.
++			param[0] |= static_cast<uint8_t>(1u << trigger);
 +		}
 +	}
 +	if (param[0] != 0) {
@@ -127,7 +130,7 @@ index 90da1800..be1b565d 100644
  void Relay() {
  	namespace Controller = Libs::Controller;
  	if (Controller::PadInit() != 0) {
-@@ -236,7 +282,10 @@ void Relay() {
+@@ -236,7 +286,12 @@ void Relay() {
  		Log(2, "input relay: Kyty opened no pad for user %d (0x%x)", user, static_cast<unsigned>(handle));
  		return;
  	}
@@ -139,37 +142,36 @@ index 90da1800..be1b565d 100644
  	while (!g_relay_stop.load(std::memory_order_acquire)) {
  		Controller::PadData data {};
  		if (Controller::PadReadState(handle, &data) == 0) {
-@@ -257,6 +306,7 @@ void Relay() {
+@@ -257,6 +312,19 @@ void Relay() {
  			}
  			g_host.publish_pad(g_host.user, 0, &state);
++			if (data.connected) {
++				if (!output_connected || output_connected_count != data.connected_count) {
++					output_connected = true;
++					output_connected_count = data.connected_count;
++					output_seen = 0;
++					output_applied = {};
++				}
++				ApplyPadOutput(handle, output_seen, output_applied);
++			} else {
++				output_connected = false;
++				output_seen = 0;
++				output_applied = {};
++			}
  		}
-+		ApplyPadOutput(handle, output_seen, output_applied);
+-		ApplyPadOutput(handle, output_seen, output_applied);
  		std::this_thread::sleep_for(std::chrono::milliseconds(4));
  	}
  }
-@@ -353,17 +403,19 @@ int ApiInit(const KytyGpuHostCallbacks* host) {
- 		return KYTY_GPU_E_ARGUMENT;
- 	}
- 	if ((host->abi_version >> 16u) != KYTY_GPU_ABI_VERSION_MAJOR ||
--	    host->struct_size < sizeof(KytyGpuHostCallbacks)) {
-+	    host->struct_size < KYTY_GPU_HOST_CALLBACKS_SIZE_1_3) {
- 		Log(2, "init: host ABI %u.%u with %u-byte callbacks, this DLL needs %u.x and %zu bytes",
- 		    host->abi_version >> 16u, host->abi_version & 0xffffu, host->struct_size,
--		    KYTY_GPU_ABI_VERSION_MAJOR, sizeof(KytyGpuHostCallbacks));
-+		    KYTY_GPU_ABI_VERSION_MAJOR, static_cast<size_t>(KYTY_GPU_HOST_CALLBACKS_SIZE_1_3));
- 		return KYTY_GPU_E_VERSION;
- 	}
- 	std::lock_guard lock(g_lifecycle);
- 	if (g_state.load() != State::Loaded) {
- 		return KYTY_GPU_E_STATE;
- 	}
--	g_host = *host;
-+	// A smaller (older) table leaves the fields it does not have null.
-+	g_host = {};
-+	std::memcpy(&g_host, host, std::min<size_t>(host->struct_size, sizeof(KytyGpuHostCallbacks)));
  
- 	Loader::SymbolDatabase symbols;
- 	Libs::InitAgcDriver_1(&symbols);
+@@ -386,5 +454,5 @@ int ApiInit(const KytyGpuHostCallbacks* host) {
+ 	if ((host->abi_version >> 16u) != KYTY_GPU_ABI_VERSION_MAJOR ||
+-	    host->struct_size < offsetof(KytyGpuHostCallbacks, donate_guest_range)) {
++	    host->struct_size < KYTY_GPU_HOST_CALLBACKS_SIZE_1_3) {
+ 		Log(2, "init: host ABI %u.%u with %u-byte callbacks, this DLL needs %u.x and at least %zu bytes",
+ 		    host->abi_version >> 16u, host->abi_version & 0xffffu, host->struct_size,
+-		    KYTY_GPU_ABI_VERSION_MAJOR, offsetof(KytyGpuHostCallbacks, donate_guest_range));
++		    KYTY_GPU_ABI_VERSION_MAJOR, static_cast<size_t>(KYTY_GPU_HOST_CALLBACKS_SIZE_1_3));
 -- 
 2.55.0.windows.5
 
