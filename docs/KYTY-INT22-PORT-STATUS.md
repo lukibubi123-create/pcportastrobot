@@ -44,12 +44,14 @@ Updated: 2026-12-20
 
 - No complete local Kyty int22 checkout has been assembled.
 - No full `git apply`/ `git am` run over the complete repository has been completed.
-- No C++ build of Kyty, DLL link, Windows loader test, or game runtime test has been completed; the Windows/MinGW toolchain is not available in the local container.
+- No complete C++ build of Kyty, DLL link, loader test, or game runtime test has been completed. The local container has CMake, Ninja, GCC and Clang, but lacks the required Vulkan, SDL3, Qt 6 and glslang development dependencies; the Windows `clang-cl` toolchain is also unavailable.
 - The focused patch 0001 hunk-context check passed against the retrieved target section (fixture-based, not a full-file application).
 - Exact target copies of `kytyGpuApi.h`, `astroHybrid.h`, and `passTrace.h` were transferred into the local workspace and verified byte-for-byte using their Git blob IDs.
 - The ABI header passed GCC C11, GCC C++20, and Clang C++20 syntax checks. Layout assertions passed for PadState (28 bytes), PadOutput (128 bytes), PadMotion (24 bytes), Packet (16 bytes), and the ABI 1.3 callback-table boundary.
 - `astroHybrid.h` and `passTrace.h` passed GCC/Clang C++20 syntax checks. A local state-machine test with `ASTROHYBRID_PASS_TRACE=1` confirmed delayed activation, exactly three traced flips, and deactivation.
 - The exact retrieved `build_kyty_gpu.py` and `gen_kyty_gpu_exports.py` also matched their target Git blob IDs and passed `python3 -m py_compile`.
+- Re-ran the ABI C11/C++20 layout checks, GCC/Clang C++20 header smoke tests, both GCC/Clang PassTrace state-machine tests with `ASTROHYBRID_PASS_TRACE=1`, and Python syntax checks; all passed.
+- Static audit of the int22 `BufferCache` source found five `m_gpu_modified_ranges.Subtract` sites, each preceded by the fast-path invalidation-generation increment.
 - Direct GitHub archive download currently fails because the container cannot resolve GitHub hostnames. Individual files remain retrievable through the GitHub connector and can be transferred into the local workspace for targeted checks.
 
 ## Required next work
