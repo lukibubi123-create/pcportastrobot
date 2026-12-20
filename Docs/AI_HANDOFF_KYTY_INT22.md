@@ -1,0 +1,111 @@
+# AI handoff: AstroHybrid v1.2.33 → Kyty int22
+
+This file is an operational handoff for continuing the port in a later ChatGPT context. Treat it as the source of truth for current task state; do not assume earlier chat summaries are complete.
+
+## Goal
+
+Port the Windows-relevant AstroHybrid v1.2.33 Kyty patch stack onto KytyPS5 int22. Preserve the v1.2.33 baseline and its behaviour. Do not silently skip failed patches, force-apply hunks, or trigger Actions after unverified edits. Resolve conflicts semantically against the actual int22 source.
+
+## Repositories and pinned revisions
+
+- Target fork: https://github.com/lukibubi123-create/pcportastrobot
+- Working branch: `kyty-int22-port`
+- Original AstroHybrid repository: https://github.com/imnotsharingmyname/pcportastrobot
+- AstroHybrid v1.2.33 source commit: `aea611db3bab1c52f15cef29f432860979b4bdd1`
+- Kyty int22 tag: `u59-windows-20261118-int22`
+- Kyty int22 commit: `dd9f9901dbafc5419a8f8e98b8bda0eb80492b2c`
+
+The user uploaded the Kyty int22 source ZIP earlier in this conversation. It is available in the working environment at:
+`/mnt/data/KytyPS5-ci-linux-release-u59-windows-20261118-int22.zip`
+
+ZIP SHA-256:
+`b2a7df79397cd0645f472e2f2658923380556b74bbc24b84ade321413fcfafa6`
+
+It is an archive/snapshot. Its embedded Git HEAD reports `c9ece9dc3faac2c1418d851c04e0655157050618`, not the pinned tag commit above. The target `textureBindingMemo.cpp` content was also fetched independently from the pinned int22 commit and matches the source file in the ZIP. Do not describe the ZIP's embedded HEAD as the pinned commit.
+
+## Patch manifest and scope
+
+The v1.2.33 `Source/kyty-hybrid/` directory contains 97 numbered patch files (0001–0097). Port scope agreed with the user is all 96 patches except Linux-specific patch 0068:
+
+`0068-linux-throttle-the-idle-flush-GPU-timeline-query.patch`
+
+Do not confuse the count of files in the original directory (97) with the in-scope patch count (96). Keep patch order numeric and preserve original source provenance. Do not import post-v1.2.33 AstroHybrid changes.
+
+## Mandatory per-patch procedure
+
+For every in-scope patch, in numeric order:
+
+1. Fetch the exact original patch from the pinned AstroHybrid commit `aea611db3bab1c52f15cef29f432860979b4bdd1` (not the moving default branch).
+2. Inspect every target file and relevant surrounding code from the clean int22 base/current cumulative port state.
+3. Classify the patch: already present upstream; cleanly applicable; needs semantic adaptation; obsolete/not relevant; or intentionally excluded (with a reason).
+4. If adaptation is needed, preserve int22's newer implementation and transfer only the intended AstroHybrid behaviour.
+5. Apply/test locally against the real source state using `git apply --check` / `git am --3way` as appropriate. Then inspect the resulting diff and compile-sensitive details. Never infer success from line numbers or a visually plausible hunk.
+6. Apply sequentially to a clean working tree so later patches are tested against the cumulative earlier changes.
+7. Record the result, rationale, touched paths and validation in the port log.
+8. Only after a meaningful verified batch should changes be committed/pushed and CI run. Never use repeated CI runs as a substitute for source comparison.
+
+CI must fail immediately if any required patch fails. Do not hide failures with `|| true`, skip logic, or a misleading expected commit count.
+
+## Current verified progress
+
+### Patch 0001
+
+Original file:
+`Source/kyty-hybrid/0001-perf-texture-memo-ASTROHYBRID_OPT_1-raises-the-bindi.patch`
+
+Target file:
+`src/graphics/host_gpu/renderer/pipeline/textureBindingMemo.cpp`
+
+The int22 implementation has `Common::StaticOnce` initialization in `TextureBindingMemo::SlotCount()`, and already contains the final `return slots;`. The previous adapted patch was malformed: it tried to add/duplicate the return line and had a stale hunk context/line anchor, causing the int22 CI workflow to fail at patch 0001.
+
+A replacement patch was generated from the actual int22 ZIP source, preserving the `Common::StaticOnce` code and only changing the fallback from 4096 to 32768 when `ASTROHYBRID_OPT_1=1`. The explicit `KYTY_TEXTURE_MEMO_SLOTS` override remains higher priority. The helper is placed immediately before `SlotCount()`.
+
+Local verification performed:
+- Clean source file taken from the uploaded int22 ZIP.
+- Rebuilt email patch with context from int22's actual `ReportRevalidateMismatch()` and `SlotCount()`.
+- `git apply --check /tmp/0001-int22.patch` returned `PATCH_CHECK=PASS`.
+
+The corrected patch has been written to the user's branch:
+- Commit: `5dd68e28a17661eebebf71c487bfb62d992254d6`
+- File: `Source/kyty-hybrid/0001-perf-texture-memo-ASTROHYBRID_OPT_1-raises-the-bindi.patch`
+
+Important: the branch write was performed through GitHub's file API. The corrected patch was checked locally against the ZIP source, but the complete patch series has NOT yet been applied or validated on int22. Do not claim that patch 0001 has passed a full `git am` test unless that is subsequently run.
+
+## Existing workflow history
+
+Workflow:
+`.github/workflows/verify-v1233-kyty-patches.yml`
+
+It was changed to target int22 commit `dd9f9901dbafc5419a8f8e98b8bda0eb80492b2c`, excluding 0068 and expecting 96 in-scope patches.
+
+A prior int22 Actions run failed at patch 0001:
+- Run ID: `50563804498`
+- URL: https://github.com/lukibubi123-create/pcportastrobot/actions/runs/50563804498
+
+Earlier repeated CI attempts were made before adequate source verification. Do not repeat that mistake.
+
+An earlier int21 run applied 96/96 patches after excluding 0068, but that does not prove compatibility with int22.
+
+## Other context / risk notes
+
+A DLL previously supplied by the user was identified as:
+- Build ID: `u59-windows-20261024-int21-99-ga8fb0607-dirty`
+- SHA-256: `b5fdf06a9668ba2295a8086add5688334008a33226d6f8e8ce934970cd80c689`
+
+Binary string fingerprints could not conclusively establish whether every source patch was present in that DLL. Absence of a unique string is not proof that a patch was absent. The user chose to include all non-Linux patches and briefly review the regression risk of patches not conclusively fingerprinted, rather than continue an exhaustive DLL audit.
+
+Preliminary risk-review notes (not runtime validation):
+- 0051 FSR context lifecycle: retain; test context transitions.
+- 0058 VRAM eviction: retain; test memory pressure/cache eviction.
+- 0063 F6 60Hz physics toggle: retain; disabled by default.
+- 0064 clamp physics rate to 30Hz: retain; timing-sensitive, test carefully.
+- 0072 XeSS Windows header/runtime loader guard: Windows-relevant.
+- 0091 descriptor allocation recovery: test descriptor-pool exhaustion/error path.
+- 0092 PRT tiler RADV selection: do not classify Linux-only merely because RADV is its trigger.
+- 0093 image allocation budget first: test VRAM/system-RAM allocation behaviour.
+
+User's gaming performance control is AstroHybrid v1.2.33. They found v1.2.34 worse; do not suggest that v1.2.34 is the better baseline. They are currently content with their stable performance and do not want more game tuning unless they ask.
+
+## Immediate next action
+
+Continue from the corrected patch 0001 in the branch, but first fetch it back and verify its exact contents. Then obtain the remaining original patches directly from the pinned v1.2.33 GitHub commit and work through all 96 in-scope patches against the uploaded int22 source in numeric order. Maintain a truthful progress ledger in this file as each patch is classified and validated. Do not mark the port complete until the full stack applies, the resulting source builds, and runtime tests are recorded.
