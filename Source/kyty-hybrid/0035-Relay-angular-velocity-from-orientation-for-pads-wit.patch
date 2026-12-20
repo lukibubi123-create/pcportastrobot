@@ -21,7 +21,7 @@ diff --git a/src/hybrid/kytyGpuBridge.cpp b/src/hybrid/kytyGpuBridge.cpp
  #include <cstdio>
 +#include <cmath>
  #include <cstdlib>
-@@ -291,8 +292,17 @@ void Relay() {
+@@ -291,8 +292,16 @@ void Relay() {
  	const char* motion_env = std::getenv("ASTROHYBRID_PAD_MOTION");
  	const bool  motion     = motion_env != nullptr && motion_env[0] == '1' && g_host.publish_pad_motion != nullptr;
  	bool        motion_seen = false;
@@ -32,27 +32,22 @@ diff --git a/src/hybrid/kytyGpuBridge.cpp b/src/hybrid/kytyGpuBridge.cpp
 +	float prev_q[4]  = {0.0f, 0.0f, 0.0f, 1.0f};
 +	auto  prev_time  = std::chrono::steady_clock::now();
 +	bool  prev_valid = false;
-+	uint8_t prev_device_unique_data_len = 0;
-+	uint8_t prev_device_unique_data[12] {};
++	int   prev_controller_id = -1;
  	Log(0, "input relay: motion sensors %s", motion ? "-> host" : "not relayed");
  	uint32_t         output_seen = 0;
  	KytyGpuPadOutput output_applied {};
  	uint8_t output_connected_count = 0;
  	bool output_connected = false;
-@@ -323,6 +331,49 @@ void Relay() {
+@@ -323,6 +331,44 @@ void Relay() {
  				sensors.angular_velocity[0] = data.angular_velocity_x;
  				sensors.angular_velocity[1] = data.angular_velocity_y;
  				sensors.angular_velocity[2] = data.angular_velocity_z;
 +				float q[4] = {data.orientation_x, data.orientation_y, data.orientation_z, data.orientation_w};
 +				const auto now = std::chrono::steady_clock::now();
-+				const uint8_t unique_len = static_cast<uint8_t>(
-+				    data.device_unique_data_len < sizeof(data.device_unique_data) ? data.device_unique_data_len
-+				                                                        : sizeof(data.device_unique_data));
-+				const bool same_device = prev_device_unique_data_len == unique_len &&
-+				                         (unique_len == 0 || std::memcmp(prev_device_unique_data, data.device_unique_data,
-+				                                                        unique_len) == 0);
++				const int controller_id = Controller::GetActiveControllerId();
++				const bool same_controller = prev_controller_id == controller_id;
 +				prev_valid = prev_valid && data.connected && output_connected &&
-+				             output_connected_count == data.connected_count && same_device;
++				             output_connected_count == data.connected_count && same_controller;
 +				const float q_norm2 = q[0] * q[0] + q[1] * q[1] + q[2] * q[2] + q[3] * q[3];
 +				const bool q_valid = data.connected && std::isfinite(q_norm2) && q_norm2 > 1.0e-12f;
 +				if (q_valid) {
@@ -79,8 +74,7 @@ diff --git a/src/hybrid/kytyGpuBridge.cpp b/src/hybrid/kytyGpuBridge.cpp
 +						}
 +					}
 +					std::memcpy(prev_q, q, sizeof(prev_q));
-+					prev_device_unique_data_len = unique_len;
-+					std::memcpy(prev_device_unique_data, data.device_unique_data, unique_len);
++					prev_controller_id = controller_id;
 +					prev_time = now;
 +					prev_valid = true;
 +				} else {
