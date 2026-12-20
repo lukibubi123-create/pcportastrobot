@@ -1,8 +1,12 @@
 name: Verify and build AstroHybrid patches on Kyty int22
 
 on:
-  # Run only when explicitly requested; avoid a costly Windows build for every patch/docs commit.
+  # Run manually, or once when the validation trigger file is changed.
   workflow_dispatch:
+  push:
+    branches: [kyty-int22-port]
+    paths:
+      - ".github/validation-trigger.txt"
 
 permissions:
   contents: read
