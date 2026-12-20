@@ -12,19 +12,13 @@ Subject: [PATCH] Avoid repeated descriptor heap map lookups for the same
 diff --git a/src/graphics/host_gpu/renderer/pipeline/descriptorHeap.cpp b/src/graphics/host_gpu/renderer/pipeline/descriptorHeap.cpp
 --- a/src/graphics/host_gpu/renderer/pipeline/descriptorHeap.cpp
 +++ b/src/graphics/host_gpu/renderer/pipeline/descriptorHeap.cpp
-@@ -56,7 +56,11 @@ vk::DescriptorSet DescriptorHeap::Commit(vk::DescriptorSetLayout layout) {
- 	KYTY_PROFILER_FUNCTION();
- 	EXIT_IF(layout == nullptr);
- 
+@@ -56,1 +56,4 @@
 -	auto& batch = m_sets[layout];
 +	if (m_last_layout != layout || m_last_batch == nullptr) {
 +		m_last_batch = &m_sets[layout];
 +		m_last_layout = layout;
 +	}
 +	auto& batch = *m_last_batch;
- 	if (batch.size != 0) {
- 		return batch.sets[--batch.size];
- 	}
 @@ -73,2 +77,6 @@ vk::DescriptorSet DescriptorHeap::Commit(vk::DescriptorSetLayout layout) {
 +	m_last_batch = nullptr;
 +	m_last_layout = nullptr;
