@@ -1,18 +1,17 @@
-From 3ff5f802a3bcaebbf85b9c58c89f90426a88a49a Mon Sep 17 00:00:00 2001
-From: faycal <faycalelhandi9@gmail.com>
-Date: Sun, 8 Nov 2026 01:46:15 +0000
-Subject: [PATCH 16/35] fix(hybrid): enable persistent graphics caches with a
- title ID
+From fcd7cf4db2d80646766ecea0270af39c2b82725c Mon Sep 17 00:00:00 2001
+From: OpenAI <noreply@openai.com>
+Date: Sun, 20 Dec 2026 01:49:56 +0000
+Subject: [PATCH] fix(hybrid): enable persistent graphics caches with title ID
 
 ---
- .../renderer/pipeline/pipelineCache.cpp       | 24 +++++++++++++++----
- 1 file changed, 20 insertions(+), 4 deletions(-)
+ .../renderer/pipeline/pipelineCache.cpp       | 20 +++++++++++++++++--
+ 1 file changed, 18 insertions(+), 2 deletions(-)
 
 diff --git a/src/graphics/host_gpu/renderer/pipeline/pipelineCache.cpp b/src/graphics/host_gpu/renderer/pipeline/pipelineCache.cpp
-index 2d3d72c3..9f87d1cc 100644
+index 06173e4..f4931bc 100644
 --- a/src/graphics/host_gpu/renderer/pipeline/pipelineCache.cpp
 +++ b/src/graphics/host_gpu/renderer/pipeline/pipelineCache.cpp
-@@ -181,6 +181,22 @@ std::string PipelineCacheTitleId() {
+@@ -229,12 +229,28 @@ std::string PipelineCacheTitleId() {
  	return title_id;
  }
  
@@ -32,45 +31,24 @@ index 2d3d72c3..9f87d1cc 100644
 +	return std::string(id);
 +}
 +
- // A hint, not a decoder: whether a code word is shaped like IMAGE_BVH_INTERSECT_RAY or
- // IMAGE_BVH64_INTERSECT_RAY (MIMG family, opcode 0xe6/0xe7 with the opcode's top bit in bit 0). A
- // literal can look like one; the only use is ordering the shader precompile replay.
-@@ -5373,7 +5389,7 @@ void PipelineCache::InitializePipelineJournal() {
- 		std::filesystem::path path;
- 		if (const auto* custom = std::getenv("KYTY_PIPELINE_JOURNAL_PATH"); custom != nullptr && *custom != '\0') {
- 			path = custom;
--		} else if (const auto title_id = PipelineCacheTitleId(); !title_id.empty()) {
-+		} else if (const auto title_id = PipelineCacheFileTitleId(); !title_id.empty()) {
- 			path = std::filesystem::path("_PipelineCache") / (title_id + ".pipelines.journal");
- 		}
- 		if (!path.empty()) {
-@@ -5835,7 +5851,7 @@ PipelineCache::~PipelineCache() {
- }
- 
- void PipelineCache::InitializeDriverCache() {
--	const auto title_id = PipelineCacheTitleId();
-+	const auto title_id = PipelineCacheFileTitleId();
- 	if (title_id.empty()) {
+ // The stem of the cache files written under _PipelineCache. Under --rd, RenderDoc reports another
+ // Vulkan version (1.4.0) and wraps the device, so the program and driver caches are rejected and
+ // would be overwritten: a RenderDoc session keeps its own set ("<title>.renderdoc.*") and the
+ // normal play cache stays untouched.
+ static std::string PipelineCacheFileStem() {
+-	auto stem = PipelineCacheTitleId();
++	auto stem = PipelineCacheFileTitleId();
+ 	if (!stem.empty() && Config::RenderDocEnabled()) {
+ 		stem += ".renderdoc";
+ 	}
+@@ -252,7 +268,7 @@ static void SeedRenderDocCacheFile(const std::filesystem::path& path, const char
+ 	if (std::filesystem::exists(path, error)) {
  		return;
  	}
-@@ -5920,7 +5936,7 @@ void PipelineCache::InitializeProgramDiskCache() {
- 	    custom != nullptr && *custom != '\0') {
- 		path = std::filesystem::path(custom);
- 	} else {
--		const auto title_id = PipelineCacheTitleId();
-+		const auto title_id = PipelineCacheFileTitleId();
- 		if (title_id.empty()) {
- 			return;
- 		}
-@@ -6216,7 +6232,7 @@ void PipelineCache::InitializeShaderPrecompile() {
- 		    custom != nullptr && *custom != '\0') {
- 			path = std::filesystem::path(custom);
- 		} else {
--			const auto title_id = PipelineCacheTitleId();
-+			const auto title_id = PipelineCacheFileTitleId();
- 			if (title_id.empty()) {
- 				return;
- 			}
+-	const auto normal = path.parent_path() / (PipelineCacheTitleId() + suffix);
++	const auto normal = path.parent_path() / (PipelineCacheFileTitleId() + suffix);
+ 	if (!std::filesystem::exists(normal, error)) {
+ 		return;
+ 	}
 -- 
-2.55.0.windows.5
-
+2.47.3
