@@ -147,7 +147,7 @@ index b6da560a..e9b970a7 100644
  }
  
  #define KYTY_GPU_NID(index, nid, library, function, binding)                                       \
-@@ -133,26 +176,141 @@ namespace {
+@@ -133,26 +176,143 @@ namespace {
  constexpr int SceAgcErrorInvalidArgument = static_cast<int>(0x8A6C0002u);
  constexpr int SceVideoOutErrorInvalidEventQueue = static_cast<int>(0x80290012u);
  
@@ -960,7 +960,7 @@ index bcb59099..aebda5e2 100644
                  found.setdefault(match.group(1), match.group(2).split("::")[-1])
      return found
  
-@@ -52,12 +62,16 @@ def main():
+@@ -52,13 +62,16 @@ def main():
      for entry in registry:
          if entry["library"] in LIBRARIES:
              imported[entry["library"]].add(entry["nid"].split("#")[0])
