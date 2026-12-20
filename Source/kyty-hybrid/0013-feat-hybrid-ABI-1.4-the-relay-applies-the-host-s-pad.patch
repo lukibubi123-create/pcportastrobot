@@ -166,7 +166,7 @@ diff --git a/src/hybrid/kytyGpuBridge.cpp b/src/hybrid/kytyGpuBridge.cpp
  	}
  }
  
-@@ -384,6 +384,6 @@ int ApiInit(const KytyGpuHostCallbacks* host) {
+@@ -384,5 +384,5 @@ int ApiInit(const KytyGpuHostCallbacks* host) {
  	if (host == nullptr) {
  		return KYTY_GPU_E_ARGUMENT;
  	}
