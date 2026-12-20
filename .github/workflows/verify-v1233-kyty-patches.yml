@@ -14,37 +14,45 @@ permissions:
   contents: read
 
 jobs:
-  verify-patch-series:
+  verify-all-97:
     runs-on: ubuntu-latest
     steps:
-      - name: Check out AstroHybrid v1.2.33 patch files
+      - name: Check out upstream AstroHybrid v1.2.33
         uses: actions/checkout@v4
         with:
+          repository: imnotsharingmyname/pcportastrobot
           ref: v1.2.33
           path: astro-v1233
-
-      - name: Test all 97 files exactly as README instructs
+      - name: Apply all 97 patches and compare provenance tree
         shell: bash
         run: |
           set -euo pipefail
-          git clone --quiet https://github.com/Jetsku/KytyPS5.git kyty-all
-          git -C kyty-all checkout --quiet 744705ee1df4b0acb1af382ff5c32ca4a20aa5f7
-          git -C kyty-all -c user.name="Patch verification" -c user.email="patch-verification@example.invalid" am --keep-cr "$GITHUB_WORKSPACE"/astro-v1233/Source/kyty-hybrid/*.patch
-          count=$(git -C kyty-all rev-list --count 744705ee1df4b0acb1af382ff5c32ca4a20aa5f7..HEAD)
-          tree=$(git -C kyty-all rev-parse 'HEAD^{tree}')
+          git clone --quiet https://github.com/Jetsku/KytyPS5.git kyty
+          git -C kyty checkout --quiet 744705ee1df4b0acb1af382ff5c32ca4a20aa5f7
+          git -C kyty -c user.name="Patch verification" -c user.email="patch-verification@example.invalid" am --keep-cr "$GITHUB_WORKSPACE"/astro-v1233/Source/kyty-hybrid/*.patch
+          count=$(git -C kyty rev-list --count 744705ee1df4b0acb1af382ff5c32ca4a20aa5f7..HEAD)
+          tree=$(git -C kyty rev-parse 'HEAD^{tree}')
           echo "Applied patch commits: $count"
           echo "Resulting tree: $tree"
           echo "Expected tree: 766ea2d05fe7a907e7e649ee9db83ed83e4d4b6e"
           test "$count" = "97"
           test "$tree" = "766ea2d05fe7a907e7e649ee9db83ed83e4d4b6e"
 
-      - name: Test the README's claimed 64-patch interpretation
-        if: always()
+  verify-claimed-64:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out upstream AstroHybrid v1.2.33
+        uses: actions/checkout@v4
+        with:
+          repository: imnotsharingmyname/pcportastrobot
+          ref: v1.2.33
+          path: astro-v1233
+      - name: Apply the proposed 64-patch subset and compare provenance tree
         shell: bash
         run: |
           set -euo pipefail
-          git clone --quiet https://github.com/Jetsku/KytyPS5.git kyty-64
-          git -C kyty-64 checkout --quiet 744705ee1df4b0acb1af382ff5c32ca4a20aa5f7
+          git clone --quiet https://github.com/Jetsku/KytyPS5.git kyty
+          git -C kyty checkout --quiet 744705ee1df4b0acb1af382ff5c32ca4a20aa5f7
           mapfile -t patches < <(find "$GITHUB_WORKSPACE/astro-v1233/Source/kyty-hybrid" -maxdepth 1 -type f -name '*.patch' -printf '%f\n' | sort)
           selected=()
           for name in "${patches[@]}"; do
@@ -53,9 +61,9 @@ jobs:
               selected+=("$GITHUB_WORKSPACE/astro-v1233/Source/kyty-hybrid/$name")
             fi
           done
-          git -C kyty-64 -c user.name="Patch verification" -c user.email="patch-verification@example.invalid" am --keep-cr "${selected[@]}"
-          count=$(git -C kyty-64 rev-list --count 744705ee1df4b0acb1af382ff5c32ca4a20aa5f7..HEAD)
-          tree=$(git -C kyty-64 rev-parse 'HEAD^{tree}')
+          git -C kyty -c user.name="Patch verification" -c user.email="patch-verification@example.invalid" am --keep-cr "${selected[@]}"
+          count=$(git -C kyty rev-list --count 744705ee1df4b0acb1af382ff5c32ca4a20aa5f7..HEAD)
+          tree=$(git -C kyty rev-parse 'HEAD^{tree}')
           echo "Applied patch commits: $count"
           echo "Resulting tree: $tree"
           echo "Expected tree: 766ea2d05fe7a907e7e649ee9db83ed83e4d4b6e"
