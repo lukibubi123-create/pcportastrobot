@@ -21,7 +21,7 @@ index 5d8208f6..e55a6dcd 100644
  
  [[noreturn]] void KytyGpuUnboundNid(uint32_t index) {
  	const char* nid      = index < g_row_count ? g_rows[index].nid : "?";
-@@ -466,13 +466,37 @@ uint32_t EnvironmentSize(const char* name, uint32_t fallback) {
+@@ -466,12 +466,36 @@ uint32_t EnvironmentSize(const char* name, uint32_t fallback) {
  	return value >= 320 && value <= 7680 ? static_cast<uint32_t>(value) : fallback;
  }
  
