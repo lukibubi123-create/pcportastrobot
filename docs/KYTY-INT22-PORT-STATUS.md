@@ -6,7 +6,7 @@ Updated: 2026-12-20
 
 - Repository: `lukibubi123-create/KytyInt22`
 - Branch: `ci/linux-release/u59-windows-20261118-int22`
-- Current head: `9ffd09ee90261e54763651a4fa355281d008cf3a`
+- Current head: `deeb72c154cbed3b1dc092cfb84483b3f608a5f4`
 - Starting base: `85594a563b4c35b3d4f4cb05ceb828b7801d2732`
 - Patch source: `lukibubi123-create/pcportastrobot:Source/kyty-hybrid/`
 
@@ -106,3 +106,8 @@ The 97-patch inventory remains a bookkeeping baseline, not a final acceptance de
 - Ported patch 0092 to both PRT tiler shaders: replace specialization-constant vector ternary selection with scalar early-return selectors, avoiding the reported RADV/Mesa miscompile while preserving the shift tables.
 - Ported patch 0096: pending deferred image destruction is now accounted regardless of the pressure-GC policy when driver usage is reportable. Budget planning discounts those pending bytes only below critical pressure; at critical pressure it still plans from actual reported usage. Added unit cases for both branches in `VramBudgetTests.cpp`.
 - Target commits: `4f1c924fbcd19f97cd00e019874b24b0dc4b31a5` (0091/0092) and `9ffd09ee90261e54763651a4fa355281d008cf3a` (0096). Files were re-fetched after each update; no full int22 build or runtime test was available.
+
+
+- Ported patch 0088 to `drawPrep/readSet.h`: when sorted reads are disjoint under the existing page-boundary join rule, finalized ranges now point directly into the recorded-byte storage instead of copying into `m_merged`. Overlapping/adjacent reads retain the original conflict-checking merge path. Added fragmented-tail, reset, and disjoint-range coverage to `DrawPrepTests.cpp`. The fast path is deliberately after the existing lean-mode failure/online checks so it cannot clear ranges already assembled by lean recording. Commits: `da06add60ed284c52b95d168852f242f7db1cab1` and corrective `913960ab5dcdd48e8dda3bf639f879974efef365`.
+- Adapted patch 0093 to int22's current allocator (which has no matching `InVramImageCooldown` path): sparse-image allocations and native image creation first request VMA's within-budget allocation flag when driver usage is reportable and system-memory fallback is enabled. On allocation failure, retry without the budget gate; native image creation then retains its existing system-memory fallback behavior. Verified that the pinned VMA submodule revision defines `VMA_ALLOCATION_CREATE_WITHIN_BUDGET_BIT`. Commit: `deeb72c154cbed3b1dc092cfb84483b3f608a5f4`.
+- The read-set changes, descriptor recovery, PRT selector changes, pending-retirement accounting, and image allocation changes have been re-fetched from the target branch. These are structural checks only; no full int22 build, shader compilation, or runtime test has been completed.
