@@ -52,6 +52,7 @@ Updated: 2026-12-20
 - The exact retrieved `build_kyty_gpu.py` and `gen_kyty_gpu_exports.py` also matched their target Git blob IDs and passed `python3 -m py_compile`.
 - Re-ran the ABI C11/C++20 layout checks, GCC/Clang C++20 header smoke tests, both GCC/Clang PassTrace state-machine tests with `ASTROHYBRID_PASS_TRACE=1`, and Python syntax checks; all passed.
 - Static audit of the int22 `BufferCache` source found five `m_gpu_modified_ranges.Subtract` sites, each preceded by the fast-path invalidation-generation increment.
+- `lowLatency.cpp` passed GCC and Clang C++20 syntax checks against a local minimal Vulkan API stub. This checks C++ syntax and internal signatures only; it is not a substitute for compiling against the pinned Vulkan-Headers SDK.
 - Direct GitHub archive download currently fails because the container cannot resolve GitHub hostnames. Individual files remain retrievable through the GitHub connector and can be transferred into the local workspace for targeted checks.
 
 ## Required next work
