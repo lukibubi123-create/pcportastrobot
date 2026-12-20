@@ -107,7 +107,7 @@ index 0363635..d86c52b 100644
  #include "common/assert.h"
  #include "common/onceValue.h"
  #include "common/profiler.h"
-@@ -237,23 +238,13 @@ void TextureBindingMemo::ReportRevalidateMismatch() {
+@@ -237,22 +238,12 @@ void TextureBindingMemo::ReportRevalidateMismatch() {
  	}
  }
  
