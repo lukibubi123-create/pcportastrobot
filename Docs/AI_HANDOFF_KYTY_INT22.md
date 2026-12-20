@@ -529,6 +529,21 @@ The seven new-file hunk counts were checked against their actual added-line coun
 
 Important limitation: this is explicitly milestone 1 scaffolding, not a working game bridge yet. `ApiStartGraphics`, memory registration/invalidation and submit lifecycle are `NOT_IMPLEMENTED`; the bridge binds 82 NIDs and provides ABI/load tests. The build script is a separate manual Windows tool and assumes a Visual Studio 2022 Build Tools/LLVM installation. CMake's main source glob does not include `src/hybrid`, so these files do not enter the normal emulator target automatically.
 
+
+### Patch 0004
+
+File:
+`Source/kyty-hybrid/0004-feat-hybrid-start-Kyty-s-renderer-inside-the-host-pr.patch`
+
+**No int22 API adaptation identified**:
+- The lifecycle calls used by the renderer thread exist in int22: `Common::InitializeThreads`, `Common::Subsystems`, `Config::Load(ConfigOptions)`, Config/Log/Timer/Pthread/Profiler/Memory/Controller/Graphics lifecycles, and `Libs::Graphics::WindowRun()`.
+- `ConfigOptions::screen_width/screen_height` exist, and SDL3 exposes `SDL_EVENT_QUIT`/`SDL_PushEvent`.
+- Both preimage blob IDs match the new files from patch 0003 (`kytyGpuBridge.cpp` and `kytyGpuLoadTest.c`), so the patch is ordered correctly after 0003.
+
+This is milestone 2a only: it starts the renderer thread/window and shuts it down through SDL. Memory registration and command submission remain incomplete in the bridge. The 120-second start timeout leaves a joinable renderer thread; shutdown only posts quit when state is Graphics, so the timeout/error path needs a dedicated robustness fix before relying on it. The upstream patch's RTX 5060 timing/test report is not our validation.
+
+No local apply/build or runtime test was performed for this patch.
+
 ### Patch 0026
 
 Original:
@@ -626,7 +641,7 @@ User's gaming performance control is AstroHybrid v1.2.33. They found v1.2.34 wor
 
 ## Immediate next action
 
-Resume the numeric sequence at patch 0004. Patches 0001 and 0002 are locally apply-checked and re-applied sequentially against the uploaded int22 snapshot; patch 0002's corrected tree matches the previous local application. Patch 0003 is a new-files-only bridge scaffold reviewed against int22's APIs; it is not locally applied or built. Do not jump ahead to patch 0029.
+Resume the numeric sequence at patch 0005. Patches 0001 and 0002 are locally apply-checked and re-applied sequentially against the uploaded int22 snapshot; patch 0002's corrected tree matches the previous local application. Patch 0003 is a new-files-only bridge scaffold reviewed against int22's APIs; patch 0004's renderer-thread lifecycle calls match int22, but neither patch has been locally applied/built as a cumulative bridge. Do not jump ahead to patch 0029.
 
 Patches 0026–0027 have adapted patch artifacts and local checks for the modified int22 source hunks, but patch 0026's two new low-latency files were not fully applied locally; neither patch has been built or runtime-tested. Patch 0028 is intentionally excluded as documented above. Patches 0003–0013 still need a local sequential apply/build, and bridge-dependent patches 0018, 0022 and 0023 still need to be tested against the cumulative adapted bridge.
 
