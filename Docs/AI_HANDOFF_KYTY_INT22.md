@@ -19,6 +19,7 @@ This section supersedes older progress notes below where they disagree.
 - 0095 is already present in pinned int22: the 262144-entry BDA log, 4096-entry stable prefix, lazy tail fetch and codegen fingerprint/version markers exist; workflow skips it and verifies them.
 - DLSS/FrameGen stack 0029/0030/0031/0033/0040/0052/0055/0071/0089 is deferred: 0030 depends on DLSS/PSSR symbols absent from int22's PSSR renderer. Patch 0032 remains in the candidate stack; 0017→0018→0019→0020→0032 replays cleanly.
 - 0076/0084 draw-prep concurrency patches are deferred: int22's batched worker loop and Bookkeep handover are materially different from the simpler upstream loop these patches target.
+- 0034's preferred-pad disconnect path now promotes another still-connected preferred-family pad; only when none remains does it choose a fallback.
 - 0061/0093 are adapted: draw guards preserve PassCensus, and the VMA budget fallback clears the budget flag before its unrestricted retry.
 - 0075/0077/0079/0080/0081/0083/0085 source-level patch replays pass.
 - 0018/0036 were rebased onto the expanded renderer options. The bridge chain through 0090 now replays; the pad-audio queue checks shutdown under its mutex, rejects implausible sample-rate/channel counts, and sanitizes non-finite samples before HID output. The motion relay resets its quaternion baseline when Controller::GetActiveControllerId() changes.
