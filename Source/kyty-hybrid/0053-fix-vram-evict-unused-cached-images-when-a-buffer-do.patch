@@ -178,15 +178,11 @@ diff --git a/src/graphics/host_gpu/renderer/cache/textureCache.h b/src/graphics/
 index 3ca9f640..8500d76c 100644
 --- a/src/graphics/host_gpu/renderer/cache/textureCache.h
 +++ b/src/graphics/host_gpu/renderer/cache/textureCache.h
-@@ -219,6 +219,8 @@ public:
- 	// The image of a slot id, or nullptr when the slot is free (GPU thread).
- 	[[nodiscard]] Image* TryGetImage(ImageId id) noexcept { return m_slot_images.try_get(id); }
+@@ -219,1 +219,3 @@
  	void RunGarbageCollector();
-+	// GraphicContext::relieve_memory_pressure: images unused for 2+ frames, oldest first, up to `bytes`.
++	// GraphicContext::relieve_memory_pressure: images unused for 2+ frames, oldest first, up to bytes.
 +	uint64_t RelieveMemoryPressure(uint64_t bytes);
- 	// KYTY_VRAM_STATS report lines (vramStats.h): images by binding kind, frame age, residency,
- 	// render-target sizes and aliases, the largest images, the GC thresholds (GPU thread).
- 	void ReportVram();
+
 -- 
 2.55.0.windows.5
 
