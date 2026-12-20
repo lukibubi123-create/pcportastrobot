@@ -42,7 +42,7 @@ index 44582ae..27479d6 100644
 -			const bool settled      = settled_mode != 0 && !stream && m_binding_memo_cross && memo.settled;
 +			// int22 already stores the successful locked proof in BindingMemo::settled. Reuse it
 +			// when either the dedicated switch or AstroHybrid's writable-binding fast path is on.
-+			const auto settled_mode = std::max(g_binding_cross_settled.Get(), m_written_epoch_mode);
++			const auto settled_mode = std::max<int64_t>(g_binding_cross_settled.Get(), m_written_epoch_mode);
 +			const bool settled = settled_mode != 0 && !stream && m_binding_memo_cross && memo.settled;
  			if (settled && settled_mode == 1) {
  				m_cross_epoch_totals.fast++;
