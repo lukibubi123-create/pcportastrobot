@@ -160,7 +160,7 @@ index ad393f7e..84f1ad62 100644
 +		} else if (setting == Setting::TriggerEffectIntensity) {
 +			active_id = m_active_id;
 +			send_trig = BuildTriggerEffect(m_trigger_effect,
-+			                               GetSettingScale(Setting::TriggerEffectIntensity), effect);
++			                               GetSettingScale(Setting::TriggerEffectIntensity) * TriggerEffectIntensityPercent(), effect);
 +		}
 +	}
 +	if (send_vib) {
@@ -393,7 +393,7 @@ index ad393f7e..84f1ad62 100644
 -		if ((param.trigger_mask & (1u << i)) != 0) {
 -			m_trigger_effect.trigger_mask |= static_cast<uint8_t>(1u << i);
 -			m_trigger_effect.command[i] = param.command[i];
-+		if (!BuildTriggerEffect(param, GetSettingScale(Setting::TriggerEffectIntensity), effect)) {
++		if (!BuildTriggerEffect(param, GetSettingScale(Setting::TriggerEffectIntensity) * TriggerEffectIntensityPercent(), effect)) {
 +			static std::atomic<int> logged {0};
 +			if (logged.fetch_add(1) < 16) {
 +				for (int i = 0; i < 2; i++) {
@@ -434,7 +434,7 @@ index ad393f7e..84f1ad62 100644
  	}
  
 -	DualSenseEffects effect {};
--	const auto       scale = GetSettingScale(Setting::TriggerEffectIntensity);
+-	const auto       scale = GetSettingScale(Setting::TriggerEffectIntensity) * TriggerEffectIntensityPercent();
 +	effect = {};
  	if ((param.trigger_mask & 0x01u) != 0) {
  		effect.enable_bits |= 0x08;
