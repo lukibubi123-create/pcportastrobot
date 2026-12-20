@@ -33,3 +33,5 @@ Batch repair: unified-diff headers, separators and hunk counts in 0034, 0035, 00
 Fix 0034 inter-hunk separator; rerun complete syntax and apply audit.
 
 Retry application using Git three-way merge; stop at first unresolved conflict to avoid cascaded diagnostics.
+
+Retry standard git-am application; three-way mode removed because patches lack blob index hashes.
