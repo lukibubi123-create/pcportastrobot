@@ -6,7 +6,7 @@ Updated: 2026-12-20
 
 - Repository: `lukibubi123-create/KytyInt22`
 - Branch: `ci/linux-release/u59-windows-20261118-int22`
-- Current head: `3ed8e73d629237fb6091c56ae43816d513a084a3`
+- Current head: `2ded845347b7e24668aef31053edc1bf23b48173`
 - Starting base: `85594a563b4c35b3d4f4cb05ceb828b7801d2732`
 - Patch source: `lukibubi123-create/pcportastrobot:Source/kyty-hybrid/`
 
@@ -38,6 +38,7 @@ Updated: 2026-12-20
 - NVIDIA low-latency integration now destroys its timeline semaphore during renderer teardown, after device idle and before `vkDestroyDevice`. Commit: `fd989dfdedc0e4ae38453c4c4aba9cd3b72a52bb`.
 - Hybrid startup now rolls back the renderer/event-pump/controller threads if renderer initialization, event proxy startup, first-chance handler installation, or thread creation fails. The renderer thread checks the shutdown request before entering the SDL window loop. Commits: `5e98762ba42418abb4deed3452287d20d498a674`, `96da2d254dfda1c3c5776384ddacfa20b4838a64`.
 - `ApiInit` now requires `donate_guest_range`, but only reads that ABI 1.3 field after validating the callback-table version and size. Commits: `96160bddbdb58dce2ccc19985c1f5931fe1bb665`, `7fc0b9d681755c284b9bda806e4d21d92d01a270`, `3ed8e73d629237fb6091c56ae43816d513a084a3`.
+- A partial failure while the host donates the fixed, system-managed, or guest address ranges now moves the bridge to `Stopped`, preventing a retry from re-adopting already-donated placeholders. Commit: `2ded845347b7e24668aef31053edc1bf23b48173`.
 - Audited every `m_gpu_modified_ranges.Subtract` in `bufferCache.cpp`: all five removal sites increment the fast-path invalidation generation before subtracting.
 - Confirmed `VK_KHR_present_id` is enabled through `VkPhysicalDevicePresentIdFeaturesKHR` in the device-create pNext chain when the optional low-latency extension is selected.
 - Both experimental features remain opt-in; low latency is off unless `ASTROHYBRID_LOW_LATENCY=1|measure`, and the writable binding memo is off unless `ASTROHYBRID_COMMIT_EPOCH_FASTPATH` is set.
