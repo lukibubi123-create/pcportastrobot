@@ -75,7 +75,7 @@ diff --git a/src/hybrid/kytyGpuBridge.cpp b/src/hybrid/kytyGpuBridge.cpp
  #include <atomic>
  #include <chrono>
  #include <condition_variable>
-@@ -221,6 +222,55 @@ void Pump() {
+@@ -221,6 +222,57 @@ void Pump() {
  std::thread       g_relay;
  std::atomic<bool> g_relay_stop {false};
  
@@ -118,6 +118,9 @@ diff --git a/src/hybrid/kytyGpuBridge.cpp b/src/hybrid/kytyGpuBridge.cpp
 +		} else if (applied.trigger_set[trigger] != 0) {
 +			// A zero-initialized command (mode 0) clears the trigger effect.
 +			param[0] |= static_cast<uint8_t>(1u << trigger);
++		} else if (applied.trigger_set[trigger] != 0) {
++			// A zero-initialized command (mode 0) clears the trigger effect.
++			param[0] |= static_cast<uint8_t>(1u << trigger);
 +		}
 +	}
 +	if (param[0] != 0) {
@@ -130,7 +133,7 @@ diff --git a/src/hybrid/kytyGpuBridge.cpp b/src/hybrid/kytyGpuBridge.cpp
  void Relay() {
  	namespace Controller = Libs::Controller;
  	if (Controller::PadInit() != 0) {
-@@ -236,7 +286,12 @@ void Relay() {
+@@ -236,7 +288,12 @@ void Relay() {
  		Log(2, "input relay: Kyty opened no pad for user %d (0x%x)", user, static_cast<unsigned>(handle));
  		return;
  	}
@@ -142,7 +145,7 @@ diff --git a/src/hybrid/kytyGpuBridge.cpp b/src/hybrid/kytyGpuBridge.cpp
  	while (!g_relay_stop.load(std::memory_order_acquire)) {
  		Controller::PadData data {};
  		if (Controller::PadReadState(handle, &data) == 0) {
-@@ -257,6 +312,19 @@ void Relay() {
+@@ -257,8 +314,20 @@ void Relay() {
  			}
  			g_host.publish_pad(g_host.user, 0, &state);
 +			if (data.connected) {
@@ -164,7 +167,7 @@ diff --git a/src/hybrid/kytyGpuBridge.cpp b/src/hybrid/kytyGpuBridge.cpp
  	}
  }
  
-@@ -386,5 +454,5 @@ int ApiInit(const KytyGpuHostCallbacks* host) {
+@@ -386,5 +455,5 @@ int ApiInit(const KytyGpuHostCallbacks* host) {
  	if ((host->abi_version >> 16u) != KYTY_GPU_ABI_VERSION_MAJOR ||
 -	    host->struct_size < offsetof(KytyGpuHostCallbacks, donate_guest_range)) {
 +	    host->struct_size < KYTY_GPU_HOST_CALLBACKS_SIZE_1_3) {
