@@ -4,20 +4,20 @@ Date: Sun, 20 Dec 2026 02:14:35 +0000
 Subject: [PATCH] feat(hybrid): add pass trace diagnostics for int22
 
 ---
- src/graphics/host_gpu/renderer/passTrace.h    | 88 +++++++++++++++++++
- .../renderer/pipeline/descriptors.cpp         | 70 +++++++++++++++
- .../host_gpu/renderer/pipeline/descriptors.h  |  5 ++
- .../host_gpu/renderer/renderCompute.cpp       |  9 ++
- src/graphics/presentation/videoOut.cpp        |  2 +
- 5 files changed, 174 insertions(+)
- create mode 100644 src/graphics/host_gpu/renderer/passTrace.h
+ src/graphics/host_gpu/renderer/passTrace.h        | 100 +++++++++++++++++++++++++++++++++++++
+ .../renderer/pipeline/descriptors.cpp             | 78 +++++++++++++++++++++++++++++++
+ .../host_gpu/renderer/pipeline/descriptors.h      | 5 +++++
+ .../renderer/pipeline/pipelineCache.cpp           | 17 +++++++
+ .../host_gpu/renderer/renderCompute.cpp           | 9 +++++
+ src/graphics/presentation/videoOut.cpp            | 2 ++
+ 6 files changed, 211 insertions(+)
 
 diff --git a/src/graphics/host_gpu/renderer/passTrace.h b/src/graphics/host_gpu/renderer/passTrace.h
 new file mode 100644
 index 0000000..fee8fff
 --- /dev/null
 +++ b/src/graphics/host_gpu/renderer/passTrace.h
-@@ -0,0 +1,98 @@
+@@ -0,0 +1,100 @@
 +#ifndef EMULATOR_SRC_GRAPHICS_HOST_GPU_RENDERER_PASSTRACE_H_
 +#define EMULATOR_SRC_GRAPHICS_HOST_GPU_RENDERER_PASSTRACE_H_
 +
