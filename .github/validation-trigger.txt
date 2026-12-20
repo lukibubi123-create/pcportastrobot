@@ -9,3 +9,5 @@ rerun after ABI validation hunk count fix
 rerun after relay hunk offset alignment
 ABI 1.4 widened context rerun
 ABI 1.4 zero-context hunk rerun
+
+Corrected 0013 hunk old/new coordinates; rerun preflight.
