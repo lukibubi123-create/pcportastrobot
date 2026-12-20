@@ -1693,3 +1693,16 @@ File:
 - **Still not ready to apply to int22.** The integration hunks target AstroHybrid's old `TryDlssUpscale` / `TryFsrUpscale` / `NoteDlssTargets` renderer path and refer to `FrameGen::OnDeviceReady`. int22 instead routes temporal upscaling through `renderPssr.cpp` and `PssrState::Upscale`; those old symbols are absent. A semantic rewrite is required to feed XeSS the int22 PSSR request's colour, depth, motion-vector and jitter inputs, while preserving PSSR/DLSS fallback and the 0050/0055 FSR integrations.
 - The Vulkan extension/feature-merge and device lifecycle pieces are reusable after the renderer rewrite. The current patch remains unbuilt; no XeSS DLL, Intel/AMD/NVIDIA runtime or fallback test has been performed.
 
+
+
+### Patch 0071 — FSR frame generation with a single graphics queue
+
+File:
+`Source/kyty-hybrid/0071-feat-framegen-FSR-frame-generation-on-GPUs-with-one-.patch`
+
+- Depends on the FSR frame-generation implementation from patch 0055; it cannot be integrated until that renderer/queue adaptation is rebased onto int22. The `vulkanWindow.cpp` hunk follows patch 0070's modified file, so its stale blob index was removed while retaining context-based hunks.
+- On GPUs with too few graphics queues (Intel Arc's single graphics queue), it selects a separate compute family that can present and has at least three queues. It passes each queue's actual family to FSR. Cross-family async interpolation remains opt-in; otherwise FSR is configured to interpolate on the game queue.
+- Adds FSR Vulkan-call diagnostics, a line-width-zero pipeline fix, and descriptor-pool retries (4096/2048/1024 sets, 32 descriptors per type). If descriptor-set allocation still fails, frame generation is shut down instead of continuing into a known GPU-freeze path. The sizing is based on the patch author's measured FSR 3.1.6 use (720 sets, largest layout 19 descriptors).
+- Hardened version attempts: async-workload context variants are now tried only when `s.async` is enabled; non-async variants remain available as fallback. This aligns context creation with the cross-family queue policy.
+- Unified-diff hunk counts were checked. No local cumulative apply/build or Intel/AMD/NVIDIA runtime test; the patch author reports Intel Arc B390 testing. Validate queue-family ownership, async opt-in, descriptor-pool behavior across FSR runtime versions, and safe shutdown.
+
