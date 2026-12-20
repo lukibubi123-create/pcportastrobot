@@ -701,7 +701,7 @@ User's gaming performance control is AstroHybrid v1.2.33. They found v1.2.34 wor
 
 ## Immediate next action
 
-Resume the numeric sequence at patch 0037. Patch 0007 has received a static API review; patch 0008 has been reduced to its one remaining independent test guard. Patches 0001 and 0002 are locally apply-checked and re-applied sequentially against the uploaded int22 snapshot; patch 0002's corrected tree matches the previous local application. Patches 0003–0006 have been reviewed against int22 APIs and adapted where noted, but the cumulative bridge has not been locally applied or built. Do not jump ahead to patch 0029.
+Resume the numeric sequence at patch 0038. Patch 0007 has received a static API review; patch 0008 has been reduced to its one remaining independent test guard. Patches 0001 and 0002 are locally apply-checked and re-applied sequentially against the uploaded int22 snapshot; patch 0002's corrected tree matches the previous local application. Patches 0003–0006 have been reviewed against int22 APIs and adapted where noted, but the cumulative bridge has not been locally applied or built. Do not jump ahead to patch 0029.
 
 Patches 0026–0027 have adapted patch artifacts and local checks for the modified int22 source hunks, but patch 0026's two new low-latency files were not fully applied locally; neither patch has been built or runtime-tested. Patch 0028 is intentionally excluded as documented above. Patches 0003–0013 still need a local sequential apply/build, and bridge-dependent patches 0018, 0022 and 0023 still need to be tested against the cumulative adapted bridge.
 
@@ -1202,3 +1202,18 @@ Fix commits:
 `c943c4ad43d29549fb8600897ffc8b603c66d1bb`
 
 Runtime tests required: existing vs newly-created save mount status and data persistence; single/multiple Bluetooth DualSense pairing; SDL serial/address unavailable; speaker route and headphone mute restore; wireless speaker/haptics toggles; wired DualSense and non-DualSense fallback; rumble scaling 0, 100, 150, 200.
+
+
+### Patch 0037 — throttle non-DualSense audio-to-rumble fallback
+
+File:
+`Source/kyty-hybrid/0037-fix-hybrid-restore-automatic-DualSense-speaker-routi.patch`
+
+- The original patch subject claimed to restore DualSense speaker routing, but the code actually changes the non-DualSense fallback branch in `DualSenseHaptics::Queue`: it derives rumble motor levels from audio haptics peaks and previously sent a 100 ms SDL rumble request on every queue call.
+- Renamed the patch subject to describe its actual behaviour. It now remembers the last low/high motor levels and refreshes the 100 ms rumble request only when the levels change or the 16 ms keepalive expires; it sends a zero request when the last active signal stops.
+- This reduces redundant SDL rumble calls while keeping a bounded refresh interval. The timer uses SDL3's millisecond tick counter; no wall-clock conversion is involved.
+- Sequential in-memory application succeeded: pinned int22 `dualSenseHaptics.cpp` -> patch 0036 -> patch 0037. Patch 0037 matched both hunks. Hunk parser: zero errors; 19 insertions / 5 deletions.
+- No build or controller runtime test yet. Test audio haptics on Xbox/Switch/Generic pads, sustained level, rapidly changing level, silence transition, and controller disconnect/reconnect. DualSense speaker routing itself is not changed by this patch.
+
+Patch commit:
+`c4714c0a13c6b9b4c11fcf29caba37b8e12830f4`
