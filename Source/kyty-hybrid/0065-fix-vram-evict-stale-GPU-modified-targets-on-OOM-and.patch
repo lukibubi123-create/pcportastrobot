@@ -14,10 +14,7 @@ diff --git a/src/graphics/host_gpu/renderer/cache/textureCache.cpp b/src/graphic
 index 1f1c9601..cdc9c19b 100644
 --- a/src/graphics/host_gpu/renderer/cache/textureCache.cpp
 +++ b/src/graphics/host_gpu/renderer/cache/textureCache.cpp
-@@ -6570,17 +6570,15 @@ void TextureCache::UnmapMemory(uint64_t address, uint64_t size) {
- 	}
- }
- 
+@@ -6570,15 +6570,13 @@ void TextureCache::UnmapMemory(uint64_t address, uint64_t size) {
 -bool TextureCache::IdleRetirable(const Image& image, uint64_t frame, uint64_t min_age) const {
 +bool TextureCache::IdleRetirable(const Image& image, uint64_t frame, uint64_t min_age,
 +                                 bool allow_stale_gpu) const {
