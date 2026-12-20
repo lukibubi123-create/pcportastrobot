@@ -71,7 +71,7 @@ new file mode 100644
 index 00000000..955f92d1
 --- /dev/null
 +++ b/src/libs/gyroBias.h
-@@ -0,0 +1,106 @@
+@@ -0,0 +1,107 @@
 +#ifndef EMULATOR_INCLUDE_EMULATOR_GYRO_BIAS_H_
 +#define EMULATOR_INCLUDE_EMULATOR_GYRO_BIAS_H_
 +
