@@ -1850,3 +1850,14 @@ File:
 - The setting is sampled once per worker as before; the patch does not change hot/cold classification or wake predicates.
 - Adds a 10,000-item zero-spin pipeline test with cold-token mode, checking ordered exactly-once preparation. Static review only; no local test run or CPU-usage benchmark.
 
+
+
+### Patch 0085 — remove bounded buffer-GC candidate allocations
+
+File:
+`Source/kyty-hybrid/0085-perf-buffer-gc-bounded-candidates.patch`
+
+- Replaces two temporary vectors with 64-entry stack arrays. `RetireUnusedBuffers` stops scanning at 64 candidates or 4096 inspected LRU entries; `RunGarbageCollector` retires at most 64/32 entries, so `dirty_count` cannot exceed the array capacity.
+- Only initialized prefixes are traversed via `std::span(...).first(count)`. Side readbacks, downloads, scheduler waits and ownership checks retain their original order.
+- Depends on patch 0080's `bufferCache.cpp` output (the earlier prefetch helper additions); no conflict identified. Static review only; no local apply/build or GC stress test.
+
