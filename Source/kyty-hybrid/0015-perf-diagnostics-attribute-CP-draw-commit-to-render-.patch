@@ -181,7 +181,7 @@ index 0a37967..621c53e 100644
 +	return t_state != nullptr ? t_state->draw_pass_sample : nullptr;
 +}
 +
-+// The innermost scope continues as `cat` (dispatch phases).
+ // The innermost scope continues as `cat` (dispatch phases).
  inline void Phase(Cat cat) noexcept {
  	if (Enabled()) [[unlikely]] {
 diff --git a/src/graphics/host_gpu/renderer/drawPrep/drawPrep.cpp b/src/graphics/host_gpu/renderer/drawPrep/drawPrep.cpp
