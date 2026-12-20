@@ -2007,3 +2007,12 @@ File:
 - Downloaded the run artifact and inspected the exact post-0008 bridge source and failed diff. Rebased patch 0009 to preserve the existing `EnvironmentGiB`, insert the presentation/shader/vblank environment helpers after it, update the renderer options at their post-milestone line, and mark the lazy resolver `used` against the current lifecycle comment. Unified-diff hunk counts were checked after editing.
 - Patch 0009 is **not yet confirmed by a subsequent Actions run**. GitHub Actions workflow `460890359` is active, but the latest patch update did not produce a new run visible through the Actions API. Manually dispatch the workflow from the GitHub Actions UI to validate the rebased patch before proceeding.
 
+
+
+## Current continuation update (2026-12-20)
+
+The current disposition ledger is **91 candidate patches**, 2 deferred (0028, 0070), 1 subsumed (0072), 2 already present (0011 via int22 `HelperPriority`, 0097 via `CoreBudget`), and 1 Linux-only exclusion (0068). This supersedes older 92-candidate statements above.
+
+Run #56 (`50650545870`) checked out the pinned int22 base and all manifests, then failed while applying the ABI 1.4 pad-output patch `0013` (git-am sequence item 12). No build ran. Inspection of the failure artifact found two issues in the patch itself: unchanged trigger commands could be cleared on every poll, and the trigger loop was missing a closing brace. Both were corrected. The patch's ABI-size hunk was narrowed and all hunk line counts/offsets were reconciled; a programmatic hunk-count check now passes. These corrections are **not yet validated** by a successful apply/build.
+
+Run #57 (`50650986908`) was queued/running against the prior trigger event while the next run (`50651021666`) was pending. A further trigger was issued after the final hunk-count correction (commit `f488d26cfe486c308f08d263ba2fba034a9acfe7`). Inspect the latest workflow runs and continue from the first failing patch. Do not report the patch stack as applied or build-tested until the full sequence and Windows tests pass.
