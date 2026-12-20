@@ -69,8 +69,8 @@ index 06e738e9..4b910118 100644
  		if (tags[hits] == 0 || entry.tag != tags[hits]) {
  			break;
 @@ -321,1 +334,1 @@
--	const auto slot  = static_cast<uint32_t>(hash % SlotCount());
-+	const auto slot  = SlotIndex(hash);
+-	const auto slot       = static_cast<uint32_t>(hash % SlotCount());
++	const auto slot       = SlotIndex(hash);
 @@ -451,1 +464,1 @@
 -	const auto slot  = static_cast<uint32_t>(hash % SlotCount());
 +	const auto slot  = SlotIndex(hash);
