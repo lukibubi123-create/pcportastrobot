@@ -496,6 +496,31 @@ Validation:
 - The stored patch was fetched back and confirmed to contain actual tabs and the intended C string newline escapes.
 - No build or runtime test has been performed; this read-side optimization is also gated by `ASTROHYBRID_COMMIT_EPOCH_FASTPATH`.
 
+
+### Patch 0026
+
+Original:
+`Source/kyty-hybrid/0026-feat-hybrid-opt-in-NVIDIA-low-latency-mode-through-V.patch`
+
+**Int22 adaptation required** across presentation, Vulkan device creation and AGC:
+- Adds `ASTROHYBRID_LOW_LATENCY=1` (default off) and `=measure` (markers/reports without driver sleep), implemented in new `lowLatency.cpp/.h`.
+- Adapts the flip integration to int22's zero-argument `Flip()` API. Each queued request carries a latency frame; CPU flips are bracketed around `SubmitFlipPreparation`, GPU flip packets are counted at `AgcDcbSetFlip` and accounted after DCB submission.
+- Chains `VkSwapchainLatencyCreateInfoNV` into swapchain creation, adds `VkPresentIdKHR` to presents, and records the NV latency markers/reports.
+- Adds an explicit `VkPhysicalDevicePresentIdFeaturesKHR` support query before enabling either extension. The feature is enabled in the device-create chain only when the query says it is supported.
+- Hardened the integration: `SetNextPresentFrame` now uses the swapchain mutex; swapchain create/destroy resets pending frame state; the report loop is bounded by the allocated timing array.
+- The NV path is only enabled when both `VK_NV_low_latency2` and `VK_KHR_present_id` plus the `presentId` feature are available.
+
+Patch artifact commits:
+`42afeb7778c5a57c12f5c1a46826c579c21b4fd2`
+`d17657e745d3d36df5dcfc5cd4c694ef9e523b2e`
+`b5e7568554833cb56d8ed6bc11460dd0b6de3aa9` (final hunk-count correction)
+
+Validation:
+- The four modified int22 source files passed local `git diff --check`, `git apply --check` and `git am --keep-cr` in a clean worktree.
+- The new low-latency source/header files were statically reviewed and included in the patch; their added-line counts and patch hunk counts were checked, but the complete six-file patch was not applied locally.
+- No build or runtime test has been performed. CMake configuration remains blocked by the unavailable Opus download.
+- High-risk, NVIDIA-specific driver integration. Test with `ASTROHYBRID_LOW_LATENCY=measure` first; only then consider `=1`. The implementation uses separate CPU/GPU flip counters; keep one flip source per run. Mixing sources can produce duplicate/out-of-order present IDs, which are dropped safely.
+
 ## Existing workflow history
 
 Workflow:
@@ -533,4 +558,4 @@ User's gaming performance control is AstroHybrid v1.2.33. They found v1.2.34 wor
 
 ## Immediate next action
 
-Continue with patch 0026 against the cumulative int22 source state. Patches 0003–0013 still need a local sequential apply/build. Patches 0006 and 0014–0025 have int22-specific adaptations or reviews; bridge-dependent patches 0018, 0022 and 0023 are statically matched but not locally applied. Patches 0024–0025 are locally apply-checked but unbuilt. Full-series validation and Windows build remain outstanding. Full-series validation and Windows build remain outstanding. Keep the port ledger precise and do not claim a full build. Maintain this progress ledger after each meaningful result. Do not mark the port complete until the full stack applies, the resulting source builds, and runtime tests are recorded.
+Continue with patch 0027 against the cumulative int22 source state. Patches 0003–0013 still need a local sequential apply/build. Patches 0006 and 0014–0026 have int22-specific adaptations or reviews; bridge-dependent patches 0018, 0022, 0023 and 0026 are not fully locally applied. Patches 0024–0026 are unbuilt. Full-series validation and Windows build remain outstanding. Full-series validation and Windows build remain outstanding. Keep the port ledger precise and do not claim a full build. Maintain this progress ledger after each meaningful result. Do not mark the port complete until the full stack applies, the resulting source builds, and runtime tests are recorded.
