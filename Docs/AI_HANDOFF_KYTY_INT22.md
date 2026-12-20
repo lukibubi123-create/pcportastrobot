@@ -1988,3 +1988,14 @@ File:
 - The helper is constexpr and leaves the existing `PlanImages` policy intact. Tests cover fully covered excess, partial remaining excess, pending bytes larger than usage (no underflow), critical pressure and zero budget.
 - Static review only; no local unit-test run or runtime test with delayed GPU retirement/native-image pooling.
 
+
+
+### Patch 0097 — small-CPU reservation scaling
+
+File:
+`Source/kyty-hybrid/0097-perf-scale-small-cpu-reservation.patch`
+
+- **Skip as already present in the pinned int22 base.** The patch targets the pre-`CoreBudget` `ComputeCpuLayout(..., preferred_mask)` signature, but base commit `dd9f9901dbafc5419a8f8e98b8bda0eb80492b2c` already has `ReserveRules`, `ComputeCoreBudget`, and the `KYTY_CPU_RESERVE_SCALE` one-logical-processor fallback.
+- The existing int22 implementation also handles hybrid efficiency classes, logical/physical budgets, forced CPU selection and the minimum general-worker capacity. Replacing it with this simpler local count would regress those rules and conflict at the function signature.
+- Treat 0097 as functionally satisfied by int22 and exclude it from the sequential apply list. No source changes or tests required.
+
