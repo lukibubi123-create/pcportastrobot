@@ -1631,3 +1631,16 @@ File:
 - `std::max` is available through the existing `<algorithm>` include. No other API changes.
 - Static only; no local apply/build or gameplay test. Verify 20–28 FPS input, speed scales 25/100/150%, and interaction with the F6 fixed-step override.
 
+
+
+### Patch 0065 — emergency stale GPU-target eviction and strict system-memory fallback
+
+File:
+`Source/kyty-hybrid/0065-fix-vram-evict-stale-GPU-modified-targets-on-OOM-and.patch`
+
+- **Do not apply as written.** It depends on patch 0053's pressure callback and changes the same cache/allocator paths as 0058/0061; its VMA hunk expects a different `CreateImage` revision and a `memory_failure` helper not yet integrated into the int22 adaptation.
+- The strict final fallback is reasonable: if host-preferred allocation still fails, clear the device-local preference (`preferredFlags = 0`) and retry. This should be retained when rebasing onto the adapted 0058/0061 allocator path.
+- The stale-GPU eviction is a data-integrity tradeoff: GPU-modified images may be the only copy of rendered data, and 600 unused frames do not prove they will never be sampled again. The original hunk also drops int22's `!image.bindless_pinned` eligibility guard, which must be preserved.
+- Safe adaptation plan: keep stale-GPU eviction disabled by default and gate it behind an explicit `KYTY_VRAM_EVICT_STALE_GPU=1` opt-in; preserve the bindless-pinned, depth, bound, active-target and presentation exclusions; only run it after clean eviction is insufficient. Prefer the strict system-memory retry before accepting loss of stale GPU contents.
+- No source changes or tests yet. Validate later-use of stale render/storage images, bindless references, depth/stencil associations, and OOM behavior with the opt-in both off and on.
+
