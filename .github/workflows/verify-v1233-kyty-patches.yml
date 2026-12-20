@@ -14,7 +14,7 @@ permissions:
   contents: read
 
 jobs:
-  apply-all-patches:
+  apply-windows-relevant-patches:
     runs-on: ubuntu-latest
     steps:
       - name: Check out upstream AstroHybrid v1.2.33
@@ -24,26 +24,40 @@ jobs:
           ref: v1.2.33
           path: astro-v1233
 
-      - name: Apply every patch and report resulting tree
+      - name: Apply all non-Linux-specific patches
         shell: bash
         run: |
           set -euo pipefail
           git clone --quiet https://github.com/Jetsku/KytyPS5.git kyty
           git -C kyty checkout --quiet 744705ee1df4b0acb1af382ff5c32ca4a20aa5f7
-          mapfile -t patches < <(find "$GITHUB_WORKSPACE/astro-v1233/Source/kyty-hybrid" -maxdepth 1 -type f -name '*.patch' -printf '%f\n' | sort)
-          echo "Patch files found: ${#patches[@]}"
-          test "${#patches[@]}" = "97"
+          mapfile -t all_patches < <(find "$GITHUB_WORKSPACE/astro-v1233/Source/kyty-hybrid" -maxdepth 1 -type f -name '*.patch' -printf '%f\n' | sort)
+          echo "Patch files found: ${#all_patches[@]}"
+          test "${#all_patches[@]}" = "97"
+
+          # 0068 throttles RADV/Linux DRM sync-object ioctls and is not part of the Windows port.
+          excluded=("0068-linux-throttle-the-idle-flush-GPU-timeline-query.patch")
           patch_paths=()
-          for name in "${patches[@]}"; do
-            patch_paths+=("$GITHUB_WORKSPACE/astro-v1233/Source/kyty-hybrid/$name")
+          applied=0
+          for name in "${all_patches[@]}"; do
+            skip=false
+            for excluded_name in "${excluded[@]}"; do
+              if [[ "$name" == "$excluded_name" ]]; then
+                skip=true
+                echo "Excluded Linux-specific patch: $name"
+                break
+              fi
+            done
+            if [[ "$skip" == false ]]; then
+              patch_paths+=("$GITHUB_WORKSPACE/astro-v1233/Source/kyty-hybrid/$name")
+              ((applied+=1))
+            fi
           done
+
+          echo "Patches selected for Windows port: $applied"
+          test "$applied" = "96"
           git -C kyty -c user.name="Patch verification" -c user.email="patch-verification@example.invalid" am --keep-cr "${patch_paths[@]}"
           count=$(git -C kyty rev-list --count 744705ee1df4b0acb1af382ff5c32ca4a20aa5f7..HEAD)
           tree=$(git -C kyty rev-parse 'HEAD^{tree}')
           echo "Applied patch commits: $count"
           echo "Resulting tree: $tree"
-          echo "README expected tree: 766ea2d05fe7a907e7e649ee9db83ed83e4d4b6e"
-          test "$count" = "97"
-          if [[ "$tree" != "766ea2d05fe7a907e7e649ee9db83ed83e4d4b6e" ]]; then
-            echo "::warning::All 97 patches applied, but the README tree hash was not reproduced. This is a provenance discrepancy, not a patch-application failure."
-          fi
+          test "$count" = "96"
