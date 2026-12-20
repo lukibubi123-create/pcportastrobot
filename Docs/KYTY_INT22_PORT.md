@@ -62,21 +62,21 @@ Record the exact applied manifest, final Kyty tree hash and DLL build provenance
 
 ## Current int22 patch dispositions (updated 2026-12-20)
 
-The original v1.2.33 directory still contains 97 patch files. The previously documented 95-patch candidate set is now stale after the later source review. The **provisional** int22 disposition is:
+The original v1.2.33 directory still contains 97 patch files. The previously documented candidate set is now stale after the later source review. The **provisional** int22 disposition is:
 
-- **77 candidate patches** for sequential application, pending cumulative apply/build validation.
+- **78 candidate patches** for sequential application, pending cumulative apply/build validation.
 - **2 deferred:** 0028 (separate NGX/DLSS implementation conflicts with int22 PSSR) and 0070 (XeSS renderer hook requires a semantic rewrite against int22's PSSR request path).
 - **1 subsumed:** 0072's Windows/runtime guard is folded into the adapted 0070 artifact; it is not a standalone patch. Because 0070 is deferred, 0072 is also skipped as subsumed.
-- **5 already present:** 0011's draw-prep worker priority is superseded by int22's Common::HelperPriority implementation; 0094's eager write-readback switch and both read/write learning paths already exist in int22; 0095's BDA store-log overflow capacity/tail-download/fingerprint implementation already exists in int22; 0097's CPU reservation scaling is implemented through ReserveRules, ComputeCoreBudget and KYTY_CPU_RESERVE_SCALE.
+- **4 already present:** 0011's draw-prep worker priority is superseded by int22's Common::HelperPriority implementation; 0094's eager write-readback switch and both read/write learning paths already exist in int22; 0095's BDA store-log overflow capacity/tail-download/fingerprint implementation already exists in int22; 0097's CPU reservation scaling is implemented through ReserveRules, ComputeCoreBudget and KYTY_CPU_RESERVE_SCALE.
 - **1 excluded:** 0068 is Linux/RADV-specific.
 
 This accounts for all 96 Windows-relevant dispositions plus the single Linux-specific exclusion. Keep every original patch file in the fork for provenance and numeric order. Do not silently skip any other patch; the VMA, texture-memo and buffer-GC dependency clusters have received additional source-level rebasing, but the full stack is not yet validated.
 
-The workflow .github/workflows/verify-v1233-kyty-patches.yml verifies the 97-file manifest and these dispositions, then applies the 90 candidate patches to pinned int22 commit dd9f9901dbafc5419a8f8e98b8bda0eb80492b2c. It checks the int22 PSSR implementation for deferred 0070, CoreBudget for 0097, and eager-readback markers for 0094 plus BDA store-log overflow markers for 0095. The latest confirmed run (#62, 50651660494) failed at patch 0013 before the build. Subsequent source-review edits have not triggered another workflow run. Do not claim the stack is applied or built.
+The workflow .github/workflows/verify-v1233-kyty-patches.yml verifies the 97-file manifest and these dispositions, then applies the 78 candidate patches to pinned int22 commit dd9f9901dbafc5419a8f8e98b8bda0eb80492b2c. It checks the int22 PSSR implementation for deferred 0070, CoreBudget for 0097, and eager-readback markers for 0094 plus BDA store-log overflow markers for 0095. The latest confirmed run (#62, 50651660494) failed at patch 0013 before the build. Subsequent source-review edits have not triggered another workflow run. Do not claim the stack is applied or built.
 
 The current execution workspace does not contain the historical source ZIP (`/mnt/data` is empty), and a local clone attempt failed because GitHub DNS/network access is unavailable. The GitHub connector can inspect individual public files, but no local cumulative `git apply`, Windows build, or runtime validation has been performed in this continuation. Do not trigger Actions as a substitute for that missing validation.
 
-The next decisive step is to use a real local/cloud checkout of the pinned int22 commit, reconcile any remaining patch conflicts, apply the 91 candidates sequentially, record the resulting commit count and tree hash, then run the Windows build and targeted runtime tests. The historical 97-patch/int21 experiments above are not validation of the current int22 port.
+The next decisive step is to use a real local/cloud checkout of the pinned int22 commit, reconcile any remaining patch conflicts, apply the 78 candidates sequentially, record the resulting commit count and tree hash, then run the Windows build and targeted runtime tests. The historical 97-patch/int21 experiments above are not validation of the current int22 port.
 
 
 ## Source-review corrections (2026-12-20)
@@ -84,6 +84,8 @@ The next decisive step is to use a real local/cloud checkout of the pinned int22
 - **0005:** fixed the lazy resolver's C-linkage forward declaration and moved both event-proxy handle checks under the proxy mutex to avoid racing proxy shutdown.
 - **0058/0061:** rebased the VRAM pressure-relief hunks onto int22's allocation fallback flow and the later cooldown patch. The size estimate now matches the later est_image_bytes path. The VMA hunk sequence 0043 → 0058 → 0061 → 0065 → 0073 → 0093 was replayed against the pinned vma.cpp; all hunks matched in order.
 - **0075:** rebased the fast-slot optimization on 0001's SlotRef/SlotEntry helpers. Removed redundant modulo rewrites of already-computed memo_slot indices and retained the seqlock ReadHint helper while adding an empty-slot early reject. Patches 0001 → 0075 replay successfully on textureBindingMemo.cpp and .h.
+- **0061/0093:** rebased the absurd-draw guards around int22's PassCensus calls and emitter template. The VMA budget fallback now follows int22's actual single system-memory fallback block: retry without the budget flag, then without device-local preference. The VMA and renderDraw hunks replay.
+- **0075/0077/0079/0080/0081/0083/0085:** source-level replays pass for texture-binding memo, memory tracker, shader descriptor reuse, buffer prefetch, descriptor reuse arrays, stream alignment and bounded buffer-cache GC.
 - **0080/0085:** rebased the prefetch split to the actual int22 function location. The bounded GC candidate patch now also bounds the asynchronous-download path by dirty_count, preserves int22's KeptOutOfCollection and GPU-modified-range filters, and uses the bounded span for the synchronous path. Patches 0024 → 0080 → 0085 replay successfully on bufferCache.cpp.
 - **0094:** classified as already present in the pinned int22 source. The KYTY_READBACK_EAGER_WRITES switch and both non-side and side-path NoteEagerRead gates are already present; the workflow now verifies these markers and skips the redundant patch.
 - **0076/0084 draw-prep concurrency changes deferred:** their hunks target the old single-worker loop and ReadyHead path. int22 uses `RunPreparationWorkerBatched`, PrepStats hooks and Bookkeep/m_ready_run handover state; adapting these requires a concurrency-level rewrite, not a context-only patch.
