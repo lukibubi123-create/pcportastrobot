@@ -39,7 +39,7 @@ diff --git a/src/hybrid/kytyGpuBridge.cpp b/src/hybrid/kytyGpuBridge.cpp
  	KytyGpuPadOutput output_applied {};
  	uint8_t output_connected_count = 0;
  	bool output_connected = false;
-@@ -323,6 +331,40 @@ void Relay() {
+@@ -323,6 +331,49 @@ void Relay() {
  				sensors.angular_velocity[0] = data.angular_velocity_x;
  				sensors.angular_velocity[1] = data.angular_velocity_y;
  				sensors.angular_velocity[2] = data.angular_velocity_z;
