@@ -1783,3 +1783,14 @@ File:
 - The existing validation loop checks every user-data register against `program.user_data_base` and `resources.user_data.size()` before the new direct indexing, so the fast path does not remove bounds protection.
 - No semantic change identified; no local apply/build or allocation benchmark.
 
+
+
+### Patch 0079 — classify shader-upload site-cache hits as reuse
+
+File:
+`Source/kyty-hybrid/0079-fix-shader-upload-descriptor-reuse.patch`
+
+- The non-table per-site cache-hit branch in int22 returns `last.allocation` directly, leaving the caller's `fresh` flag true. The dedup-table branch already uses `reused(last.allocation)`; this patch makes the per-site branch consistent.
+- The `reused` helper only clears `fresh`; the existing hit/bytes-avoided counters remain unchanged. The same-tick allocation lifetime guarantee is documented in `UploadShaderData` (ring wrap submits/completes the old tick before reuse).
+- No allocation/lifetime change identified. Static review only; no descriptor-write counter test or local build.
+
