@@ -326,7 +326,7 @@ index b6da560a..e9b970a7 100644
  
  	uint32_t missing = 0;
  	for (uint32_t i = 0; i < g_row_count; ++i) {
-@@ -221,8 +381,13 @@ int                     g_renderer_result = 1;
+@@ -221,7 +381,13 @@ int                     g_renderer_result = 1;
  uint32_t EnvironmentSize(const char* name, uint32_t fallback) {
  	const char* text = std::getenv(name);
  	const long  value = text != nullptr ? std::strtol(text, nullptr, 10) : 0;
@@ -340,7 +340,7 @@ index b6da560a..e9b970a7 100644
 +}
 +
  void RendererThread() {
-@@ -256,6 +421,21 @@ int ApiStartGraphics() {
+@@ -256,6 +422,21 @@ int ApiStartGraphics() {
  	if (g_state.load() != State::Initialized) {
  		return KYTY_GPU_E_STATE;
  	}
@@ -362,7 +362,7 @@ index b6da560a..e9b970a7 100644
  	g_renderer_result = 1;
  	g_renderer_thread = std::thread(RendererThread);
  	std::unique_lock lock(g_renderer_mutex);
-@@ -264,6 +444,11 @@ int ApiStartGraphics() {
+@@ -264,6 +445,11 @@ int ApiStartGraphics() {
  		Log(2, "start_graphics: Kyty's renderer did not come up within 120 s");
 +		g_state.store(State::Stopped);
  		return KYTY_GPU_E_STATE;
@@ -374,7 +374,7 @@ index b6da560a..e9b970a7 100644
  	g_state.store(State::Graphics);
  	Log(0, "start_graphics: Kyty renderer running (%lld ms)",
  	    static_cast<long long>(std::chrono::duration_cast<std::chrono::milliseconds>(
-@@ -281,11 +466,10 @@ void ApiShutdown() {
+@@ -281,11 +467,10 @@ void ApiShutdown() {
  	std::lock_guard lock(g_lifecycle);
 +	StopProxy();
 +	if (g_renderer_thread.joinable()) {
@@ -395,7 +395,7 @@ index b6da560a..e9b970a7 100644
 -	if (g_renderer_thread.joinable()) {
 -		g_renderer_thread.join();
 -	}
-@@ -345,6 +529,19 @@ const KytyGpuNidInfo* ApiFindNid(const char* nid) {
+@@ -345,6 +530,19 @@ const KytyGpuNidInfo* ApiFindNid(const char* nid) {
  	return nullptr;
  }
  
@@ -415,7 +415,7 @@ index b6da560a..e9b970a7 100644
  struct Tables {
  	Tables() {
  		for (uint32_t i = 0; i < g_row_count; ++i) {
-@@ -364,6 +561,36 @@ const KytyGpuApi g_api = {
+@@ -364,6 +562,36 @@ const KytyGpuApi g_api = {
  
  } // namespace
  
