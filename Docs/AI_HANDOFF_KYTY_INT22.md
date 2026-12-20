@@ -701,7 +701,7 @@ User's gaming performance control is AstroHybrid v1.2.33. They found v1.2.34 wor
 
 ## Immediate next action
 
-Resume the numeric sequence at patch 0011. Patch 0007 has received a static API review; patch 0008 has been reduced to its one remaining independent test guard. Patches 0001 and 0002 are locally apply-checked and re-applied sequentially against the uploaded int22 snapshot; patch 0002's corrected tree matches the previous local application. Patches 0003–0006 have been reviewed against int22 APIs and adapted where noted, but the cumulative bridge has not been locally applied or built. Do not jump ahead to patch 0029.
+Resume the numeric sequence at patch 0012. Patch 0007 has received a static API review; patch 0008 has been reduced to its one remaining independent test guard. Patches 0001 and 0002 are locally apply-checked and re-applied sequentially against the uploaded int22 snapshot; patch 0002's corrected tree matches the previous local application. Patches 0003–0006 have been reviewed against int22 APIs and adapted where noted, but the cumulative bridge has not been locally applied or built. Do not jump ahead to patch 0029.
 
 Patches 0026–0027 have adapted patch artifacts and local checks for the modified int22 source hunks, but patch 0026's two new low-latency files were not fully applied locally; neither patch has been built or runtime-tested. Patch 0028 is intentionally excluded as documented above. Patches 0003–0013 still need a local sequential apply/build, and bridge-dependent patches 0018, 0022 and 0023 still need to be tested against the cumulative adapted bridge.
 
@@ -761,3 +761,15 @@ Original:
 - If the callback is null, window close is intentionally ignored until the host invokes shutdown.
 
 Classification: **no int22 source adaptation identified; static review only**. No cumulative apply, Windows build, or close-window runtime test has been performed.
+
+
+### Patch 0011 — static Windows thread-priority review
+
+Original:
+`Source/kyty-hybrid/0011-perf-add-opt-in-draw-preparation-worker-priority.patch`
+
+- int22's `src/common/threads.cpp` still defines the Windows-only `RaiseCurrentThreadPriorityLevel(int)` helper and the shared `PriorityLevelFromEnv()` parser in namespace `Common`; the new wrapper can call both from the same translation unit.
+- The draw-preparation worker entry point remains in `src/graphics/host_gpu/renderer/drawPrep/drawPrep.cpp`, and the include/function placement is compatible with the existing namespace.
+- The new setting defaults to 0, so no priority or EcoQoS change occurs unless `KYTY_DRAW_PREP_PRIORITY` is explicitly set.
+
+Classification: **no int22 source adaptation identified; static review only**. Scheduling effects are not tested on the target hardware; keep disabled by default until measured.
