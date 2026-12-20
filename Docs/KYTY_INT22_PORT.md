@@ -66,6 +66,8 @@ The original v1.2.33 directory still contains 97 patch files. The active int22 s
 - `0068-linux-throttle-the-idle-flush-GPU-timeline-query.patch` is excluded as Linux/RADV-specific.
 - `0028-feat-hybrid-opt-in-DLSS-Super-Resolution-for-the-gam.patch` is retained in the fork for provenance but excluded from the active series. It is not Linux-specific; it is superseded/conflicting because int22 already has `renderer/dlss.cpp/.h`, NGX loading/extension handling, and a PSSR-to-DLSS path in `renderPssr.cpp`. Patch 0028 adds a second implementation at the same paths and its own notes identify a `VK_NVX_binary_import` device-creation/address-window blocker. Reworking its game-specific shader hook against int22's existing NGX wrapper would be a separate feature port and is not safe to treat as a mechanical patch.
 
+Patch 0002's malformed texture-memo hunk was corrected after run #34 exposed it; the corrected patch passes local `git apply --check` and `git am` after patch 0001, and its resulting tree matches the previous local application.
+
 The workflow `.github/workflows/verify-v1233-kyty-patches.yml` now:
 - checks out the adapted patch artifacts from this fork's `kyty-int22-port` branch;
 - compares filenames against the immutable v1.2.33 patch manifest;
