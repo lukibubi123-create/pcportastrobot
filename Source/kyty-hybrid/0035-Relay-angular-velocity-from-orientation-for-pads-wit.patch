@@ -21,7 +21,7 @@ diff --git a/src/hybrid/kytyGpuBridge.cpp b/src/hybrid/kytyGpuBridge.cpp
  #include <cstdio>
 +#include <cmath>
  #include <cstdlib>
-@@ -291,8 +292,15 @@ void Relay() {
+@@ -291,10 +292,17 @@ void Relay() {
  	const char* motion_env = std::getenv("ASTROHYBRID_PAD_MOTION");
  	const bool  motion     = motion_env != nullptr && std::strcmp(motion_env, "1") == 0 && g_host.publish_pad_motion != nullptr;
  	bool        motion_seen = false;
@@ -35,6 +35,8 @@ diff --git a/src/hybrid/kytyGpuBridge.cpp b/src/hybrid/kytyGpuBridge.cpp
  	Log(0, "input relay: motion sensors %s", motion ? "-> host" : "not relayed");
  	uint32_t         output_seen = 0;
  	KytyGpuPadOutput output_applied {};
+ 	uint8_t output_connected_count = 0;
+ 	bool output_connected = false;
 @@ -323,6 +331,40 @@ void Relay() {
  				sensors.angular_velocity[0] = data.angular_velocity_x;
  				sensors.angular_velocity[1] = data.angular_velocity_y;
