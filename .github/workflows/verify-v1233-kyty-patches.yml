@@ -1,4 +1,4 @@
-name: Verify v1.2.33 patches on Kyty int22
+name: Verify adapted AstroHybrid patches on Kyty int22
 
 on:
   push:
@@ -8,6 +8,7 @@ on:
       - ".github/workflows/verify-v1233-kyty-patches.yml"
       - "Source/kyty-hybrid/**"
       - "Docs/KYTY_INT22_PORT.md"
+      - "Docs/AI_HANDOFF_KYTY_INT22.md"
   workflow_dispatch:
 
 permissions:
@@ -17,47 +18,68 @@ jobs:
   apply-windows-relevant-patches:
     runs-on: ubuntu-latest
     steps:
-      - name: Check out upstream AstroHybrid v1.2.33
+      - name: Check out original AstroHybrid v1.2.33 manifest
         uses: actions/checkout@v4
         with:
           repository: imnotsharingmyname/pcportastrobot
-          ref: v1.2.33
+          ref: aea611db3bab1c52f15cef29f432860979b4bdd1
           path: astro-v1233
 
-      - name: Apply all non-Linux-specific patches
+      - name: Check out adapted patch stack
+        uses: actions/checkout@v4
+        with:
+          repository: lukibubi123-create/pcportastrobot
+          ref: kyty-int22-port
+          path: port
+
+      - name: Apply adapted Windows-relevant patches to pinned int22
         shell: bash
         run: |
           set -euo pipefail
           git clone --quiet https://github.com/Jetsku/KytyPS5.git kyty
           git -C kyty checkout --quiet dd9f9901dbafc5419a8f8e98b8bda0eb80492b2c
-          mapfile -t all_patches < <(find "$GITHUB_WORKSPACE/astro-v1233/Source/kyty-hybrid" -maxdepth 1 -type f -name '*.patch' -printf '%f\n' | sort)
-          echo "Patch files found: ${#all_patches[@]}"
-          test "${#all_patches[@]}" = "97"
 
-          # 0068 throttles RADV/Linux DRM sync-object ioctls and is not part of the Windows port.
-          excluded=("0068-linux-throttle-the-idle-flush-GPU-timeline-query.patch")
+          mapfile -t original_patches < <(find "$GITHUB_WORKSPACE/astro-v1233/Source/kyty-hybrid" -maxdepth 1 -type f -name '*.patch' -printf '%f\n' | sort)
+          mapfile -t port_patches < <(find "$GITHUB_WORKSPACE/port/Source/kyty-hybrid" -maxdepth 1 -type f -name '*.patch' -printf '%f\n' | sort)
+          echo "Original v1.2.33 patch files: ${#original_patches[@]}"
+          echo "Adapted fork patch files: ${#port_patches[@]}"
+          test "${#original_patches[@]}" = "97"
+          test "${#port_patches[@]}" = "97"
+          diff -u <(printf '%s\n' "${original_patches[@]}") <(printf '%s\n' "${port_patches[@]}")
+
+          # 0068 is explicitly RADV/Linux DRM-specific.
+          # 0028 adds a second NGX/DLSS implementation that conflicts with int22's existing
+          # renderer/dlss.cpp + renderPssr.cpp path; its own VK_NVX_binary_import probe documents
+          # a device-creation/address-window blocker. Keep the original patch file for reference.
+          excluded=(
+            "0068-linux-throttle-the-idle-flush-GPU-timeline-query.patch"
+            "0028-feat-hybrid-opt-in-DLSS-Super-Resolution-for-the-gam.patch"
+          )
           patch_paths=()
           applied=0
-          for name in "${all_patches[@]}"; do
+          for name in "${port_patches[@]}"; do
             skip=false
             for excluded_name in "${excluded[@]}"; do
               if [[ "$name" == "$excluded_name" ]]; then
                 skip=true
-                echo "Excluded Linux-specific patch: $name"
+                case "$name" in
+                  0068-*) echo "Excluded Linux-specific patch: $name" ;;
+                  0028-*) echo "Excluded superseded/blocked DLSS patch: $name" ;;
+                esac
                 break
               fi
             done
             if [[ "$skip" == false ]]; then
-              patch_paths+=("$GITHUB_WORKSPACE/astro-v1233/Source/kyty-hybrid/$name")
+              patch_paths+=("$GITHUB_WORKSPACE/port/Source/kyty-hybrid/$name")
               ((applied+=1))
             fi
           done
 
-          echo "Patches selected for Windows port: $applied"
-          test "$applied" = "96"
+          echo "Patches selected for int22 port: $applied"
+          test "$applied" = "95"
           git -C kyty -c user.name="Patch verification" -c user.email="patch-verification@example.invalid" am --keep-cr "${patch_paths[@]}"
           count=$(git -C kyty rev-list --count dd9f9901dbafc5419a8f8e98b8bda0eb80492b2c..HEAD)
           tree=$(git -C kyty rev-parse 'HEAD^{tree}')
           echo "Applied patch commits: $count"
           echo "Resulting tree: $tree"
-          test "$count" = "96"
+          test "$count" = "95"
