@@ -157,7 +157,7 @@ index ad393f7e..84f1ad62 100644
 +		if (setting == Setting::VibrationIntensity) {
 +			vib      = PrepareVibration();
 +			send_vib = true;
-+		} else if (setting == Setting::TriggerEffectIntensity) {
++		} else if (setting == Setting::TriggerEffectIntensity && m_port_state == PortState::Open) {
 +			active_id = m_active_id;
 +			send_trig = BuildTriggerEffect(m_trigger_effect,
 +			                               GetSettingScale(Setting::TriggerEffectIntensity) * TriggerEffectIntensityPercent(), effect);
@@ -250,6 +250,9 @@ index ad393f7e..84f1ad62 100644
 +	VibrationRequest req {};
 +	{
 +		Common::LockGuard lock(m_mutex);
++		if (m_port_state != PortState::Open) {
++			return;
++		}
 +		m_vibration       = {large_motor, small_motor};
 +		m_vibration_until = SDL_GetTicks() + RUMBLE_DURATION_MS;
 +		req               = PrepareVibration();
@@ -259,6 +262,9 @@ index ad393f7e..84f1ad62 100644
  
 -void GameController::ApplyVibration() {
 +GameController::VibrationRequest GameController::PrepareVibration() {
++	if (m_port_state != PortState::Open) {
++		return {};
++	}
  	const auto now = SDL_GetTicks();
  	const auto duration =
  	    m_vibration_until > now ? static_cast<uint32_t>(m_vibration_until - now) : 0;
@@ -327,6 +333,9 @@ index ad393f7e..84f1ad62 100644
 +	int active_id = -1;
 +	{
 +		Common::LockGuard lock(m_mutex);
++		if (m_port_state != PortState::Open) {
++			return;
++		}
 +		if (const auto& color = Config::GetControllerColor()) {
 +			r = (*color)[0];
 +			g = (*color)[1];
@@ -371,6 +380,9 @@ index ad393f7e..84f1ad62 100644
 +	DualSenseEffects effect {};
 +	{
 +		Common::LockGuard lock(m_mutex);
++		if (m_port_state != PortState::Open) {
++			return false;
++		}
 +		// The state the game reads back follows every effect it sets, also one the DualSense output
 +		// cannot reproduce (values outside the ranges trigger_effect_to_dualsense converts).
 +		if ((param.trigger_mask & ~0x03u) == 0) {
