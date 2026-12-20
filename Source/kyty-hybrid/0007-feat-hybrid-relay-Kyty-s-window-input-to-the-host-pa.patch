@@ -154,8 +154,9 @@ diff --git a/src/hybrid/kytyGpuBridge.cpp b/src/hybrid/kytyGpuBridge.cpp
 +
  void StopProxy() {
  	g_pump_stop.store(true, std::memory_order_release);
-@@ -462,6 +517,9 @@ int ApiStartGraphics() {
+@@ -462,7 +517,10 @@ int ApiStartGraphics() {
  	if (g_host.deliver_event != nullptr && !StartProxy()) {
+ 		g_state.store(State::Stopped);
  		return KYTY_GPU_E_STATE;
  	}
 +	if (g_host.publish_pad != nullptr) {
