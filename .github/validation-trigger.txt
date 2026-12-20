@@ -31,3 +31,5 @@ Repair three missing format-patch separators; rerun consolidated syntax and appl
 Batch repair: unified-diff headers, separators and hunk counts in 0034, 0035, 0057 and 0067.
 
 Fix 0034 inter-hunk separator; rerun complete syntax and apply audit.
+
+Retry application using Git three-way merge; stop at first unresolved conflict to avoid cascaded diagnostics.
