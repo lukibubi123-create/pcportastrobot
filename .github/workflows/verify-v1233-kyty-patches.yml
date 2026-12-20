@@ -17,7 +17,7 @@ concurrency:
 
 jobs:
   apply-and-build-windows:
-    name: Apply 78 patches and build Windows tests
+    name: Validate patch syntax, apply 78 patches and build Windows tests
     runs-on: windows-2022
     timeout-minutes: 360
     steps:
@@ -193,10 +193,49 @@ jobs:
               throw 'Patch disposition counts do not match the reviewed ledger.'
             }
 
+            # Validate the unified-diff framing of every patch before touching the target tree.
+            # git apply --numstat parses hunk counts and patch structure without applying changes.
+            $syntaxFailures = [System.Collections.Generic.List[string]]::new()
+            $syntaxLog = 'validation-logs\patch-syntax-validation.txt'
+            foreach ($name in $adapted) {
+              $path = Join-Path (Get-Location) "port/Source/kyty-hybrid/$name"
+              $result = & git -C kyty apply --numstat $path 2>&1
+              $code = $LASTEXITCODE
+              if ($code -ne 0) {
+                $syntaxFailures.Add($name)
+                ("FAIL " + $name + "`n" + ($result -join "`n")) | Tee-Object -FilePath $syntaxLog -Append
+              } else {
+                "OK   $name" | Tee-Object -FilePath $syntaxLog -Append
+              }
+            }
+            if ($syntaxFailures.Count -ne 0) {
+              throw "Patch syntax validation failed for $($syntaxFailures.Count) files: $($syntaxFailures -join ', ')"
+            }
+            Write-Host "Unified-diff syntax validated for all $($adapted.Count) patch files."
+
             git -C kyty config user.name 'Patch verification'
             git -C kyty config user.email 'patch-verification@example.invalid'
-            & git -C kyty am --keep-cr $patchPaths.ToArray()
-            if ($LASTEXITCODE -ne 0) { throw "git am failed with exit code $LASTEXITCODE" }
+            $applyFailures = [System.Collections.Generic.List[string]]::new()
+            $applyLog = 'validation-logs\patch-application-batch.txt'
+            foreach ($patch in $patchPaths) {
+              $name = [System.IO.Path]::GetFileName($patch)
+              Write-Host "Applying batch item: $name"
+              $result = & git -C kyty am --keep-cr $patch 2>&1
+              $code = $LASTEXITCODE
+              $result | Tee-Object -FilePath $applyLog -Append
+              if ($code -ne 0) {
+                $applyFailures.Add($name)
+                "FAILED PATCH: $name" | Tee-Object -FilePath $applyLog -Append
+                & git -C kyty am --show-current-patch=diff 2>&1 |
+                  Out-File -Encoding utf8 (Join-Path 'validation-logs' ("failed-" + $name + ".diff"))
+                & git -C kyty am --abort
+                if ($LASTEXITCODE -ne 0) { throw "Could not abort failed git am for $name" }
+                "Aborted failed item and continued batch: $name" | Tee-Object -FilePath $applyLog -Append
+              }
+            }
+            if ($applyFailures.Count -ne 0) {
+              throw "Patch application conflicts in $($applyFailures.Count) files: $($applyFailures -join ', '). See patch-application-batch.txt and failed-*.diff."
+            }
 
             $count = [int](git -C kyty rev-list --count dd9f9901dbafc5419a8f8e98b8bda0eb80492b2c..HEAD)
             $tree = (git -C kyty rev-parse 'HEAD^{tree}').Trim()
