@@ -1716,3 +1716,15 @@ File:
 - **Already implemented by the earlier patch-0070 adaptation.** The `xess.cpp` header/runtime branch now requires both `defined(_WIN32)` and the XeSS SDK headers; `windows.h` and all DLL-loader code are inside that branch, while Linux and unit-test builds use stubs.
 - Patch 0072's preimage hash refers to the original unguarded 0070 file and must not be applied again. Treat it as functionally satisfied/already present and skip it in the sequential apply list.
 
+
+
+### Patch 0073 — single VRAM heap-budget snapshot for the native image pool
+
+File:
+`Source/kyty-hybrid/0073-perf-vram-pool-single-budget-snapshot.patch`
+
+- Reuses one `GetTotalMemoryBudget(&usage)` snapshot for pressure decisions and VRAM reporting, and computes the native-image pool byte limit from the *current* planning budget rather than caching the first budget seen. This accounts for other applications consuming VRAM.
+- The pool trim now also clears already-retained images when `KYTY_NATIVE_IMAGE_POOL_COUNT=0`; without this, no new images were retained but old pool entries could remain indefinitely. It retains the unsigned-underflow guard before subtracting retired bytes.
+- The defaulted `usage_out` parameter preserves existing call sites. `PoolPressure` still avoids making pressure decisions from usage when `VK_EXT_memory_budget` reporting is unavailable.
+- This touches the same `vma.cpp` budget code as the pending FSR reserve adaptation in patch 0055 and the allocator changes in 0058/0061; rebase those together before applying. No local cumulative apply/build or constrained-budget test.
+
