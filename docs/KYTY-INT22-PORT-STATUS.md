@@ -6,7 +6,7 @@ Updated: 2026-12-20
 
 - Repository: `lukibubi123-create/KytyInt22`
 - Branch: `ci/linux-release/u59-windows-20261118-int22`
-- Current head: `a6be05e62e61ba12101be10476c170be23a35646`
+- Current head: `6935d1224a71183362c16452521c4e89bdd7b23a`
 - Starting base: `85594a563b4c35b3d4f4cb05ceb828b7801d2732`
 - Patch source: `lukibubi123-create/pcportastrobot:Source/kyty-hybrid/`
 
@@ -127,3 +127,10 @@ The 97-patch inventory remains a bookkeeping baseline, not a final acceptance de
 - Ported patch 0074: texture GC skips repeated heap-usage queries between frames when budget GC is active (except requested profiler samples) and replaces its bounded 10/20/40-entry legacy candidate vector with a fixed 40-entry array. Commit: `164fa75f44b7492770681adbe2c919c32f0fed81`.
 - Ported patch 0075: texture memo slot selection uses a low-bit mask for power-of-two sizes and retains modulo for custom irregular sizes; empty published slots reject hints before key reads. All four primary slot calculations use the helper. Commit: `a6be05e62e61ba12101be10476c170be23a35646`.
 - Re-fetched the budget API, VMA pool, texture-GC and texture-memo files and checked the new signatures, one-snapshot paths, bounded candidate storage and all slot-index call sites. Full build and runtime checks remain outstanding.
+
+
+- Adapted patch 0043 to the current allocator and the newer budget-first path: sparse-level binds now classify all memory failures, release retained images, retry, and optionally fall back to an allowed non-device-local memory type. If the initial sparse bind still cannot allocate, sparse creation is undone so the caller can create an ordinary image. Later failed binds leave existing levels intact and stop retrying. Native image allocation now applies the same failure classification and logs the final Vulkan result. Added sparse/image allocation fault-injection switches. Commit: `3e786b76e7b5edbff7d0737dc8fca7cc4a1c5e99`.
+- Ported patch 0048: a device-local buffer that still cannot allocate after retained-pool release and an over-budget retry now has a last-resort host-memory allocation path. This is slower for GPU access but avoids aborting on large buffers; added `KYTY_DEBUG_FAIL_BUFFER_ALLOC` injection. Commit: `6e0b7af5cbf81889a45790bb7ba4a04dcd1c8b51`.
+- Ported patches 0053/0058: buffer and image allocation failures can request immediate eviction of clean cached images unused for at least two frames, before falling back to host/system memory. The texture cache exposes this through a `GraphicContext` callback; its tracking lock uses nonblocking `try_lock`, so the callback returns without re-entering or waiting if the cache is already locked. Successful relief releases retained image memory and flushes the image graveyard before retrying allocation. The image retry is integrated with int22's budget-first allocator and sparse fallback. Commits: `338949f86015a7ba7de799c3b1660798731741dd` and `6935d1224a71183362c16452521c4e89bdd7b23a`.
+- Patch 0065's optional eviction of GPU-modified targets after 600 idle frames remains excluded: those native contents can be the only copy of rendered data, and age alone does not prove that discarding them is correct. The clean-image pressure path above is safe without that assumption.
+- Re-fetched the allocator, texture cache, stream buffer, and lock files and checked callback lifecycle, nonblocking lock, sparse fallback, and buffer fallback branches. No full build or forced-OOM runtime test has been run.
