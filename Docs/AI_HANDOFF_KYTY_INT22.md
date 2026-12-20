@@ -701,7 +701,7 @@ User's gaming performance control is AstroHybrid v1.2.33. They found v1.2.34 wor
 
 ## Immediate next action
 
-Resume the numeric sequence at patch 0035. Patch 0007 has received a static API review; patch 0008 has been reduced to its one remaining independent test guard. Patches 0001 and 0002 are locally apply-checked and re-applied sequentially against the uploaded int22 snapshot; patch 0002's corrected tree matches the previous local application. Patches 0003–0006 have been reviewed against int22 APIs and adapted where noted, but the cumulative bridge has not been locally applied or built. Do not jump ahead to patch 0029.
+Resume the numeric sequence at patch 0036. Patch 0007 has received a static API review; patch 0008 has been reduced to its one remaining independent test guard. Patches 0001 and 0002 are locally apply-checked and re-applied sequentially against the uploaded int22 snapshot; patch 0002's corrected tree matches the previous local application. Patches 0003–0006 have been reviewed against int22 APIs and adapted where noted, but the cumulative bridge has not been locally applied or built. Do not jump ahead to patch 0029.
 
 Patches 0026–0027 have adapted patch artifacts and local checks for the modified int22 source hunks, but patch 0026's two new low-latency files were not fully applied locally; neither patch has been built or runtime-tested. Patch 0028 is intentionally excluded as documented above. Patches 0003–0013 still need a local sequential apply/build, and bridge-dependent patches 0018, 0022 and 0023 still need to be tested against the cumulative adapted bridge.
 
@@ -1161,3 +1161,22 @@ Fix commits:
 `94b2698ad7c54ef32d68420a3c61046f42851dff`
 
 No local Git apply, Windows build, or physical controller test has been performed. Test default assignment, `auto`, each family preference, preferred-pad disconnect/reconnect, keyboard player 1, DualSense passthrough, and Switch rumble floor.
+
+
+### Patch 0035 — derive gyro rate from orientation for gyro-less pads
+
+File:
+`Source/kyty-hybrid/0035-Relay-angular-velocity-from-orientation-for-pads-wit.patch`
+
+- Dependency chain: bridge file introduced by patch 0003; input relay added by 0007; motion callback/ABI 1.5 added by 0023. Patch 0035 is therefore applied after 0023, not directly to Kyty int22.
+- int22 `Libs::Controller::PadData` (via `src/libs/padData.h`) contains orientation quaternion and angular velocity fields used by the relay. The relay's existing `publish_pad_motion` callback is opt-in via `ASTROHYBRID_PAD_MOTION=1`.
+- Hardened quaternion handling: reject non-finite/near-zero norm, normalize valid quaternions, and invalidate the previous sample on bad input so a reset cannot produce a spurious angular-velocity spike.
+- Replaced the small-angle approximation `2*d/dt` with the exact shortest-arc quaternion angle `2*atan2(|d|, |w|)` divided by elapsed time. The existing time window remains 0.5–100 ms; native gyro readings remain authoritative and are only synthesized when all three gyro components are exactly zero.
+- Added `<cmath>` for finite checks, normalization, and angle calculation.
+- Unified-diff audit: zero hunk-count errors; 41 insertions, 0 deletions. This validates patch formatting only; the cumulative bridge file has not yet been materialized with a real local `git apply`, and no build/runtime motion-hand test has been done.
+
+Fix commits:
+`4fe39317e420511a9a6846a22b4f471afbff993f`
+`41c78aea1430fd9888103bb48fdde164a7086b24`
+
+Test with `ASTROHYBRID_PAD_MOTION=1`: a gyro-less virtual/keyboard-emulated pad at rest, slow tilt, rapid tilt, orientation reset, invalid/disconnected sensor samples, and a physical gyro pad (must preserve native gyro values).
