@@ -74,7 +74,8 @@ jobs:
             fi
             if [[ "$name" == "$deferred_xess" ]]; then
               test -f kyty/src/graphics/host_gpu/renderer/renderPssr.cpp
-              grep -q 'PssrState::Upscale' kyty/src/graphics/host_gpu/renderer/renderPssr.cpp
+              grep -q 'bool Upscale(CommandScheduler& scheduler' kyty/src/graphics/host_gpu/renderer/renderPssr.cpp
+              grep -q 'RenderExecutor::ProcessPssr' kyty/src/graphics/host_gpu/renderer/renderPssr.cpp
               echo "Deferred XeSS renderer rewrite (patch targets the old DLSS/FSR draw path): $name"
               ((deferred_count+=1))
               continue
