@@ -1,0 +1,49 @@
+# Kyty int22 port status
+
+Updated: 2026-12-20
+
+## Target
+
+- Repository: `lukibubi123-create/KytyInt22`
+- Branch: `ci/linux-release/u59-windows-20261118-int22`
+- Current head: `6d368aecafd2c5fe227643ade2983d352cdfab30`
+- Starting base: `85594a563b4c35b3d4f4cb05ceb828b7801d2732`
+- Patch source: `lukibubi123-create/pcportastrobot:Source/kyty-hybrid/`
+
+## Patch inventory
+
+- Applied or adapted: 0001–0010, 0012–0027.
+- 0011: not re-applied; classified as already present in the int22 target.
+- Not yet ported in this batch: 0028 onward.
+- Existing planned deferrals remain: DLSS/frame-generation, XeSS rewrite, draw-prep concurrency, and Linux-only exclusions as listed in the verification workflow.
+
+## Confirmed target adaptations
+
+- Patch 0004: removed `loader/timer.h` and `Loader::Timer::Lifecycle`; int22's `src/loader/timer.h` has no such lifecycle.
+- Patch 0009: added a separate `EnvironmentFrequency` parser for `KYTY_GPU_VBLANK_HZ`; the screen-size parser's 320–7680 range would silently reject normal refresh values such as 60/120/144.
+- Patch 0013: made `ASTROHYBRID_PAD_MOTION` require an exact value of `1`.
+- Patch 0025: adapted the read-memo verification hunk to the actual int22 brace indentation.
+- Patch 0022 and later bridge changes retain the int22 timer-lifecycle adaptation.
+
+## Evidence gathered
+
+- Patch 0001's target file base blob matched the patch's expected base; its focused hunk was checked locally against a fixture containing the exact target hunk context.
+- Patches 0001/0002 produced the expected resulting blob IDs for the touched files.
+- The 82-entry GPU NID table was checked against int22's AGC, AGC-driver, and VideoOut registrations: all 80 Kyty-bound NIDs were found; two entries are host callback bridges.
+- Several later patch hunks matched uniquely in the retrieved int22 files. Some resulting blob IDs differ from the patch metadata, so those files still require a local diff review; do not treat prefix/context matches as proof of full equivalence.
+
+## Validation still outstanding
+
+- No complete local Kyty int22 checkout has been assembled.
+- No full `git apply`/ `git am` run over the complete repository has been completed.
+- No C++ build, DLL link, loader test, or runtime test has been completed.
+- The only local apply check so far was a focused hunk-context check for patch 0001, not a complete repository test.
+- Direct GitHub archive download currently fails because the container cannot resolve GitHub hostnames. Individual files remain retrievable through the GitHub connector and can be transferred into the local workspace for targeted checks.
+
+## Required next work
+
+1. Reconstruct a local working copy from the exact int22 files needed by each patch group; keep original files and patches immutable.
+2. Run real local patch application/checks against those files, and reconcile every result-blob mismatch.
+3. Build the hybrid DLL and the changed Kyty objects with the target int22 Windows toolchain.
+4. Run the loader test, then validate renderer startup, guest memory adoption, event/input relays, and the opt-in performance paths separately.
+5. Keep experimental switches off by default until their verify/stress modes and runtime behavior have been checked.
