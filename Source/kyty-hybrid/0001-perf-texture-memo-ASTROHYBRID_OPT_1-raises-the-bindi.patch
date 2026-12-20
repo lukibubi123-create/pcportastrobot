@@ -11,17 +11,14 @@ KYTY_TEXTURE_MEMO_SLOTS still overrides. Default off: original behaviour.
 
 Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
 ---
- .../renderer/pipeline/textureBindingMemo.cpp  | 23 ++++++++++++++++++++-
- 1 file changed, 22 insertions(+), 1 deletion(-)
+ .../renderer/pipeline/textureBindingMemo.cpp  | 17 ++++++++++++++++-
+ 1 file changed, 16 insertions(+), 1 deletion(-)
 
 diff --git a/src/graphics/host_gpu/renderer/pipeline/textureBindingMemo.cpp b/src/graphics/host_gpu/renderer/pipeline/textureBindingMemo.cpp
 index 6058eb7a..34e04b54 100644
 --- a/src/graphics/host_gpu/renderer/pipeline/textureBindingMemo.cpp
 +++ b/src/graphics/host_gpu/renderer/pipeline/textureBindingMemo.cpp
-@@ -237,11 +237,32 @@ void TextureBindingMemo::ReportRevalidateMismatch() {
- 	}
- }
- 
+@@ -240,9 +240,24 @@
 +// ASTROHYBRID_OPT_1=1 (startup, default 0): the memo defaults to 32768 entries (~31 MiB host RAM,
 +// no VRAM) instead of 4096. Sky Garden binds more distinct textures per frame than 4096 entries
 +// hold, so run-start draws (~24% of draws, ~18 us each against ~5 us for a continuation) resolve
