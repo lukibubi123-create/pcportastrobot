@@ -12,7 +12,7 @@ Subject: [PATCH] Avoid repeated descriptor heap map lookups for the same
 diff --git a/src/graphics/host_gpu/renderer/pipeline/descriptorHeap.cpp b/src/graphics/host_gpu/renderer/pipeline/descriptorHeap.cpp
 --- a/src/graphics/host_gpu/renderer/pipeline/descriptorHeap.cpp
 +++ b/src/graphics/host_gpu/renderer/pipeline/descriptorHeap.cpp
-@@ -56,1 +56,4 @@
+@@ -56,1 +56,5 @@
 -	auto& batch = m_sets[layout];
 +	if (m_last_layout != layout || m_last_batch == nullptr) {
 +		m_last_batch = &m_sets[layout];
