@@ -1413,3 +1413,17 @@ File:
 - The bridge translation unit already includes `<cstdlib>`; `getenv`/`strtol` require no new include. No int22 source adaptation identified.
 - Static compatibility review only. No cumulative local apply/build or launcher runtime test. Verify unset/empty, valid index, negative/malformed input, out-of-range index, and a selected device that fails Vulkan capability checks.
 
+
+
+### Patch 0047 — select the Vulkan device by launcher-provided name
+
+File:
+`Source/kyty-hybrid/0047-feat-hybrid-pick-the-graphics-card-the-launcher-name.patch`
+
+- Fork artifact is byte-for-byte identical to the immutable AstroHybrid v1.2.33 patch.
+- The insertion point matches int22's `VulkanFindPhysicalDevice` index-selection block. int22 already includes `<algorithm>`, `<cctype>`, `<cstdio>`, `<cstdlib>`, `<string>` and `<vector>`, so the new case-insensitive substring matching needs no include adaptation.
+- Explicit `KYTY_GPU_INDEX` takes precedence. Otherwise, `ANYPS5_GPU` filters Vulkan devices by case-insensitive name substring; multiple matches remain candidates for Kyty's existing ranking, and no match leaves automatic selection intact with a diagnostic.
+- The patch's blob preimage `21165e69` differs from the pristine int22 file blob `94faf05c`, although the insertion context matches the inspected int22 source. This still needs cumulative apply verification; do not treat the matching context as a successful apply.
+- The inspected Avalonia launcher files do not contain an `ANYPS5_GPU` assignment. The environment handoff from the actual launcher/host to the Kyty process therefore remains unverified and must be checked before claiming the picker works end to end.
+- Static review only: no local cumulative apply, Windows build, or GPU-selection runtime test.
+
