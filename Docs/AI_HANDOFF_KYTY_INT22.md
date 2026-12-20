@@ -1547,3 +1547,16 @@ File:
 - **Removed a regression in the original hunk:** it made title-ID equality mandatory even with `KYTY_PIPELINE_LIST_CROSS=1`. int22 already implements cross-version/SKU best-effort loading with shader hashes as the safety check; that existing behavior is preserved unchanged.
 - The adapted patch has no blob-index line because its exact postimage blob ID was not reconstructed. Hunk contexts and line offsets were checked against the source plus the known 0016/0027 insertions, but no local `git apply --check`, build, or shader-preparation run has been performed.
 
+
+
+### Patch 0058 — pressure eviction before image/sparse-memory fallback
+
+File:
+`Source/kyty-hybrid/0058-fix-vram-evict-unused-cached-images-before-spilling-.patch`
+
+- Adapted to int22's actual `GraphicContext::BindSparseImageLevels` and `CreateImage` allocation paths. The original hunk expected a different `vma.cpp` revision and did not match the current direct `vmaAllocateMemory` sparse path.
+- The adapted sparse path retries after `ReleaseRetainedMemory()`, then invokes the patch-0053 cache-pressure callback, releases retained images/flushes the image graveyard, and retries before the fatal check.
+- The regular image path invokes the same callback after the existing native-image-pool/destroy-worker retries and before `KYTY_IMAGE_SYSMEM_FALLBACK`. Its estimate has a 64-MiB floor and includes extent, depth, layers and sample count.
+- This requires patch 0053's `GraphicContext::relieve_memory_pressure`. The callback may return zero while the cache lock is held; in that case the allocator safely continues to its existing fallback. The callback's byte count is an estimate of retired cache images, so confirm deferred image destruction actually releases memory before the immediate retry.
+- Static adaptation only: no local cumulative apply/build or constrained-VRAM test. Test sparse mip binding, ordinary images, lock-held and lock-free callback paths, image-destroy-worker interaction, and system-memory fallback.
+
