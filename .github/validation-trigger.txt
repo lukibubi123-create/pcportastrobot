@@ -8,3 +8,4 @@ rerun after ABI 1.4 patch hunk count correction
 rerun after ABI validation hunk count fix
 rerun after relay hunk offset alignment
 ABI 1.4 widened context rerun
+ABI 1.4 zero-context hunk rerun
