@@ -30,8 +30,10 @@ cd kyty
 git checkout u59-windows-20261024-int21
 git submodule update --init --recursive
 git am --keep-cr <this repo>/Source/kyty-hybrid/*.patch
-git rev-parse HEAD^{tree}     # 766ea2d05fe7a907e7e649ee9db83ed83e4d4b6e
+git am --keep-cr <this repo>/Source/kyty-hybrid/*.patch
 ```
+
+**Important provenance note:** the 64-patch count in the release table and tree hash `766ea2d05fe7a907e7e649ee9db83ed83e4d4b6e` describe the historical shipped int21 DLL source, not the current AstroBot work branch. That branch now contains 100 numbered patches (0001–0100). Applying its current `*.patch` glob is a development-series operation; do not use the historical release tree hash as its expected result. The full 100-patch application has not yet been verified locally.
 
 Build (Windows, Visual Studio 2022 Build Tools x64 environment, LLVM 22.1.3 clang-cl, Ninja, Vulkan SDK):
 
