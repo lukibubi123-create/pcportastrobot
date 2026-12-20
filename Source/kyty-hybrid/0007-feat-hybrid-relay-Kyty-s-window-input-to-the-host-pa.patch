@@ -140,7 +140,7 @@ diff --git a/src/hybrid/kytyGpuBridge.cpp b/src/hybrid/kytyGpuBridge.cpp
  bool StartProxy() {
  	std::lock_guard lock(g_proxy_mutex);
  	if (g_proxy != EventQueue::KERNEL_EQUEUE_INVALID || g_pump.joinable()) {
-@@ -224,6 +271,14 @@ bool StartProxy() {
+@@ -224,5 +271,13 @@ bool StartProxy() {
  	return true;
  }
  
@@ -154,7 +154,6 @@ diff --git a/src/hybrid/kytyGpuBridge.cpp b/src/hybrid/kytyGpuBridge.cpp
 +
  void StopProxy() {
  	g_pump_stop.store(true, std::memory_order_release);
- 		return;
 @@ -462,6 +517,9 @@ int ApiStartGraphics() {
  	if (g_host.deliver_event != nullptr && !StartProxy()) {
  		return KYTY_GPU_E_STATE;
