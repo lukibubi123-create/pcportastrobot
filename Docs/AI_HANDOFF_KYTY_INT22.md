@@ -701,7 +701,7 @@ User's gaming performance control is AstroHybrid v1.2.33. They found v1.2.34 wor
 
 ## Immediate next action
 
-Resume the numeric sequence at patch 0007. Patches 0001 and 0002 are locally apply-checked and re-applied sequentially against the uploaded int22 snapshot; patch 0002's corrected tree matches the previous local application. Patches 0003–0006 have been reviewed against int22 APIs and adapted where noted, but the cumulative bridge has not been locally applied or built. Do not jump ahead to patch 0029.
+Resume the numeric sequence at patch 0009. Patch 0007 has received a static API review; patch 0008 has been reduced to its one remaining independent test guard. Patches 0001 and 0002 are locally apply-checked and re-applied sequentially against the uploaded int22 snapshot; patch 0002's corrected tree matches the previous local application. Patches 0003–0006 have been reviewed against int22 APIs and adapted where noted, but the cumulative bridge has not been locally applied or built. Do not jump ahead to patch 0029.
 
 Patches 0026–0027 have adapted patch artifacts and local checks for the modified int22 source hunks, but patch 0026's two new low-latency files were not fully applied locally; neither patch has been built or runtime-tested. Patch 0028 is intentionally excluded as documented above. Patches 0003–0013 still need a local sequential apply/build, and bridge-dependent patches 0018, 0022 and 0023 still need to be tested against the cumulative adapted bridge.
 
@@ -724,3 +724,13 @@ Review findings / remaining checks:
 - The relay is started before `InstallFirstAccessHandler`. If handler installation fails, the API returns an error while the relay/proxy may already be running; verify the caller always invokes `ApiShutdown` on this failure path and that shutdown joins both threads.
 - Thread creation for `g_relay` is not caught; a thread-construction exception can escape `ApiStartGraphics`. Consider hardening this together with the failure cleanup after sequential application.
 - No local apply, cumulative preimage verification, Windows compile, or runtime input test has been performed for patch 0007. Classification is **static API-compatible, not applied/validated**. Do not mark complete based on this review.
+
+
+### Patch 0008 — reduced to the one remaining independent change
+
+The original patch had three hunks. The two NID-count hunks (101 total / 17 libkernel memory exports) are already included in the int22-adapted patch 0006. Keeping them in patch 0008 would duplicate the same changes and make the cumulative series fail.
+
+The fork's patch 0008 artifact was therefore reduced to the remaining test improvement only: return immediately when `api->init()` fails, before making further API calls. Commit:
+`77b4d9115e0c5a6d6a523eafa6b3701bd2836445`.
+
+The retained hunk targets a separate region of `kytyGpuLoadTest.c` from patch 0006's count changes, so there is no textual overlap. This was reviewed against the patch sequence, but no local cumulative apply or test execution was possible in this session. Keep classification **adapted/reviewed, not locally applied**.
