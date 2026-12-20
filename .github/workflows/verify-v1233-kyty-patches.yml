@@ -40,15 +40,20 @@ jobs:
           test "${#port_patches[@]}" = "97"
           diff -u <(printf '%s\n' "${original_patches[@]}") <(printf '%s\n' "${port_patches[@]}")
 
-          # 0068 is the only explicitly Linux/RADV-specific patch.
-          # 0028 is Windows-relevant but deferred: its separate NGX/DLSS implementation conflicts
-          # with int22's existing DLSS API, and its VK_NVX_binary_import experiment documents a
-          # device-creation/address-window blocker. Count it as a disposition, not a silent skip.
+          # Dispositions from the current int22 source review:
+          # 0068 is Linux/RADV-specific; 0028 and 0070 are blocked/deferred.
+          # 0072 is subsumed by the Windows-header guard folded into the adapted 0070 artifact.
+          # 0097's small-CPU scaling is already implemented by int22 CoreBudget.
           linux_excluded="0068-linux-throttle-the-idle-flush-GPU-timeline-query.patch"
-          deferred="0028-feat-hybrid-opt-in-DLSS-Super-Resolution-for-the-gam.patch"
+          deferred_dlss="0028-feat-hybrid-opt-in-DLSS-Super-Resolution-for-the-gam.patch"
+          deferred_xess="0070-feat-hybrid-opt-in-Intel-XeSS-Super-Resolution-for-t.patch"
+          subsumed_xess_guard="0072-fix-xess-guard-windows.h-and-XeSS-runtime-loader-wit.patch"
+          already_present_cpu="0097-perf-scale-small-cpu-reservation.patch"
           patch_paths=()
           applied=0
           deferred_count=0
+          subsumed_count=0
+          already_present_count=0
           linux_excluded_count=0
           for name in "${port_patches[@]}"; do
             if [[ "$name" == "$linux_excluded" ]]; then
@@ -56,7 +61,7 @@ jobs:
               ((linux_excluded_count+=1))
               continue
             fi
-            if [[ "$name" == "$deferred" ]]; then
+            if [[ "$name" == "$deferred_dlss" ]]; then
               test -f kyty/src/graphics/host_gpu/renderer/dlss.cpp
               test -f kyty/src/graphics/host_gpu/renderer/dlss.h
               test -f kyty/src/graphics/host_gpu/renderer/renderPssr.cpp
@@ -67,20 +72,46 @@ jobs:
               ((deferred_count+=1))
               continue
             fi
+            if [[ "$name" == "$deferred_xess" ]]; then
+              test -f kyty/src/graphics/host_gpu/renderer/renderPssr.cpp
+              grep -q 'PssrState::Upscale' kyty/src/graphics/host_gpu/renderer/renderPssr.cpp
+              echo "Deferred XeSS renderer rewrite (patch targets the old DLSS/FSR draw path): $name"
+              ((deferred_count+=1))
+              continue
+            fi
+            if [[ "$name" == "$subsumed_xess_guard" ]]; then
+              test -f "$GITHUB_WORKSPACE/port/Source/kyty-hybrid/$deferred_xess"
+              echo "Subsumed by the Windows/runtime guard folded into deferred patch 0070: $name"
+              ((subsumed_count+=1))
+              continue
+            fi
+            if [[ "$name" == "$already_present_cpu" ]]; then
+              test -f kyty/src/common/cpuPlacement.cpp
+              grep -q 'ReserveRules' kyty/src/common/cpuPlacement.cpp
+              grep -q 'ComputeCoreBudget' kyty/src/common/cpuPlacement.cpp
+              grep -q 'KYTY_CPU_RESERVE_SCALE' kyty/src/common/cpuPlacement.cpp
+              echo "Already present in pinned int22 CoreBudget implementation: $name"
+              ((already_present_count+=1))
+              continue
+            fi
             patch_paths+=("$GITHUB_WORKSPACE/port/Source/kyty-hybrid/$name")
             ((applied+=1))
           done
 
           echo "Applied patches: $applied"
           echo "Deferred Windows-relevant patches: $deferred_count"
+          echo "Subsumed patches: $subsumed_count"
+          echo "Already-present patches: $already_present_count"
           echo "Excluded Linux-specific patches: $linux_excluded_count"
-          test "$applied" = "95"
-          test "$deferred_count" = "1"
+          test "$applied" = "92"
+          test "$deferred_count" = "2"
+          test "$subsumed_count" = "1"
+          test "$already_present_count" = "1"
           test "$linux_excluded_count" = "1"
-          test "$((applied + deferred_count))" = "96"
+          test "$((applied + deferred_count + subsumed_count + already_present_count))" = "96"
           git -C kyty -c user.name="Patch verification" -c user.email="patch-verification@example.invalid" am --keep-cr "${patch_paths[@]}"
           count=$(git -C kyty rev-list --count dd9f9901dbafc5419a8f8e98b8bda0eb80492b2c..HEAD)
           tree=$(git -C kyty rev-parse 'HEAD^{tree}')
           echo "Applied patch commits: $count"
           echo "Resulting tree: $tree"
-          test "$count" = "95"
+          test "$count" = "92"
