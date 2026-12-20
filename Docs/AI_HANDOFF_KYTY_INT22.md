@@ -701,7 +701,7 @@ User's gaming performance control is AstroHybrid v1.2.33. They found v1.2.34 wor
 
 ## Immediate next action
 
-Resume the numeric sequence at patch 0015. Patch 0007 has received a static API review; patch 0008 has been reduced to its one remaining independent test guard. Patches 0001 and 0002 are locally apply-checked and re-applied sequentially against the uploaded int22 snapshot; patch 0002's corrected tree matches the previous local application. Patches 0003–0006 have been reviewed against int22 APIs and adapted where noted, but the cumulative bridge has not been locally applied or built. Do not jump ahead to patch 0029.
+Resume the numeric sequence at patch 0016. Patch 0007 has received a static API review; patch 0008 has been reduced to its one remaining independent test guard. Patches 0001 and 0002 are locally apply-checked and re-applied sequentially against the uploaded int22 snapshot; patch 0002's corrected tree matches the previous local application. Patches 0003–0006 have been reviewed against int22 APIs and adapted where noted, but the cumulative bridge has not been locally applied or built. Do not jump ahead to patch 0029.
 
 Patches 0026–0027 have adapted patch artifacts and local checks for the modified int22 source hunks, but patch 0026's two new low-latency files were not fully applied locally; neither patch has been built or runtime-tested. Patch 0028 is intentionally excluded as documented above. Patches 0003–0013 still need a local sequential apply/build, and bridge-dependent patches 0018, 0022 and 0023 still need to be tested against the cumulative adapted bridge.
 
@@ -815,3 +815,22 @@ The fork's adapted patch was checked against the exact pinned int22 files via Gi
 - int22 already includes `<chrono>`, `<cstdio>`, and `fmt/format.h`, required by the added ten-second stdout report.
 
 Classification: **all old-side hunk contexts match pinned int22; likely cleanly applicable, but no local `git apply --check`, compile, or runtime test**. Do not equate context matching with a successful build.
+
+
+### Patch 0015 — adapted CP pass-attribution diagnostics
+
+File:
+`Source/kyty-hybrid/0015-perf-diagnostics-attribute-CP-draw-commit-to-render-.patch`
+
+The int22 context check found one real mismatch in `cpGaps.h`: int22's `Scope` class has additional state fields and retains the comment `The innermost scope continues as 'cat'`. The patch hunk was narrowed to the stable tail of the class and now inserts `DrawCommitScope` before that existing comment, preserving int22's fields/comment. The hunk count was corrected to `-354,6 +391,26`.
+
+A separate malformed count was found in the final `renderDraw.cpp` hunk (declared 11 old lines, actually 12); corrected to `-7986,12 +8023,27`.
+
+Validation performed against pinned int22 source fetched by exact file/ref:
+- All old-side hunk contexts now match in all five target files.
+- All unified-diff old/new hunk counts parse and match the actual body counts (zero count errors).
+- No local `git apply --check`, compile, or runtime test has been performed. The patch is diagnostic-only and gated by `KYTY_CP_PASS_STATS=1` together with `KYTY_CP_GAP_STATS=1`.
+
+Patch correction commits:
+`85a1bcaf6e9b1ece4fa70dc0441cbb11ecb3c3d8`
+`492eb69bad5b9c5a2ffdf1065f7133d98b28ea3a`
