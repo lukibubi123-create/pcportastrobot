@@ -31,8 +31,8 @@ index 1f1c9601..cdc9c19b 100644
 +	// GPU-written images stay during normal GC, except during emergency OOM relief
 +	// (allow_stale_gpu=true, #114) where unbound render/depth/storage targets unused for >=600
 +	// frames are evicted rather than crashing with ErrorOutOfDeviceMemory.
-+	return image.registered && !image.depth_id && (allow_stale_gpu || !image.IsGpuModified()) &&
- 	       !image.bindless_pinned && !image.binding.is_bound && !image.binding.is_target && !image.usage.video_out &&
++	return image.registered && !image.depth_id && (allow_stale_gpu || !image.IsGpuModified()) && !image.bindless_pinned &&
+ 	       !image.binding.is_bound && !image.binding.is_target && !image.usage.video_out &&
  	       frame - std::min(frame, image.frame_accessed_last) > min_age;
  }
 @@ -6644,12 +6642,28 @@ uint64_t TextureCache::RelieveMemoryPressure(uint64_t bytes) {
