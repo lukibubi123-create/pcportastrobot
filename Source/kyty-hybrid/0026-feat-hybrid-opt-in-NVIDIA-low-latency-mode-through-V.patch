@@ -575,7 +575,7 @@ index e28df4c..ba24bdd 100644
  		graphics.device.destroySwapchainKHR(m_handle, nullptr);
  	}
  
-@@ -1271,6 +1275,15 @@ Swapchain::Status Swapchain::Present() {
+@@ -1271,35 +1275,45 @@ Swapchain::Status Swapchain::Present() {
  	present.waitSemaphoreCount = 1;
  
  	vk::Result result;
@@ -697,7 +697,7 @@ index 5bd72a0..49163c4 100644
  
  	AgcTrace("	 video_out_handle     = %" PRIu32 "\n"
  	     "	 display_buffer_index = %" PRId32 "\n"
-@@ -4413,6 +4415,8 @@ static void submit_dcb(uint32_t* dcb, uint32_t size_in_dwords) {
+@@ -4413,4 +4415,6 @@ static void submit_dcb(uint32_t* dcb, uint32_t size_in_dwords) {
  	GraphicsDbgDumpDcb("d", size_in_dwords, dcb);
  	EXIT_IF(g_renderer == nullptr);
  	g_renderer->GetGpu().Submit(std::span {dcb, size_in_dwords}, {});
