@@ -27,7 +27,7 @@ diff --git a/src/graphics/host_gpu/vma.cpp b/src/graphics/host_gpu/vma.cpp
 +			}
 +		}
  		if (result != vk::Result::eSuccess && ImageSystemMemoryFallbackEnabled()) {
-@@ -1070,5 +1078,16 @@ bool GraphicContext::CreateImage(const vk::ImageCreateInfo& image_info, VulkanImage& image) {
+@@ -1070,5 +1078,17 @@ bool GraphicContext::CreateImage(const vk::ImageCreateInfo& image_info, VulkanImage& image) {
  		} else if (memory_failure(result) && ImageDestroyWorkerEnabled()) {
  			FlushImageGraveyard();
  			result = allocate();
@@ -38,7 +38,6 @@ diff --git a/src/graphics/host_gpu/vma.cpp b/src/graphics/host_gpu/vma.cpp
 +			    static_cast<uint64_t>(image_info.extent.width) * image_info.extent.height *
 +			        std::max<uint32_t>(1u, image_info.extent.depth) *
 +			        std::max<uint32_t>(1u, image_info.arrayLayers) *
-+			        std::max<uint32_t>(1u, static_cast<uint32_t>(image_info.samples)) * 4ull);
 +			if (relieve_memory_pressure(approx_bytes) != 0) {
 +				ReleaseRetainedMemory();
 +				FlushImageGraveyard();
