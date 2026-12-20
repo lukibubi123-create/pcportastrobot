@@ -50,7 +50,7 @@ index 0000000..fee8fff
 +// Whether this pass is traced (GPU thread).
 +[[nodiscard]] inline bool Active() {
 +	using namespace Detail;
-+	auto state = g_state.load(std::memory_order_relaxed);
++	auto state = g_state.load(std::memory_order_acquire);
 +	if (state == 2) {
 +		return true;
 +	}
@@ -59,12 +59,12 @@ index 0000000..fee8fff
 +	}
 +	if (state == 0) {
 +		int expected = 0;
-+		if (!g_state.compare_exchange_strong(expected, 4, std::memory_order_relaxed)) {
++		if (!g_state.compare_exchange_strong(expected, 4, std::memory_order_acq_rel)) {
 +			return false;
 +		}
 +		const char* value = std::getenv("ASTROHYBRID_PASS_TRACE");
 +		if (value == nullptr || value[0] == '\0' || value[0] == '0') {
-+			g_state.store(3, std::memory_order_relaxed);
++			g_state.store(3, std::memory_order_release);
 +			return false;
 +		}
 +		char* end = nullptr;
@@ -75,7 +75,7 @@ index 0000000..fee8fff
 +		}
 +		g_start_ns.store(NowNs() + static_cast<int64_t>(seconds) * 1'000'000'000LL,
 +		                 std::memory_order_relaxed);
-+		g_state.store(1, std::memory_order_relaxed);
++		g_state.store(1, std::memory_order_release);
 +		return false;
 +	}
 +	return false;
@@ -92,16 +92,16 @@ index 0000000..fee8fff
 +	if (state == 1 && NowNs() >= g_start_ns.load(std::memory_order_relaxed)) {
 +		int expected = 1;
 +		if (g_state.compare_exchange_strong(expected, 4, std::memory_order_relaxed)) {
-+			g_flips.store(1, std::memory_order_relaxed);
-+			g_state.store(2, std::memory_order_relaxed);
-+			std::printf("PassTrace flip start (1/3)\n");
++			g_flips.store(0, std::memory_order_relaxed);
++			g_state.store(2, std::memory_order_release);
++			std::printf("PassTrace flip start; tracing the next 3 flips\n");
 +			return;
 +		}
 +		state = expected;
 +	}
 +	if (state == 2) {
 +		const auto flips = g_flips.fetch_add(1, std::memory_order_relaxed) + 1;
-+		std::printf("PassTrace flip %u\n", flips);
++		if (flips <= 3) { std::printf("PassTrace flip %u\n", flips); }
 +		if (flips >= 3) {
 +			g_state.store(3, std::memory_order_relaxed);
 +			std::fflush(stdout);
