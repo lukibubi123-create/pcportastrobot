@@ -7,10 +7,9 @@ Subject: [PATCH] Avoid repeated descriptor heap map lookups for the same
 ---
  .../host_gpu/renderer/pipeline/descriptorHeap.cpp      | 10 +++++++++-
  .../host_gpu/renderer/pipeline/descriptorHeap.h        |  3 +++
- 2 files changed, 12 insertions(+), 1 deletion(-)
+ 2 files changed, 16 insertions(+), 1 deletion(-)
 
 diff --git a/src/graphics/host_gpu/renderer/pipeline/descriptorHeap.cpp b/src/graphics/host_gpu/renderer/pipeline/descriptorHeap.cpp
-index 5b69611b..99493483 100644
 --- a/src/graphics/host_gpu/renderer/pipeline/descriptorHeap.cpp
 +++ b/src/graphics/host_gpu/renderer/pipeline/descriptorHeap.cpp
 @@ -56,7 +56,11 @@ vk::DescriptorSet DescriptorHeap::Commit(vk::DescriptorSetLayout layout) {
@@ -39,6 +38,17 @@ index 5b69611b..99493483 100644
  	EXIT_IF(!Allocate(layout, fresh_batch));
  	return fresh_batch.sets[--fresh_batch.size];
  }
+@@ -152,6 +160,10 @@ vk::DescriptorSet DescriptorHeap::Commit(vk::DescriptorSetLayout layout) {
+ 	m_pending_pools.emplace_back(m_current_pool, m_master_semaphore.CurrentTick());
+ 	CreateDescriptorPool(sizes);
++	m_last_batch = nullptr;
++	m_last_layout = nullptr;
+ 	m_sets.clear();
+ 	auto& large_batch = m_sets[layout];
++	m_last_batch = &large_batch;
++	m_last_layout = layout;
+ 	if (!Allocate(layout, large_batch)) {
+ 		std::string counts;
 diff --git a/src/graphics/host_gpu/renderer/pipeline/descriptorHeap.h b/src/graphics/host_gpu/renderer/pipeline/descriptorHeap.h
 index 2fb83ae5..7b6ec924 100644
 --- a/src/graphics/host_gpu/renderer/pipeline/descriptorHeap.h
