@@ -35,3 +35,5 @@ Fix 0034 inter-hunk separator; rerun complete syntax and apply audit.
 Retry application using Git three-way merge; stop at first unresolved conflict to avoid cascaded diagnostics.
 
 Retry standard git-am application; three-way mode removed because patches lack blob index hashes.
+
+Fix 0046 trailing blank line; rerun complete validation.
