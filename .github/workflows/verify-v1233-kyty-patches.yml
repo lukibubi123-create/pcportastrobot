@@ -141,6 +141,9 @@ jobs:
             if (Test-Path 'kyty/src/hybrid/kytyGpuBridge.cpp') {
               git -C kyty show HEAD:src/hybrid/kytyGpuBridge.cpp | Out-File -Encoding utf8 validation-logs\kytyGpuBridge-before-failed-patch.cpp
             }
+            if (Test-Path 'kyty/tests/hybrid/kytyGpuLoadTest.c') {
+              git -C kyty show HEAD:tests/hybrid/kytyGpuLoadTest.c | Out-File -Encoding utf8 validation-logs\kytyGpuLoadTest-before-failed-patch.c
+            }
             & git -C kyty am --show-current-patch=diff 2>&1 | Out-File -Encoding utf8 validation-logs\current-failed-patch.diff
             git -C kyty log --oneline -8 | Out-File validation-logs\applied-commits.txt
             throw
