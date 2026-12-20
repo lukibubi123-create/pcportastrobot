@@ -20,7 +20,7 @@ that reports a full heap another way ended at "failed to create image" (#6).
 ---
  src/graphics/host_gpu/graphicContext.h |  8 ++-
  src/graphics/host_gpu/vma.cpp          | 92 +++++++++++++++++++++++---
- 2 files changed, 90 insertions(+), 10 deletions(-)
+ 2 files changed, 125 insertions(+), 41 deletions(-)
 
 diff --git a/src/graphics/host_gpu/graphicContext.h b/src/graphics/host_gpu/graphicContext.h
 index ed299289..1f042b33 100644
@@ -259,17 +259,6 @@ index a1bd8541..d4004bb8 100644
 +			LogMemoryBudget();
 +			return false;
 +		}
-@@ -847,6 +917,10 @@ bool GraphicContext::CreateImage(const vk::ImageCreateInfo& image_info, VulkanIm
- 			}
- 		}
- 		if (result != vk::Result::eSuccess) {
-+			std::fprintf(stderr, "Vulkan: image creation failed with %s: %ux%ux%u format=%d layers=%u levels=%u\n",
-+			             vk::to_string(result).c_str(), image_info.extent.width, image_info.extent.height,
-+			             image_info.extent.depth, static_cast<int>(image_info.format),
-+			             image_info.arrayLayers, image_info.mipLevels);
- 			LogMemoryBudget();
- 			return false;
- 		}
 -- 
 2.55.0.windows.5
 
