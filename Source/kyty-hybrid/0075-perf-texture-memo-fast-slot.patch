@@ -5,9 +5,9 @@ Subject: [PATCH] perf: speed up texture memo slot selection and reject misses
  early
 
 ---
- .../renderer/pipeline/textureBindingMemo.cpp  | 32 ++++++++++++++++++++++----------
+ .../renderer/pipeline/textureBindingMemo.cpp  | 24 ++++++++++++++++++------
  .../renderer/pipeline/textureBindingMemo.h    |  1 +
- 2 files changed, 24 insertions(+), 9 deletions(-)
+ 2 files changed, 20 insertions(+), 7 deletions(-)
 
 diff --git a/src/graphics/host_gpu/renderer/pipeline/textureBindingMemo.cpp b/src/graphics/host_gpu/renderer/pipeline/textureBindingMemo.cpp
 index 06e738e9..4b910118 100644
@@ -29,36 +29,12 @@ index 06e738e9..4b910118 100644
  TextureBindingMemo::TextureBindingMemo() = default;
  TextureBindingMemo::~TextureBindingMemo() = default;
  
-@@ -229,19 +238,23 @@ bool TextureBindingMemo::FindHint(const Key& key, uint64_t hash, uint64_t& tag)
- 	if (entries == nullptr) {
- 		return false;
- 	}
+@@ -229,1 +238,3 @@ bool TextureBindingMemo::FindHint(const Key& key, uint64_t hash, uint64_t& tag) const {
 -	const auto& entry  = entries[hash % SlotCount()];
--	const auto  packed = PackKey(key);
--	const auto  before = entry.seq.load(std::memory_order_acquire);
-+	const auto& entry = entries[SlotIndex(hash)];
-+	const auto before = entry.seq.load(std::memory_order_acquire);
- 	if ((before & 1u) != 0) {
- 		return false; // being rewritten
- 	}
- 	const auto found = entry.published_tag.load(std::memory_order_relaxed);
--	bool       same  = found != 0;
-+	if (found == 0) {
-+		return false; // empty slot: no need to pack or read the key
++	const auto& entry  = entries[SlotIndex(hash)];
++	if (entry.published_tag.load(std::memory_order_relaxed) == 0) {
++		return false;
 +	}
-+	const auto packed = PackKey(key);
- 	for (uint32_t i = 0; i < KeyWords; i++) {
--		same = entry.packed_key[i].load(std::memory_order_relaxed) == packed[i] && same;
-+		if (entry.packed_key[i].load(std::memory_order_relaxed) != packed[i]) {
-+			return false; // a miss is always safe; the CP resolves it normally
-+		}
- 	}
- 	std::atomic_thread_fence(std::memory_order_acquire);
--	if (!same || entry.seq.load(std::memory_order_relaxed) != before) {
-+	if (entry.seq.load(std::memory_order_relaxed) != before) {
- 		return false;
- 	}
- 	tag = found;
 @@ -285,1 +298,1 @@
 -		auto   slot  = static_cast<uint32_t>(hashes[hits] % SlotCount());
 +		auto   slot  = SlotIndex(hashes[hits]);
