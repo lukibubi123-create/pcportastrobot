@@ -1468,3 +1468,17 @@ File:
 - Correct adaptation direction: implement FSR as another backend for the int22 PSSR request path, using its validated descriptors/resources and preserving the existing DLSS-first policy, PSSR linear fallback, command-buffer barriers and deferred feature/resource lifetime. Add the optional FFX SDK include path at an appropriate int22 CMake location. Do not transplant the old `TryFsrUpscale` hook into `renderDraw.cpp`.
 - This remains an in-scope Windows patch requiring a semantic rewrite, **not an additional deferred/excluded disposition**. No source changes or apply tests have been made yet. Validate SDK 2.4 headers/runtime compatibility and test on supported AMD hardware before enabling it by default.
 
+
+
+### Patches 0051–0052 — upscale context lifetime follow-ups
+
+Files:
+- `Source/kyty-hybrid/0051-fix-upscale-one-FSR-context-per-output-size-destroye.patch`
+- `Source/kyty-hybrid/0052-fix-upscale-one-DLSS-feature-per-output-size-release.patch`
+
+Both fork artifacts are byte-for-byte identical to the immutable v1.2.33 originals.
+
+- **0051 depends on the FSR backend from 0050** and must be folded into the int22 PSSR adaptation, not applied to the old `fsr.inc` hook. Its key requirements are separate temporal contexts per output size, bounded LRU retention, per-context frame/reset history, and deferred destruction only after the command buffer has completed. int22's `CommandScheduler::DeferOperation` provides the appropriate lifetime mechanism.
+- **0052 targets the obsolete `RenderExecutor::TryDlssUpscale` implementation** and cannot be applied to int22's `dlss.cpp`. int22 already defers replaced NGX feature release through `CommandScheduler::DeferOperation` in `renderPssr.cpp`, so the use-after-free protection is already present. It still keeps one feature per PSSR request context rather than retaining a separate feature per output size. If that repeated recreation is confirmed in int22, adapt the output-size/LRU policy in `PssrState::Upscale`, keyed by both request context and output dimensions.
+- Neither patch has been applied or tested. Keep 0051 coupled to the 0050 FSR redesign; treat 0052's lifetime fix as already covered by int22 but its output-size caching as an adaptation question, not as a mechanical cherry-pick.
+
