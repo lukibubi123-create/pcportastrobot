@@ -960,7 +960,7 @@ index bcb59099..aebda5e2 100644
                  found.setdefault(match.group(1), match.group(2).split("::")[-1])
      return found
  
-@@ -52,13 +62,16 @@ def main():
+@@ -52,14 +62,17 @@ def main():
      for entry in registry:
          if entry["library"] in LIBRARIES:
              imported[entry["library"]].add(entry["nid"].split("#")[0])
