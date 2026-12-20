@@ -6,7 +6,7 @@ Updated: 2026-12-20
 
 - Repository: `lukibubi123-create/KytyInt22`
 - Branch: `ci/linux-release/u59-windows-20261118-int22`
-- Current head: `2ded845347b7e24668aef31053edc1bf23b48173`
+- Current head: `51be50fd08dbd4d5df53de49d22d9e39a5de0291`
 - Starting base: `85594a563b4c35b3d4f4cb05ceb828b7801d2732`
 - Patch source: `lukibubi123-create/pcportastrobot:Source/kyty-hybrid/`
 
@@ -45,8 +45,9 @@ Updated: 2026-12-20
 
 ## Explicit hybrid milestone limitations
 
-- The ABI's `register_memory`, `unregister_memory`, and `invalidate_memory` entry points are present but currently return `KYTY_GPU_E_NOT_IMPLEMENTED` (the bridge source labels these as milestone 2). The current integration therefore must not be described as having the complete host memory-notification adapter.
-- `query_memory` is part of the host callback ABI but is not currently consumed by `kytyGpuBridge.cpp`; its intended integration remains to be verified before milestone 2.
+- `register_memory`, `unregister_memory`, and `invalidate_memory` are no longer stubs. They are lifecycle-serialized consistency notifications around Kyty's own libkernel mapping path: register verifies a committed GPU mapping and valid access flags; unregister verifies the range is no longer committed/mapped; invalidate forwards CPU-write notification to `Memory::InvalidateMemory`. They deliberately do not call `MapMemory`/`UnmapMemory` a second time, because `KernelMap*`/`KernelMunmap` already publish those transitions.
+- The current `AnyPS5` host patch (0021) routes the game's direct/flexible-memory calls to Kyty and does not yet call these three notifications. Therefore their validation contract is implemented, but an end-to-end host notification handshake has not yet been demonstrated.
+- The `alias` argument is currently diagnostic only; Kyty's own `GuestBackingStore` remains authoritative. No external alias is imported. The `query_memory` callback remains unused and is null in the current host callback table. These are explicit remaining boundaries, not claims of a complete external-memory adapter.
 
 ## Validation still outstanding
 
@@ -62,6 +63,7 @@ Updated: 2026-12-20
 - Static audit of the int22 `BufferCache` source found five `m_gpu_modified_ranges.Subtract` sites, each preceded by the fast-path invalidation-generation increment.
 - `lowLatency.cpp` passed GCC and Clang C++20 syntax checks against a local minimal Vulkan API stub. This checks C++ syntax and internal signatures only; it is not a substitute for compiling against the pinned Vulkan-Headers SDK.
 - Re-fetched the committed bridge, buffer-cache and Vulkan files and ran structural assertions for callback-table bounds checks, all three terminal donation-error paths, renderer-thread rollback paths, image preservation on both writable memo-hit variants, and low-latency semaphore destruction ordering; all assertions passed.
+- Implemented the three bridge memory-notification entry points and added loader-test assertions for pre-start lifecycle rejection, invalid flags, overflowing ranges, and unmapped-range rejection after graphics startup. Re-fetched both committed files and verified the expected validation/coherence paths structurally. The Windows loader test itself has not yet been run.
 - Direct GitHub archive download currently fails because the container cannot resolve GitHub hostnames. Individual files remain retrievable through the GitHub connector and can be transferred into the local workspace for targeted checks.
 
 ## Required next work
