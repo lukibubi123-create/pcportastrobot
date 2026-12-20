@@ -13,7 +13,7 @@ diff --git a/src/graphics/host_gpu/renderer/renderDraw.cpp b/src/graphics/host_g
 index 60a28536..506a7166 100644
 --- a/src/graphics/host_gpu/renderer/renderDraw.cpp
 +++ b/src/graphics/host_gpu/renderer/renderDraw.cpp
-@@ -1847,1 +1847,14 @@
+@@ -1847,1 +1847,15 @@
 +static bool IsAbsurdDraw(uint32_t count, uint32_t instance_count, const char* kind) {
 +	constexpr uint64_t kMaxVertexInvocations = 1ull << 30;
 +	const uint64_t     invocations           = static_cast<uint64_t>(count) * instance_count;
