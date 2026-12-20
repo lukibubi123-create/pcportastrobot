@@ -75,3 +75,16 @@ Updated: 2026-12-20
 3. Build the hybrid DLL and the changed Kyty objects with the target int22 Windows toolchain.
 4. Run the loader test, then validate renderer startup, guest memory adoption, event/input relays, and the opt-in performance paths separately.
 5. Keep experimental switches off by default until their verify/stress modes and runtime behavior have been checked.
+
+
+## Patch acceptance policy (2026-12-20)
+
+The objective is AstroBot frame-time parity, not generic ABI completeness. For an AstroHybrid patch, the default decision is to port/adapt it when it has a plausible AstroBot runtime or frame-time benefit and the int22 target does not demonstrably provide equivalent behavior. Lack of a benchmark is not, by itself, a reason to defer it.
+
+- Prefer porting in cases of uncertainty when the change is localized and its correctness risks can be bounded by code review and focused tests.
+- Mark a patch as already present only when the target implementation is demonstrably equivalent for the AstroBot call path, not merely because it has a similarly named API or a general-purpose subsystem.
+- Defer only for a concrete blocker: incompatible architecture/API, substantial correctness or stability risk, missing third-party SDK/dependency, platform mismatch, or a feature not used by AstroBot.
+- For larger or riskier optimizations, keep the patch isolated and opt-in where practical; do not silently enable experimental behavior by default.
+- Revisit previous deferrals under this policy. In particular, draw-preparation concurrency and GPU-produced draw-buffer paths must be compared by behavior and call path, not dismissed solely because int22 has its own worker/cache implementation.
+
+The 97-patch inventory remains a bookkeeping baseline, not a final acceptance decision. Existing labels such as deferred and already present are provisional until checked against this AstroBot-first policy.
