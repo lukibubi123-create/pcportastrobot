@@ -701,7 +701,7 @@ User's gaming performance control is AstroHybrid v1.2.33. They found v1.2.34 wor
 
 ## Immediate next action
 
-Resume the numeric sequence at patch 0029. Patch 0007 has received a static API review; patch 0008 has been reduced to its one remaining independent test guard. Patches 0001 and 0002 are locally apply-checked and re-applied sequentially against the uploaded int22 snapshot; patch 0002's corrected tree matches the previous local application. Patches 0003–0006 have been reviewed against int22 APIs and adapted where noted, but the cumulative bridge has not been locally applied or built. Do not jump ahead to patch 0029.
+Resume the numeric sequence at patch 0030. Patch 0007 has received a static API review; patch 0008 has been reduced to its one remaining independent test guard. Patches 0001 and 0002 are locally apply-checked and re-applied sequentially against the uploaded int22 snapshot; patch 0002's corrected tree matches the previous local application. Patches 0003–0006 have been reviewed against int22 APIs and adapted where noted, but the cumulative bridge has not been locally applied or built. Do not jump ahead to patch 0029.
 
 Patches 0026–0027 have adapted patch artifacts and local checks for the modified int22 source hunks, but patch 0026's two new low-latency files were not fully applied locally; neither patch has been built or runtime-tested. Patch 0028 is intentionally excluded as documented above. Patches 0003–0013 still need a local sequential apply/build, and bridge-dependent patches 0018, 0022 and 0023 still need to be tested against the cumulative adapted bridge.
 
@@ -1063,3 +1063,13 @@ Do **not** apply this patch to int22:
 - The int22 DLSS subsystem is not a drop-in replacement for this game-specific pass hook. A future attempt would need to adapt the hook to int22's existing dynamic `Dlss` API and independently solve the binary-import/address-window issue, not add duplicate files.
 
 Classification: **blocked/superseded; excluded from active patch series**. Preserve the original patch for reference. Active series now excludes 0068 (Linux-only) and 0028 (blocked/duplicate), for 95 candidate patches. This is a deliberate exception to the Windows-only filter, not a claim that 0028 is Linux-specific.
+
+
+### Patch 0029 — DLSS CUDA-window note: excluded with patch 0028
+
+Original:
+`Source/kyty-hybrid/0029-docs-hybrid-DLSS-needs-the-host-s-CUDA-address-windo.patch`
+
+This is a documentation-only follow-up to patch 0028. It targets the `dlss.h` created by 0028 (preimage blob `31e311c7`), not int22's existing `dlss.h` (pinned blob `a6ab19d6...`). The comment references `ASTROHYBRID_CUDA_HOLE` and `ASTROHYBRID_DLSS_PROBE`, which are implemented only by the blocked 0028 code and are not present in int22's DLSS subsystem. Applying the comment to int22 would document controls that do not exist.
+
+Classification: **dependent documentation for blocked patch 0028; excluded from active stack**. Preserve for reference. Active candidate count is now 94 (excluding 0068, 0028 and 0029).
