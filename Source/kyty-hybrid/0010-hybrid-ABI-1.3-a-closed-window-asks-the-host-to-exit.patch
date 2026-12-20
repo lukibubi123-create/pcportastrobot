@@ -10,9 +10,10 @@ request_exit host callback and keeps running until the host calls shutdown.
 
 Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
 ---
- src/hybrid/kytyGpuApi.h    | 8 +++++++-
- src/hybrid/kytyGpuBridge.cpp | 14 ++++++++++++++
- 2 files changed, 21 insertions(+), 1 deletion(-)
+ src/hybrid/kytyGpuApi.h        |  8 +++++++-
+ src/hybrid/kytyGpuBridge.cpp   | 14 ++++++++++++++
+ tests/hybrid/kytyGpuTestHost.c |  2 +-
+ 3 files changed, 22 insertions(+), 2 deletions(-)
 
 diff --git a/src/hybrid/kytyGpuApi.h b/src/hybrid/kytyGpuApi.h
 
@@ -81,6 +82,18 @@ diff --git a/src/hybrid/kytyGpuBridge.cpp b/src/hybrid/kytyGpuBridge.cpp
  	std::lock_guard lock(g_lifecycle);
 +	g_shutdown_requested.store(true, std::memory_order_release);
  	StopRelay();
+diff --git a/tests/hybrid/kytyGpuTestHost.c b/tests/hybrid/kytyGpuTestHost.c
+--- a/tests/hybrid/kytyGpuTestHost.c
++++ b/tests/hybrid/kytyGpuTestHost.c
+@@ -43,7 +43,7 @@ static void HostDeliver(void* user, uint32_t kind, int64_t ident, uint64_t data)
+ }
+ 
+ static KytyGpuHostCallbacks g_callbacks = {
+-    sizeof(KytyGpuHostCallbacks), KYTY_GPU_ABI_VERSION, NULL, HostLog, HostAdd, HostDelete, HostDeliver, NULL, NULL, NULL, NULL, NULL,
++    sizeof(KytyGpuHostCallbacks), KYTY_GPU_ABI_VERSION, NULL, HostLog, HostAdd, HostDelete, HostDeliver, NULL, NULL, NULL, NULL, NULL, NULL,
+ };
+ 
+ __declspec(dllexport) const KytyGpuHostCallbacks* AstroHybridHostCallbacks_nid_no_patch(void) {
 -- 
 2.55.0.windows.5
 
