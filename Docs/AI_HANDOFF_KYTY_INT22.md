@@ -357,6 +357,30 @@ Validation:
 - The bridge hunk's preimage ID `be1b565d` matches patch 0013's output; its insertion anchor is the existing renderer config block. The bridge file itself has not yet been materialized locally, so the complete two-file patch has not been locally apply-checked.
 - No build or runtime test has been performed.
 
+
+### Patch 0019
+
+Original:
+`Source/kyty-hybrid/0019-feat-hybrid-opt-in-real-time-game-step-ASTROHYBRID_G.patch`
+
+**Int22 adaptation required** because the original uses the removed QPC call and old `Flip(0)` API:
+- Uses int22's `Common::SteadyNs()` timestamps and zero-argument `Flip()` path for measuring actual presentation cadence.
+- The game-step writer remains opt-in via `ASTROHYBRID_GAME_SPEED=1`; it updates the game's frame-rate, delta-time and microseconds-per-frame fields, clamped to 20–120 FPS.
+- Guarded the Windows-only `VirtualQuery` implementation with `_WIN32`, added an explicit `windows.h` include with `NOMINMAX`, and verifies that the queried region covers the full 24-byte block before reading/writing.
+- `ASTROHYBRID_GAME_STEP_ADDR` remains an override; default address is only used after checking that the memory block contains a plausible frame rate and reciprocal delta.
+
+Patch artifact commit:
+`645e166bb97cd13aab153f8a28d08a4514f92b07`
+
+A subsequent correction restored the three intended C string newline escapes after transfer:
+`2b4ed75f65d528c4bf2a561c3278d16ad5e6c39e`
+
+Validation:
+- Local `git diff --check` passed.
+- On a clean worktree based on the int22 source after patch 0018's `videoOut.cpp` change, the adapted patch passed `git apply --check` and `git am --keep-cr`.
+- The stored patch was fetched back and confirmed to contain actual tabs and exactly the three intended C `\\n` escapes.
+- No Windows build or game runtime test has been performed. Keep the feature off unless explicitly testing it.
+
 ## Existing workflow history
 
 Workflow:
@@ -394,4 +418,4 @@ User's gaming performance control is AstroHybrid v1.2.33. They found v1.2.34 wor
 
 ## Immediate next action
 
-Continue with patch 0019 against the cumulative int22 source state. Patches 0003–0013 still need a local sequential apply/build. Patches 0006, 0014, 0015, 0016, 0017 and 0018 have int22-specific adaptations and have passed their stated isolated/cumulative worktree checks; patch 0018's bridge hunk is statically matched but not locally applied. Full-series validation and Windows build remain outstanding. Keep the port ledger precise and do not claim a full build. Maintain this progress ledger after each meaningful result. Do not mark the port complete until the full stack applies, the resulting source builds, and runtime tests are recorded.
+Continue with patch 0020 against the cumulative int22 source state. Patches 0003–0013 still need a local sequential apply/build. Patches 0006, 0014–0019 have int22-specific adaptations and have passed their stated isolated/cumulative worktree checks; patch 0018's bridge hunk is statically matched but not locally applied. Full-series validation and Windows build remain outstanding. Keep the port ledger precise and do not claim a full build. Maintain this progress ledger after each meaningful result. Do not mark the port complete until the full stack applies, the resulting source builds, and runtime tests are recorded.
