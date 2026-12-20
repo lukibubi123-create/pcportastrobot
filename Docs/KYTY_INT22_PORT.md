@@ -60,18 +60,20 @@ Start the port from KytyPS5 int22 commit `dd9f9901dbafc5419a8f8e98b8bda0eb80492b
 Record the exact applied manifest, final Kyty tree hash and DLL build provenance. Keep the known-good v1.2.33 DLL as the performance control; compare native/game FPS and frame-time lows separately from generated-frame FPS.
 
 
-## Current active int22 patch series (2026-12-20)
+## Current int22 patch dispositions (updated 2026-12-20)
 
-The original v1.2.33 directory still contains 97 patch files. The active int22 series is **95 patches**:
-- `0068-linux-throttle-the-idle-flush-GPU-timeline-query.patch` is excluded as Linux/RADV-specific.
-- `0028-feat-hybrid-opt-in-DLSS-Super-Resolution-for-the-gam.patch` is retained in the fork for provenance but excluded from the active series. It is not Linux-specific; it is superseded/conflicting because int22 already has `renderer/dlss.cpp/.h`, NGX loading/extension handling, and a PSSR-to-DLSS path in `renderPssr.cpp`. Patch 0028 adds a second implementation at the same paths and its own notes identify a `VK_NVX_binary_import` device-creation/address-window blocker. Reworking its game-specific shader hook against int22's existing NGX wrapper would be a separate feature port and is not safe to treat as a mechanical patch.
+The original v1.2.33 directory still contains 97 patch files. The previously documented 95-patch candidate set is now stale after the later source review. The **provisional** int22 disposition is:
 
-Patch 0002's malformed texture-memo hunk was corrected after run #34 exposed it; the corrected patch passes local `git apply --check` and `git am` after patch 0001, and its resulting tree matches the previous local application.
+- **92 candidate patches** for sequential application, pending local validation.
+- **2 deferred:** 0028 (separate NGX/DLSS implementation conflicts with int22 PSSR) and 0070 (XeSS renderer hook requires a semantic rewrite against int22's PSSR request path).
+- **1 subsumed:** 0072's Windows/runtime guard is folded into the adapted 0070 artifact; it is not a standalone patch. Because 0070 is deferred, 0072 is also skipped as subsumed.
+- **1 already present:** 0097's small-CPU reservation scaling is already implemented in the pinned int22 base through `ReserveRules`, `ComputeCoreBudget` and `KYTY_CPU_RESERVE_SCALE`.
+- **1 excluded:** 0068 is Linux/RADV-specific.
 
-The workflow `.github/workflows/verify-v1233-kyty-patches.yml` now:
-- checks out the adapted patch artifacts from this fork's `kyty-int22-port` branch;
-- compares filenames against the immutable v1.2.33 patch manifest;
-- applies the selected 95 patches to the pinned int22 commit;
-- is manual-dispatch only until all patches have been locally checked sequentially.
+This accounts for all 96 Windows-relevant dispositions plus the single Linux-specific exclusion. Keep every original patch file in the fork for provenance and numeric order. Do not silently skip any other patch; 0065 and the VMA/FSR dependency clusters still require semantic adaptation where documented.
 
-The historical 97-patch/int21 experiments above are not validation of the current int22 port. Do not trigger the workflow yet. Patch 0002 and the rest of the numeric series still need to be adapted and checked locally.
+The workflow `.github/workflows/verify-v1233-kyty-patches.yml` has been updated to verify the 97-file manifest and these dispositions, then apply the 92 candidate patches to pinned int22 commit `dd9f9901dbafc5419a8f8e98b8bda0eb80492b2c`. It checks the int22 PSSR implementation for deferred 0070 and the existing CoreBudget implementation for 0097. It remains **manual-dispatch only and has not been run**.
+
+The current execution workspace does not contain the historical source ZIP (`/mnt/data` is empty), and a local clone attempt failed because GitHub DNS/network access is unavailable. The GitHub connector can inspect individual public files, but no local cumulative `git apply`, Windows build, or runtime validation has been performed in this continuation. Do not trigger Actions as a substitute for that missing validation.
+
+The next decisive step is to use a real local/cloud checkout of the pinned int22 commit, reconcile any remaining patch conflicts, apply the 92 candidates sequentially, record the resulting commit count and tree hash, then run the Windows build and targeted runtime tests. The historical 97-patch/int21 experiments above are not validation of the current int22 port.
