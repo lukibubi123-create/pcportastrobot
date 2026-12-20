@@ -110,6 +110,20 @@ Classification: **appears cleanly applicable without source adaptation**. It add
 
 All seven target paths are absent from the int22 ZIP source tree. The int22 tree still contains the referenced `SymbolDatabase`, AGC, AGC-driver and VideoOut interfaces/initializers. The fork's patch-0003 artifact exactly matches the pinned original patch. This is a source-level compatibility review; the 49 KB patch has not yet been locally applied or compiled, so do not mark it fully validated.
 
+
+### Patch 0004
+
+Original:
+`Source/kyty-hybrid/0004-feat-hybrid-start-Kyty-s-renderer-inside-the-host-pr.patch`
+
+Classification: **no int22 source adaptation identified; sequential patch dependency is consistent**.
+- It modifies only `src/hybrid/kytyGpuBridge.cpp` and `tests/hybrid/kytyGpuLoadTest.c`, both introduced by patch 0003.
+- Its expected preimage blob IDs (`6e54a300` and `d9fab0ab`) match the new-file blob IDs declared by patch 0003.
+- Checked the int22 APIs used by the renderer-thread startup path: `Common::InitializeThreads`, `Common::Subsystems`, Config/Log/Timer/Pthread/Memory/Controller/Graphics lifecycle entry points, `Libs::Graphics::WindowRun`, and SDL3 headers are present.
+- The fork artifact exactly matches the pinned original patch.
+
+This is still a static compatibility review: patch 0003/0004 have not yet been applied together in the local int22 worktree or compiled. Keep both classified as reviewed, not fully validated.
+
 ## Existing workflow history
 
 Workflow:
@@ -147,4 +161,4 @@ User's gaming performance control is AstroHybrid v1.2.33. They found v1.2.34 wor
 
 ## Immediate next action
 
-Continue with patch 0004 against the cumulative int22 source state. For patch 0003, retrieve the pinned original patch into the local source worktree if possible, run `git apply --check` and `git am`, then build the DLL/test harness using the intended Windows toolchain before calling it validated. Maintain this progress ledger after each meaningful result. Do not mark the port complete until the full stack applies, the resulting source builds, and runtime tests are recorded.
+Continue with patch 0005 against the cumulative int22 source state. Patch 0003 and 0004 still need to be materialized together in a local worktree, checked with `git apply --check`/`git am`, and built with the intended Windows toolchain. Maintain this progress ledger after each meaningful result. Do not mark the port complete until the full stack applies, the resulting source builds, and runtime tests are recorded.
