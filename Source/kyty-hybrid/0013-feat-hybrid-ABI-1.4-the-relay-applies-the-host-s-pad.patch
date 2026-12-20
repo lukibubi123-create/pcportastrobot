@@ -142,6 +142,8 @@ diff --git a/src/hybrid/kytyGpuBridge.cpp b/src/hybrid/kytyGpuBridge.cpp
 +	    g_host.fetch_pad_output != nullptr ? ", rumble, light bar and trigger effects <- host" : "");
 +	uint32_t         output_seen = 0;
 +	KytyGpuPadOutput output_applied {};
++	uint8_t output_connected_count = 0;
++	bool output_connected = false;
  	while (!g_relay_stop.load(std::memory_order_acquire)) {
  		Controller::PadData data {};
  		if (Controller::PadReadState(handle, &data) == 0) {
