@@ -31,7 +31,7 @@ index ba770b9..44582ae 100644
  // KYTY_WRITTEN_SYNC_SKIP (default on; =0 off): a written synchronization of a range that is
  // entirely GPU-owned does nothing and is skipped (BufferCache::SynchronizeBuffer).
  // KYTY_WRITTEN_SYNC_SKIP_VERIFY=1|exit runs the normal path anyway and counts skips it would
-@@ -1451,6 +1463,7 @@ bool BufferCache::DownloadBufferMemory(Buffer& buffer, uint64_t vaddr, uint64_t
+@@ -1451,7 +1463,8 @@ bool BufferCache::DownloadBufferMemory(Buffer& buffer, uint64_t vaddr, uint64_t
  		    });
  		    // Ownership moves to the backing publication registered below (which bumps again).
  		    CleanVerdict::Invalidate(address, bytes, Coherence::Source::BufferDirtySubtract);
@@ -51,6 +51,13 @@ index ba770b9..44582ae 100644
  	m_false_sharing = FalseSharingWritesEnabled();
  	if (m_false_sharing) {
  		m_false_sharing_verify = EnvVerifyMode("KYTY_FALSE_SHARING_WRITES_VERIFY");
+@@ -2663,5 +2680,6 @@ bool BufferCache::WriteData(uint64_t vaddr, const void* data, uint64_t size) {
+ 	if (m_gpu_modified_ranges.Intersects(vaddr, size)) {
+ 		// Overwritten: guest memory holds the value the GPU copy will have.
+ 		CleanVerdict::Invalidate(vaddr, size, Coherence::Source::BufferDirtySubtract);
++		m_gpu_range_removals.fetch_add(1, std::memory_order_acq_rel);
+ 		m_gpu_modified_ranges.Subtract(vaddr, size);
+ 	}
 @@ -3164,6 +3181,7 @@ BufferCache::SideIssueResult BufferCache::TryIssueSideReadback(
  		CleanVerdict::Invalidate(range.address, range.size, Coherence::Source::BufferDirtySubtract);
  	}
@@ -297,7 +304,7 @@ diff --git a/src/graphics/host_gpu/renderer/cache/bufferCache.h b/src/graphics/h
 index cdffa03..9e3aff5 100644
 --- a/src/graphics/host_gpu/renderer/cache/bufferCache.h
 +++ b/src/graphics/host_gpu/renderer/cache/bufferCache.h
-@@ -1347,6 +1347,47 @@ private:
+@@ -1347,7 +1347,47 @@ private:
  		uint64_t verify_mismatches = 0;
  	};
  	WrittenSyncTotals m_written_sync_totals;
@@ -345,5 +352,12 @@ index cdffa03..9e3aff5 100644
  	// KYTY_FALSE_SHARING_WRITES (TryFalseSharingWrite): switch, verify mode, the releases whose
  	// publication has not been seen landed yet (GPU thread), and the outcomes (tests read them;
  	// the verify counts are updated by the publications).
+@@ -5977,5 +6203,6 @@ void BufferCache::WriteDataBuffer(Buffer& buffer, uint64_t vaddr, const void* data, uint64_t size) {
+ 			if (Libs::LibKernel::Memory::TryWriteBacking(vaddr, data, size)) {
+ 				CleanVerdict::Invalidate(vaddr, size, Coherence::Source::BufferDirtySubtract);
++				m_gpu_range_removals.fetch_add(1, std::memory_order_acq_rel);
+ 				m_gpu_modified_ranges.Subtract(vaddr, size);
+ 				Coherence::NoteContentWrite(vaddr, size, Coherence::Source::CpWrite);
+ 				Profiler::CountFrameEvent(Profiler::FrameEvent::WriteDataGpuReleased);
 -- 
 2.47.3
