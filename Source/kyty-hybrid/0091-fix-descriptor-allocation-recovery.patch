@@ -29,10 +29,16 @@ diff --git a/src/graphics/host_gpu/renderer/pipeline/descriptorHeap.cpp b/src/gr
 +	// A failed multi-set allocation can leave a pool unable to allocate even one set until it is
 +	// reset, so the rest of this pool and a fresh one are filled one set per call.
 +	const auto fill = [&](Batch& target) {
-+		while (target.size < DescriptorSetBatch &&
-+		       m_graphics.device.allocateDescriptorSets(&allocate, &target.sets[target.size]) ==
-+		           vk::Result::eSuccess) {
-+			target.size++;
++		while (target.size < DescriptorSetBatch) {
++			const auto fill_result =
++			    m_graphics.device.allocateDescriptorSets(&allocate, &target.sets[target.size]);
++			if (fill_result == vk::Result::eSuccess) {
++				target.size++;
++				continue;
++			}
++			EXIT_IF(fill_result != vk::Result::eErrorOutOfPoolMemory &&
++			        fill_result != vk::Result::eErrorFragmentedPool);
++			break;
 +		}
 +		return target.size != 0;
 +	};
