@@ -39,7 +39,8 @@ index 77de9b0..39fad63 100644
 +        if sysq or sysp:
 +            compile_cmd.append("/imsvc" + (sysq or sysp).replace("$:", ":").replace("$ ", " "))
          else:
-             compile_cmd.append("/I" + (quoted or plain).replace("$:", ":").replace("$ ", " "))
+-            compile_cmd.append("/I" + (quoted or plain).replace("$:", ":"))
++            compile_cmd.append("/I" + (quoted or plain).replace("$:", ":").replace("$ ", " "))
      print("compile: src/hybrid/kytyGpuBridge.cpp", flush=True)
 @@ -102,8 +104,8 @@ def main():
  
