@@ -18,8 +18,8 @@ that reports a full heap another way ended at "failed to create image" (#6).
 - KYTY_DEBUG_FAIL_SPARSE_ALLOC / KYTY_DEBUG_FAIL_IMAGE_ALLOC=N make the first N
   video-memory allocations fail, to test these paths.
 ---
- src/graphics/host_gpu/graphicContext.h |  8 ++-
- src/graphics/host_gpu/vma.cpp          | 92 +++++++++++++++++++++++---
+ src/graphics/host_gpu/graphicContext.h | 8 +++++++-
+ src/graphics/host_gpu/vma.cpp          | 158 ++++++++++++++++++++++++++++++++++++++++++++++++++++------------------------
  2 files changed, 125 insertions(+), 41 deletions(-)
 
 diff --git a/src/graphics/host_gpu/graphicContext.h b/src/graphics/host_gpu/graphicContext.h
