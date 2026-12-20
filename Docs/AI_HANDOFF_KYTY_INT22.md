@@ -2,7 +2,7 @@
 
 This file is an operational handoff for continuing the port in a later ChatGPT context. Treat it as the source of truth for current task state; do not assume earlier chat summaries are complete.
 
-> **Current operational state — 2026-12-20 (supersedes the historical patch-port plan below):**
+> **Current operational state — 2026-12-21 (supersedes the historical patch-port plan below):**
 >
 > The active task is no longer to port/replay the AstroHybrid numbered patch series onto an int22 checkout. The selected AstroBot-facing changes are implemented directly in the separate `lukibubi123-create/KytyInt22` fork, branch `ci/linux-release/u59-windows-20261118-int22`. That fork is the source of truth for the current `kyty_gpu.dll`.
 >
@@ -21,7 +21,7 @@ This file is an operational handoff for continuing the port in a later ChatGPT c
 
 Historical goal: port the Windows-relevant AstroHybrid v1.2.33 Kyty patch stack onto KytyPS5 int22. This patch-replay objective has been superseded by direct development in the KytyInt22 fork as described above.
 
-## Current state — 2026-12-20
+## Current state — 2026-12-21
 
 This section supersedes older progress notes below where they disagree.
 
@@ -1392,7 +1392,7 @@ File:
 Fix commits:
 `785a82a840dc94dd48f1af5ea7457b9ab99a228c`
 
-## Continuation update — 2026-12-20
+## Continuation update — 2026-12-21
 
 This section is newer than earlier patch notes and corrects any conflicting status above.
 
@@ -2039,7 +2039,7 @@ File:
 
 
 
-### Workflow 52 — patch 0009 rebase (2026-12-20)
+### Workflow 52 — patch 0009 rebase (2026-12-21)
 
 - Run `50647214024` checked out the pinned int22 source and all submodules, verified the 97-file manifest and the current 92/2/1/1/1 dispositions, then applied patches 0001–0008 successfully. It stopped at patch 0009; no build was started.
 - Failure was a stale bridge context in `kytyGpuBridge.cpp`: milestone 2 changed the `KytyGpuLazyResolve` comment and int22's adapted bridge already had an `EnvironmentGiB` helper plus a 320-pixel minimum in `EnvironmentSize`. The original patch-0009 hunk incorrectly expected the older comment and older helper layout.
@@ -2048,7 +2048,7 @@ File:
 
 
 
-## Current continuation update (2026-12-20)
+## Current continuation update (2026-12-21)
 
 The current disposition ledger is **76 candidate patches**, 15 deferred (0028/0029/0030/0031/0033/0040/0050/0051/0052/0055/0070/0071/0076/0084/0089), 1 subsumed (0072), 4 already present (0011/0094/0095/0097), and 1 Linux-only exclusion (0068). This supersedes older 91/92-candidate statements above.
 
