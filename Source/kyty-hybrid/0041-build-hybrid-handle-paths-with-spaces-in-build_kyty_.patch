@@ -11,7 +11,7 @@ therefore mangled the compile and link command lines. Parse quoted tokens and
 quote the /OUT:, /IMPLIB:, /PDB: and /DEF: arguments so such paths survive.
 ---
  tools/hybrid/build_kyty_gpu.py | 14 ++++++++------
- 1 file changed, 8 insertions(+), 6 deletions(-)
+ 1 file changed, 9 insertions(+), 7 deletions(-)
 
 diff --git a/tools/hybrid/build_kyty_gpu.py b/tools/hybrid/build_kyty_gpu.py
 index 77de9b0..39fad63 100644
