@@ -17,7 +17,7 @@ concurrency:
 
 jobs:
   apply-and-build-windows:
-    name: Apply 88 patches and build Windows tests
+    name: Apply 79 patches and build Windows tests
     runs-on: windows-2022
     timeout-minutes: 360
     steps:
@@ -77,6 +77,17 @@ jobs:
             $linuxExcluded = '0068-linux-throttle-the-idle-flush-GPU-timeline-query.patch'
             $deferredDlss = '0028-feat-hybrid-opt-in-DLSS-Super-Resolution-for-the-gam.patch'
             $deferredXess = '0070-feat-hybrid-opt-in-Intel-XeSS-Super-Resolution-for-t.patch'
+            $deferredDlssFrameGen = @(
+              '0029-docs-hybrid-DLSS-needs-the-host-s-CUDA-address-windo.patch',
+              '0030-feat-hybrid-opt-in-DLSS-Frame-Generation-through-Str.patch',
+              '0031-feat-hybrid-overlay-shows-frames-on-screen-with-fram.patch',
+              '0033-feat-hybrid-adaptive-frame-generation-multiplier-for.patch',
+              '0040-feat-hybrid-accept-ultrawide-render-aspects-for-DLSS.patch',
+              '0052-fix-upscale-one-DLSS-feature-per-output-size-release.patch',
+              '0055-feat-framegen-AMD-FSR-frame-generation-through-the-A.patch',
+              '0071-feat-framegen-FSR-frame-generation-on-GPUs-with-one-.patch',
+              '0089-perf-framegen-adaptive-multiplier-runtime-cap.patch'
+            )
             $subsumedXess = '0072-fix-xess-guard-windows.h-and-XeSS-runtime-loader-wit.patch'
             $alreadyPresentCpu = '0097-perf-scale-small-cpu-reservation.patch'
             $alreadyPresentDrawPrep = '0011-perf-add-opt-in-draw-preparation-worker-priority.patch'
@@ -101,6 +112,14 @@ jobs:
                   throw 'Expected int22 PSSR entry points are missing.'
                 }
                 Write-Host "Deferred XeSS renderer rewrite: $name"; $deferred++; continue
+              }
+              if ($name -in $deferredDlssFrameGen) {
+                $renderPssr = Get-Content 'kyty/src/graphics/host_gpu/renderer/renderPssr.cpp' -Raw
+                $dlssSource = Get-Content 'kyty/src/graphics/host_gpu/renderer/dlss.cpp' -Raw
+                if (!$renderPssr.Contains('RenderExecutor::ProcessPssr') -or !$dlssSource.Contains('PSSR')) {
+                  throw 'Expected int22 PSSR/DLSS implementation markers are missing.'
+                }
+                Write-Host "Deferred DLSS/FrameGen dependency on unresolved DLSS-to-PSSR integration: $name"; $deferred++; continue
               }
               if ($name -eq $subsumedXess) {
                 $xessPatch = Get-Content "port/Source/kyty-hybrid/$deferredXess" -Raw
@@ -157,7 +176,7 @@ jobs:
 
             Write-Host "Candidate patches: $($patchPaths.Count)"
             Write-Host "Deferred: $deferred; subsumed: $subsumed; already present: $alreadyPresent; Linux excluded: $excluded"
-            if ($patchPaths.Count -ne 89 -or $deferred -ne 2 -or $subsumed -ne 1 -or $alreadyPresent -ne 4 -or $excluded -ne 1) {
+            if ($patchPaths.Count -ne 79 -or $deferred -ne 11 -or $subsumed -ne 1 -or $alreadyPresent -ne 5 -or $excluded -ne 1) {
               throw 'Patch disposition counts do not match the reviewed ledger.'
             }
 
@@ -170,7 +189,7 @@ jobs:
             $tree = (git -C kyty rev-parse 'HEAD^{tree}').Trim()
             "Applied patch commits: $count" | Tee-Object -FilePath validation-logs\patch-result.txt
             "Resulting tree: $tree" | Tee-Object -FilePath validation-logs\patch-result.txt -Append
-            if ($count -ne 88) { throw "Expected 88 applied commits, got $count." }
+            if ($count -ne 79) { throw "Expected 79 applied commits, got $count." }
             git -C kyty status --short | Out-File validation-logs\kyty-status.txt
             git -C kyty format-patch --stdout dd9f9901dbafc5419a8f8e98b8bda0eb80492b2c..HEAD | Out-File -Encoding utf8 validation-logs\applied-series.patch
           }
