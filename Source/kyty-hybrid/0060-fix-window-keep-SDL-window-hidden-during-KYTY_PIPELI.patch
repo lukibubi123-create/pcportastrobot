@@ -17,7 +17,7 @@ index f95372cf..a46a3762 100644
  	}
  #endif
 +	if (const auto* prep = std::getenv("KYTY_PIPELINE_LIST_PREPARE");
-+	    prep != nullptr && *prep != '\0' && std::strcmp(prep, "0") != 0) {
++	    prep != nullptr && *prep != '\0' && std::strtoull(prep, nullptr, 10) != 0) {
 +		window_flags |= static_cast<uint32_t>(SDL_WINDOW_HIDDEN);
 +		window_flags &= ~static_cast<uint32_t>(SDL_WINDOW_FULLSCREEN);
 +	}
