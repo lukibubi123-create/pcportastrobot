@@ -485,12 +485,18 @@ index ad393f7e..84f1ad62 100644
 +	GameController* player = nullptr;
 +	{
 +		Common::LockGuard lock(g_router_mutex);
- 	if (const auto error = PadCheckHandle(handle); error != OK) {
- 		return error;
- 	}
- 	if (param == nullptr) {
- 		return PAD_ERROR_INVALID_ARG;
- 	}
+-	if (const auto error = PadCheckHandle(handle); error != OK) {
+-		return error;
+-	}
+-	if (param == nullptr) {
+-		return PAD_ERROR_INVALID_ARG;
+-	}
++		if (const auto error = PadCheckHandle(handle); error != OK) {
++			return error;
++		}
++		if (param == nullptr) {
++			return PAD_ERROR_INVALID_ARG;
++		}
 +		player = PlayerForHandle(handle);
 +	}
 +	if (player == nullptr) {
@@ -515,12 +521,18 @@ index ad393f7e..84f1ad62 100644
 +	GameController* player = nullptr;
 +	{
 +		Common::LockGuard lock(g_router_mutex);
- 	if (const auto error = PadCheckHandle(handle); error != OK) {
- 		return error;
- 	}
- 	if (param == nullptr) {
- 		return PAD_ERROR_INVALID_ARG;
- 	}
+-	if (const auto error = PadCheckHandle(handle); error != OK) {
+-		return error;
+-	}
+-	if (param == nullptr) {
+-		return PAD_ERROR_INVALID_ARG;
+-	}
++		if (const auto error = PadCheckHandle(handle); error != OK) {
++			return error;
++		}
++		if (param == nullptr) {
++			return PAD_ERROR_INVALID_ARG;
++		}
 +		player = PlayerForHandle(handle);
 +	}
 +	if (player == nullptr) {
@@ -541,12 +553,18 @@ index ad393f7e..84f1ad62 100644
 +	GameController* player = nullptr;
 +	{
 +		Common::LockGuard lock(g_router_mutex);
- 	if (const auto error = PadCheckHandle(handle); error != OK) {
- 		return error;
- 	}
- 	if (param == nullptr) {
- 		return PAD_ERROR_INVALID_ARG;
- 	}
+-	if (const auto error = PadCheckHandle(handle); error != OK) {
+-		return error;
+-	}
+-	if (param == nullptr) {
+-		return PAD_ERROR_INVALID_ARG;
+-	}
++		if (const auto error = PadCheckHandle(handle); error != OK) {
++			return error;
++		}
++		if (param == nullptr) {
++			return PAD_ERROR_INVALID_ARG;
++		}
 +		player = PlayerForHandle(handle);
 +	}
 +	if (player == nullptr) {
