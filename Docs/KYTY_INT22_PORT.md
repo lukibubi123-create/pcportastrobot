@@ -64,8 +64,8 @@ Record the exact applied manifest, final Kyty tree hash and DLL build provenance
 
 The original v1.2.33 directory still contains 97 patch files. The previously documented candidate set is now stale after the later source review. The **provisional** int22 disposition is:
 
-- **78 candidate patches** for sequential application, pending cumulative apply/build validation.
-- **13 deferred:** 0028/0070 (DLSS/XeSS PSSR integration), 0029/0030/0031/0033/0040/0052/0055/0071/0089 (dependent DLSS/FrameGen stack), and 0076/0084 (draw-prep concurrency rewrite against int22's batched worker path).
+- **76 candidate patches** for sequential application, pending cumulative apply/build validation.
+- **15 deferred:** 0028/0070 (DLSS/XeSS PSSR integration), 0029/0030/0031/0033/0040/0052/0055/0071/0089 (dependent DLSS/FrameGen stack), 0050/0051 (FSR SDK upscaler still targets legacy DLSS/NGX hooks, not int22 PSSR), and 0076/0084 (draw-prep concurrency rewrite against int22's batched worker path).
 - **1 subsumed:** 0072's Windows/runtime guard is folded into the adapted 0070 artifact; it is not a standalone patch. Because 0070 is deferred, 0072 is also skipped as subsumed.
 - **4 already present:** 0011's draw-prep worker priority is superseded by int22's Common::HelperPriority implementation; 0094's eager write-readback switch and both read/write learning paths already exist in int22; 0095's BDA store-log overflow capacity/tail-download/fingerprint implementation already exists in int22; 0097's CPU reservation scaling is implemented through ReserveRules, ComputeCoreBudget and KYTY_CPU_RESERVE_SCALE.
 - **1 excluded:** 0068 is Linux/RADV-specific.
@@ -76,7 +76,7 @@ The workflow .github/workflows/verify-v1233-kyty-patches.yml verifies the 97-fil
 
 The current execution workspace does not contain the historical source ZIP (`/mnt/data` is empty), and a local clone attempt failed because GitHub DNS/network access is unavailable. The GitHub connector can inspect individual public files, but no local cumulative `git apply`, Windows build, or runtime validation has been performed in this continuation. Do not trigger Actions as a substitute for that missing validation.
 
-The next decisive step is to use a real local/cloud checkout of the pinned int22 commit, reconcile any remaining patch conflicts, apply the 78 candidates sequentially, record the resulting commit count and tree hash, then run the Windows build and targeted runtime tests. The historical 97-patch/int21 experiments above are not validation of the current int22 port.
+The next decisive step is to use a real local/cloud checkout of the pinned int22 commit, reconcile any remaining patch conflicts, apply the 76 candidates sequentially, record the resulting commit count and tree hash, then run the Windows build and targeted runtime tests. The historical 97-patch/int21 experiments above are not validation of the current int22 port.
 
 
 ## Source-review corrections (2026-12-20)
@@ -84,6 +84,7 @@ The next decisive step is to use a real local/cloud checkout of the pinned int22
 - **0005:** fixed the lazy resolver's C-linkage forward declaration and moved both event-proxy handle checks under the proxy mutex to avoid racing proxy shutdown.
 - **0058/0061:** rebased the VRAM pressure-relief hunks onto int22's allocation fallback flow and the later cooldown patch. The size estimate now matches the later est_image_bytes path. The VMA hunk sequence 0043 → 0058 → 0061 → 0065 → 0073 → 0093 was replayed against the pinned vma.cpp; all hunks matched in order.
 - **0075:** rebased the fast-slot optimization on 0001's SlotRef/SlotEntry helpers. Removed redundant modulo rewrites of already-computed memo_slot indices and retained the seqlock ReadHint helper while adding an empty-slot early reject. Patches 0001 → 0075 replay successfully on textureBindingMemo.cpp and .h.
+- **0050/0051 FSR SDK:** deferred after source replay showed their `dlss.cpp`, `render.h`, `renderDraw.cpp`, and CMake hunks require the legacy `Dlss::Requested`/NGX path. int22 uses `RenderExecutor::ProcessPssr`; this needs a PSSR-specific FSR integration, not line-offset edits.
 - **0034 controller preference:** fixed disconnect fallback so a remaining controller of the preferred family is promoted to player one before falling back to another family. The controller/window patch replays on int22.
 - **0061/0093:** rebased the absurd-draw guards around int22's PassCensus calls and emitter template. The VMA budget fallback now follows int22's actual single system-memory fallback block: retry without the budget flag, then without device-local preference. The VMA and renderDraw hunks replay.
 - **0075/0077/0079/0080/0081/0083/0085:** source-level replays pass for texture-binding memo, memory tracker, shader descriptor reuse, buffer prefetch, descriptor reuse arrays, stream alignment and bounded buffer-cache GC.
