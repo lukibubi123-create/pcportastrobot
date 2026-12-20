@@ -701,7 +701,7 @@ User's gaming performance control is AstroHybrid v1.2.33. They found v1.2.34 wor
 
 ## Immediate next action
 
-Resume the numeric sequence at patch 0017. Patch 0007 has received a static API review; patch 0008 has been reduced to its one remaining independent test guard. Patches 0001 and 0002 are locally apply-checked and re-applied sequentially against the uploaded int22 snapshot; patch 0002's corrected tree matches the previous local application. Patches 0003–0006 have been reviewed against int22 APIs and adapted where noted, but the cumulative bridge has not been locally applied or built. Do not jump ahead to patch 0029.
+Resume the numeric sequence at patch 0018. Patch 0007 has received a static API review; patch 0008 has been reduced to its one remaining independent test guard. Patches 0001 and 0002 are locally apply-checked and re-applied sequentially against the uploaded int22 snapshot; patch 0002's corrected tree matches the previous local application. Patches 0003–0006 have been reviewed against int22 APIs and adapted where noted, but the cumulative bridge has not been locally applied or built. Do not jump ahead to patch 0029.
 
 Patches 0026–0027 have adapted patch artifacts and local checks for the modified int22 source hunks, but patch 0026's two new low-latency files were not fully applied locally; neither patch has been built or runtime-tested. Patch 0028 is intentionally excluded as documented above. Patches 0003–0013 still need a local sequential apply/build, and bridge-dependent patches 0018, 0022 and 0023 still need to be tested against the cumulative adapted bridge.
 
@@ -848,3 +848,17 @@ File:
 - RenderDoc cache seeding uses the same resolved file title ID, so normal and RenderDoc cache naming remain consistent.
 
 Classification: **exact int22 base blob and hunk contexts verified; no adaptation identified**. No local `git apply --check`, build, or cache persistence runtime test has been performed.
+
+
+### Patch 0017 — opt-in frame-rate limiter, hunk metadata corrected
+
+File:
+`Source/kyty-hybrid/0017-feat-add-opt-in-AstroHybrid-frame-rate-settings.patch`
+
+- All old-side hunk contexts match the pinned int22 files in `performanceOverlay.cpp`, `videoOut.cpp`, `videoOut.h` and `window.cpp`.
+- The limiter is opt-in via `ASTROHYBRID_FPS_LIMIT=30|60|120|unlimited`; unset means disabled. Ctrl+F2 cycles only when the setting was enabled at startup. The overlay and window title show the selected state.
+- The present-thread code uses the existing int22 `now_ticks`, `frequency`, `sleep_until` and zero-argument `Flip()` path. On an Immediate present mode, enabling the limiter also selects the absolute presentation loop.
+- Found and corrected two malformed unified-diff hunk counts: `videoOut.cpp` first addition hunk was 41 lines, not 45; `window.cpp` title hunk was 8 new lines, not 9. Fix commit: `07a55c0fa98833ed99277bbffcfcbb04ed584491`.
+- A subsequent full hunk-count parse reports zero errors.
+
+Classification: **int22 source contexts match; hunk metadata corrected; no local apply/build/runtime timing test**. Test cadence and queue behaviour before enabling on the target.
