@@ -53,7 +53,7 @@ index bb13f46..67c673f 100644
 diff --git a/src/hybrid/kytyGpuBridge.cpp b/src/hybrid/kytyGpuBridge.cpp
 --- a/src/hybrid/kytyGpuBridge.cpp
 +++ b/src/hybrid/kytyGpuBridge.cpp
-@@ -549,4 +549,10 @@ void RendererThread() {
+@@ -549,4 +549,11 @@ void RendererThread() {
  		Config::ConfigOptions options {};
  		options.screen_width  = EnvironmentSize("KYTY_GPU_WIDTH", options.screen_width);
  		options.screen_height = EnvironmentSize("KYTY_GPU_HEIGHT", options.screen_height);
