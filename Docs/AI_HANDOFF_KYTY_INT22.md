@@ -1427,3 +1427,17 @@ File:
 - The inspected Avalonia launcher files do not contain an `ANYPS5_GPU` assignment. The environment handoff from the actual launcher/host to the Kyty process therefore remains unverified and must be checked before claiming the picker works end to end.
 - Static review only: no local cumulative apply, Windows build, or GPU-selection runtime test.
 
+
+
+### Patch 0048 — retry failed buffer allocations in host/system memory
+
+File:
+`Source/kyty-hybrid/0048-fix-vram-place-a-buffer-that-does-not-fit-video-memo.patch`
+
+- Fork artifact is byte-for-byte identical to the immutable AstroHybrid v1.2.33 patch.
+- The int22 `streamBuffer.cpp` already includes `<atomic>` and `<cstdlib>`; the patch's debug counter and `strtoll` need no include changes. The constructor's allocation/retry context is present.
+- The fallback preserves the initial allocation attempt, releases retained memory, retries without the within-budget restriction, then tries `VMA_MEMORY_USAGE_AUTO_PREFER_HOST` with no required memory-property flags and host-coherent preference. It clears an explicit dedicated-allocation request for the final host-memory attempt. The original fatal check remains if all attempts fail.
+- `KYTY_DEBUG_FAIL_BUFFER_ALLOC=N` injects failures only for non-host-preferred attempts, so it exercises the video-memory retry/fallback path without forcing the final host attempt to fail.
+- The patch's blob preimage `27b15abb` differs from the pristine int22 file blob `f08e36b8`; the visible hunk context matches, but cumulative application still needs verification.
+- Static review only: no local `git apply --check`/`git am`, Windows build, or constrained-VRAM runtime test. Test BDA buffers, host-cached buffers, `KYTY_HOST_BUFFER_MB` interaction, injected failures, and confirm system-memory placement is logged and functional.
+
