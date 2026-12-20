@@ -1607,3 +1607,15 @@ File:
 - Non-negative `VkResult` values (including `VK_SUBOPTIMAL_KHR`) now return normally. Negative results are logged with both Vulkan-Hpp's symbolic name and the numeric code; `VK_ERROR_OUT_OF_DATE_KHR` is logged but not treated as fatal in this ImGui callback. Other errors remain fatal.
 - Static review only; no local apply/build or overlay resize/device-loss test. Verify out-of-date is handled by the main swapchain path and that genuine errors still reach the fatal check.
 
+
+
+### Patch 0063 — F6 fixed 60-Hz game-step toggle
+
+File:
+`Source/kyty-hybrid/0063-feat-physics-add-f6-live-60hz-fixed-physics-step-toggle.patch`
+
+- Depends on the earlier frame-rate/game-step patches (0017–0020 and 0032); its `videoOut.cpp` hunk is not applicable to pristine int22. The window hotkey hunk is independent of patches 0056/0060.
+- The toggle overrides the game's per-frame `fps`, `dt` and integer microseconds values to 60 Hz; it is not an independent physics thread. It only takes effect after the game-step EMA/address has initialized and only when `ASTROHYBRID_GAME_SPEED=1` enables the underlying writer.
+- Hardened the hotkey: F6 is Windows-only and now reports that the environment opt-in is required instead of logging “ON” while the game-step writer is disabled. This avoids swallowing F6 on non-Windows builds and avoids a misleading toggle state.
+- The fixed step intentionally overrides any configured game-speed percentage while active. Test at sub-60 rendering rates, toggle off/on, invalid/missing env values, and verify that the game's real-time step resumes when disabled. No local cumulative apply/build or runtime test yet.
+
