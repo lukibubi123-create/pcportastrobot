@@ -67,7 +67,8 @@ index 57d6f099..c24edd32 100644
 +			m_gyro_bias = {};
 +		}
 +		std::copy_n(gyro, 3, m_state.gyro.begin());
- 		// Mahony tilt correction; it adjusts orientation only, not the reported gyro sample.
+-		// Mahony tilt correction; heading is unobservable and reported gyro values stay raw.
++		// Mahony tilt correction; it adjusts orientation only, not the reported gyro sample.
  		auto        rate      = m_state.gyro;
  		const float magnitude = Length(m_state.accel);
 diff --git a/src/libs/gyroBias.h b/src/libs/gyroBias.h
