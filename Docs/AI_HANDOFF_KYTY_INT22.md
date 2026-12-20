@@ -1728,3 +1728,14 @@ File:
 - The defaulted `usage_out` parameter preserves existing call sites. `PoolPressure` still avoids making pressure decisions from usage when `VK_EXT_memory_budget` reporting is unavailable.
 - This touches the same `vma.cpp` budget code as the pending FSR reserve adaptation in patch 0055 and the allocator changes in 0058/0061; rebase those together before applying. No local cumulative apply/build or constrained-budget test.
 
+
+
+### Patch 0074 — reduce per-submission texture-GC overhead
+
+File:
+`Source/kyty-hybrid/0074-perf-texture-gc-submission-overhead.patch`
+
+- The budget-GC fast path is consistent with int22: `m_budget_frame` is initialized to `UINT64_MAX` and `RunBudgetGarbageCollector(frame)` marks the frame it handled. The first collection therefore still samples usage; later submissions in that frame reuse it unless a detailed profiler sample is requested.
+- Keeps `NoteFrameTick` on every submission so the live budget-GC switch retains recent frame history. The bounded legacy collector replaces its per-pass vector allocation with a 40-entry stack array; the current deletion cap is 40, so the fixed capacity is sufficient.
+- No semantic conflict identified with the pending 0073 VMA snapshot change. Static review only; no local apply/build or multi-submission profiling.
+
