@@ -33,9 +33,17 @@ Patch 0062 itself is a real, non-empty 9-line change to `systemOverlay.cpp`. The
 3. The README's exact application command expands to all 97 files.
 4. The README associates that command with tree hash `766ea2d05fe7a907e7e649ee9db83ed83e4d4b6e`.
 
-**Not yet independently verified:** running `git am` on a clean int21 checkout and checking whether the resulting `HEAD^{tree}` equals that hash. The GitHub API does not expose that unpushed resulting tree object, and this workspace cannot clone GitHub directly; I have therefore not claimed a successful reproduction.
+**CI test performed on a clean checkout of the pinned int21 commit:**
 
-The next decisive test must run the README's exact command on a clean clone of the pinned int21 commit, then record:
+- All 97 patch files applied successfully with `git am --keep-cr`.
+- Resulting commit count: `97`.
+- Resulting tree: `41636065e05e0b1ec023e4ebcb72f46a15439d4f`.
+- This does **not** match the README hash `766ea2d05fe7a907e7e649ee9db83ed83e4d4b6e`.
+- The proposed 64-file subset (0001–0061 and 0063–0065) also applies, but produces tree `35354e0a7a6bb94c828476337dad9b855208dfba`, not the README hash.
+
+So the all-97 series is mechanically applicable, but the README's provenance hash is not reproduced. The 64-patch interpretation is not validated either. The workflow now treats successful application of all 97 as the pass criterion and emits a warning for the unresolved hash discrepancy; it no longer conflates that discrepancy with a patch-application failure.
+
+The next decisive test must determine why the README hash differs (including checking the exact historical patch manifest and Git/submodule state), then record:
 - whether all 97 patches apply cleanly;
 - the resulting commit count;
 - `git rev-parse HEAD^{tree}`;
