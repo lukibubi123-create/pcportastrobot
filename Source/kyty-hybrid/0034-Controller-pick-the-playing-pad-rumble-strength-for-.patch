@@ -19,9 +19,9 @@ rumble.
 Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
 ---
  src/graphics/presentation/window/window.cpp | 3 +++
- src/libs/controller.cpp                     | 180 ++++++++++++++++++++++++++++++++++++++++++++++++-
+ src/libs/controller.cpp                     | 181 ++++++++++++++++++++++++++++++++++++++++++++++++-
  src/libs/controller.h                       | 2 ++
- 3 files changed, 185 insertions(+), 3 deletions(-)
+ 3 files changed, 186 insertions(+), 4 deletions(-)
 
 diff --git a/src/graphics/presentation/window/window.cpp b/src/graphics/presentation/window/window.cpp
 --- a/src/graphics/presentation/window/window.cpp
@@ -87,6 +87,14 @@ diff --git a/src/libs/controller.cpp b/src/libs/controller.cpp
  	if (!SDL_RumbleGamepad(pad, large, small, duration)) {
  		LOGF("\t rumble failed: %s\n", SDL_GetError());
  	}
+@@ -976,5 +1006,5 @@ void GameController::SetDevices(int active_id) {
+ 	const bool new_connected = active_id != -1;
+-	if (!m_connected && new_connected) {
++	if (new_connected) {
+ 		m_connected_count++;
+ 	}
+ 	m_active_id     = active_id;
+
 @@ -1157,6 +1187,140 @@ static void RefreshPlayers() {
  	}
  }
