@@ -9,7 +9,6 @@ Subject: [PATCH] perf: reuse clean read memo proof with commit epoch fast path
  2 files changed, 39 insertions(+), 11 deletions(-)
 
 diff --git a/src/graphics/host_gpu/renderer/cache/bufferCache.cpp b/src/graphics/host_gpu/renderer/cache/bufferCache.cpp
-index 44582ae..27479d6 100644
 --- a/src/graphics/host_gpu/renderer/cache/bufferCache.cpp
 +++ b/src/graphics/host_gpu/renderer/cache/bufferCache.cpp
 @@ -4943,14 +4943,19 @@ void BufferCache::PrintWrittenEpochSummary() {
