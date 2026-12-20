@@ -17,7 +17,7 @@ concurrency:
 
 jobs:
   apply-and-build-windows:
-    name: Validate patch syntax, apply 78 patches and build Windows tests
+    name: Validate patch syntax, apply 76 patches and build Windows tests
     runs-on: windows-2022
     timeout-minutes: 360
     steps:
@@ -81,6 +81,10 @@ jobs:
               '0076-perf-draw-prep-ready-head.patch',
               '0084-perf-draw-prep-zero-spin.patch'
             )
+            $deferredFsrPssr = @(
+              '0050-feat-upscale-AMD-FSR-through-the-AMD-FSR-SDK-2.4-run.patch',
+              '0051-fix-upscale-one-FSR-context-per-output-size-destroye.patch'
+            )
             $deferredDlssFrameGen = @(
               '0029-docs-hybrid-DLSS-needs-the-host-s-CUDA-address-windo.patch',
               '0030-feat-hybrid-opt-in-DLSS-Frame-Generation-through-Str.patch',
@@ -125,6 +129,15 @@ jobs:
                   throw 'Expected int22 batched-worker/handover implementation markers are missing.'
                 }
                 Write-Host "Deferred draw-prep concurrency rewrite against int22 batched workers: $name"; $deferred++; continue
+              }
+              if ($name -in $deferredFsrPssr) {
+                $renderPssr = Get-Content 'kyty/src/graphics/host_gpu/renderer/renderPssr.cpp' -Raw
+                $dlssSource = Get-Content 'kyty/src/graphics/host_gpu/renderer/dlss.cpp' -Raw
+                if (!$renderPssr.Contains('RenderExecutor::ProcessPssr') -or !$dlssSource.Contains('PSSR')) {
+                  throw 'Expected int22 PSSR entry points are missing.'
+                }
+                Write-Host "Deferred FSR SDK upscaler integration against int22 PSSR path: $name"
+                $deferred++; continue
               }
               if ($name -in $deferredDlssFrameGen) {
                 $renderPssr = Get-Content 'kyty/src/graphics/host_gpu/renderer/renderPssr.cpp' -Raw
@@ -189,7 +202,7 @@ jobs:
 
             Write-Host "Candidate patches: $($patchPaths.Count)"
             Write-Host "Deferred: $deferred; subsumed: $subsumed; already present: $alreadyPresent; Linux excluded: $excluded"
-            if ($patchPaths.Count -ne 78 -or $deferred -ne 13 -or $subsumed -ne 1 -or $alreadyPresent -ne 4 -or $excluded -ne 1) {
+            if ($patchPaths.Count -ne 76 -or $deferred -ne 15 -or $subsumed -ne 1 -or $alreadyPresent -ne 4 -or $excluded -ne 1) {
               throw 'Patch disposition counts do not match the reviewed ledger.'
             }
 
@@ -241,7 +254,7 @@ jobs:
             $tree = (git -C kyty rev-parse 'HEAD^{tree}').Trim()
             "Applied patch commits: $count" | Tee-Object -FilePath validation-logs\patch-result.txt
             "Resulting tree: $tree" | Tee-Object -FilePath validation-logs\patch-result.txt -Append
-            if ($count -ne 78) { throw "Expected 78 applied commits, got $count." }
+            if ($count -ne 76) { throw "Expected 76 applied commits, got $count." }
             git -C kyty status --short | Out-File validation-logs\kyty-status.txt
             git -C kyty format-patch --stdout dd9f9901dbafc5419a8f8e98b8bda0eb80492b2c..HEAD | Out-File -Encoding utf8 validation-logs\applied-series.patch
           }
