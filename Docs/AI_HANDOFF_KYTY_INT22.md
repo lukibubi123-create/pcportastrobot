@@ -21,7 +21,7 @@ This section supersedes older progress notes below where they disagree.
 - 0076/0084 draw-prep concurrency patches are deferred: int22's batched worker loop and Bookkeep handover are materially different from the simpler upstream loop these patches target.
 - 0061/0093 are adapted: draw guards preserve PassCensus, and the VMA budget fallback clears the budget flag before its unrestricted retry.
 - 0075/0077/0079/0080/0081/0083/0085 source-level patch replays pass.
-- 0018/0036 were rebased onto the expanded renderer options. The bridge chain through 0090 now replays; the pad-audio queue checks shutdown under its mutex, rejects implausible sample-rate/channel counts, and sanitizes non-finite samples before HID output. The motion relay resets its quaternion baseline when PadData.device_unique_data changes.
+- 0018/0036 were rebased onto the expanded renderer options. The bridge chain through 0090 now replays; the pad-audio queue checks shutdown under its mutex, rejects implausible sample-rate/channel counts, and sanitizes non-finite samples before HID output. The motion relay resets its quaternion baseline when Controller::GetActiveControllerId() changes.
 - These are source-level checks, not a full cumulative git am, Windows build, tests or runtime validation. Latest confirmed Actions run #62 (50651660494) failed at patch 0013 before build. The recent edits have not triggered another run. Finish the code review, then run one cumulative validation.
 - Do not use the older 92-candidate/2-already-present figures or old run #60 status in the historical notes as current state.
 
