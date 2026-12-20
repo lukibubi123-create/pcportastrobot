@@ -13,10 +13,7 @@ diff --git a/src/graphics/host_gpu/renderer/renderDraw.cpp b/src/graphics/host_g
 index 60a28536..506a7166 100644
 --- a/src/graphics/host_gpu/renderer/renderDraw.cpp
 +++ b/src/graphics/host_gpu/renderer/renderDraw.cpp
-@@ -3404,6 +3404,20 @@ static void LogDrawStateIfNeeded(const CommandBuffer& buffer, const DrawCallInfo
- 	                  draw.index_count, index_addr);
- }
- 
+@@ -1847,1 +1847,14 @@
 +static bool IsAbsurdDraw(uint32_t count, uint32_t instance_count, const char* kind) {
 +	constexpr uint64_t kMaxVertexInvocations = 1ull << 30;
 +	const uint64_t     invocations           = static_cast<uint64_t>(count) * instance_count;
@@ -31,9 +28,7 @@ index 60a28536..506a7166 100644
 +	return true;
 +}
 +
- static void EmitDrawPrimitives(const HW::UserConfig& ucfg, const CommandSink& vk_buffer,
-                                const DrawCallInfo& draw, const DrawEmitInfo& emit) {
- 	switch (ucfg.GetPrimType()) {
+ template <typename Sink>
 @@ -4882,7 +4896,8 @@ void RenderExecutor::DrawIndex(uint64_t submit_id, CommandBuffer& buffer,
  	// KYTY_DRAW_RUN: only a draw that records through the eligible path seeds the next continuation.
  	BeginDrawRun();
