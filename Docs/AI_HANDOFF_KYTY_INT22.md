@@ -701,7 +701,7 @@ User's gaming performance control is AstroHybrid v1.2.33. They found v1.2.34 wor
 
 ## Immediate next action
 
-Resume the numeric sequence at patch 0020. Patch 0007 has received a static API review; patch 0008 has been reduced to its one remaining independent test guard. Patches 0001 and 0002 are locally apply-checked and re-applied sequentially against the uploaded int22 snapshot; patch 0002's corrected tree matches the previous local application. Patches 0003–0006 have been reviewed against int22 APIs and adapted where noted, but the cumulative bridge has not been locally applied or built. Do not jump ahead to patch 0029.
+Resume the numeric sequence at patch 0021. Patch 0007 has received a static API review; patch 0008 has been reduced to its one remaining independent test guard. Patches 0001 and 0002 are locally apply-checked and re-applied sequentially against the uploaded int22 snapshot; patch 0002's corrected tree matches the previous local application. Patches 0003–0006 have been reviewed against int22 APIs and adapted where noted, but the cumulative bridge has not been locally applied or built. Do not jump ahead to patch 0029.
 
 Patches 0026–0027 have adapted patch artifacts and local checks for the modified int22 source hunks, but patch 0026's two new low-latency files were not fully applied locally; neither patch has been built or runtime-tested. Patch 0028 is intentionally excluded as documented above. Patches 0003–0013 still need a local sequential apply/build, and bridge-dependent patches 0018, 0022 and 0023 still need to be tested against the cumulative adapted bridge.
 
@@ -891,3 +891,25 @@ File:
 - This is game-specific memory mutation. Keep disabled by default; confirm the address against the exact Astro Bot executable/build and test pause/loading/scene transitions before enabling. The writable-block check does not prove that the memory still belongs to the expected game object after startup.
 
 Classification: **patch dependency and hunk metadata reviewed; no local apply, Windows build, or runtime validation**.
+
+
+### Patch 0020 — expanded frame rates and game-speed percentage validation
+
+File:
+`Source/kyty-hybrid/0020-feat-hybrid-35-50-55-90-FPS-limits-game-speed-percen.patch`
+
+- The videoOut hunk is based on patch 0019's output blob (`a4be81c`); the frame-limit arrays and GameStep structure extend that cumulative state.
+- Adds 35/50/55/90 FPS choices and changes the GameStep EMA/snap thresholds. The FPS choices remain opt-in through `ASTROHYBRID_FPS_LIMIT`.
+- Adds `ASTROHYBRID_GAME_SPEED_PERCENT` (25–150; default 100). A code-review bug was fixed: `strtod("nan")` can return NaN, and passing that through `std::clamp` would write NaN into the game's timing block. The patch now requires a parsed, finite, fully consumed value (trailing whitespace allowed); invalid input retains scale 1.0 and logs a warning.
+- The parser guard also rejects whitespace-only values. The patch's C escape sequences were normalized to actual C escapes (`'\\t'`, `'\\0'`, `"\\n"` in the patch representation, one backslash in the resulting C++ source).
+- The hunk count and diffstat were corrected after the added validation lines. Current parse: 0 hunk-count errors; 23 insertions / 12 deletions.
+
+Fix commits:
+`e5c81cac9c4752ce5c88b6340cf94480ba6ab72c`
+`5d24e53d7af7dc2bdbfcfb60d637cccee6a13827`
+`8d870b7b743d24af5af0dcb8c2513f4105d71c79`
+`67416f3e31bdbef855bac3e01cf97af311ed7627`
+`c99c8e2097fabe70aaedf265e69098f52af8310f`
+`2bd64a932b0dd53e45e8c8ed3acab94b5d879445`
+
+No local apply, Windows build, or game-speed runtime test has been performed. Keep game-speed control disabled unless the exact target executable's memory block is confirmed.
