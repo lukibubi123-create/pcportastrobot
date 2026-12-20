@@ -1772,3 +1772,14 @@ File:
 - The existing bounds check (`size == 0`, address limit and subtraction-based overflow guard) runs before computing the last region, so the new `vaddr + size - 1` remains safe.
 - Added tests cover one-byte ranges at both sides of a region boundary, a two-region sum, zero length and out-of-range spans for both ordinary and dirtied signatures. No semantic change identified; no local test run.
 
+
+
+### Patch 0078 — reuse shader-data vector storage
+
+File:
+`Source/kyty-hybrid/0078-perf-draw-prep-shader-data-reuse.patch`
+
+- Reuses the existing `shader_data` vector size/capacity and writes the user-data prefix directly, then zeroes the remaining words once. This is equivalent to append-then-resize-then-zero: only the prefix before `memory_offset_dword` survives in the previous implementation.
+- The existing validation loop checks every user-data register against `program.user_data_base` and `resources.user_data.size()` before the new direct indexing, so the fast path does not remove bounds protection.
+- No semantic change identified; no local apply/build or allocation benchmark.
+
