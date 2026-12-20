@@ -18,7 +18,7 @@ This follows the int22 fixes and is adapted to the pinned int21 patch series.
 diff --git a/src/graphics/host_gpu/regionManager.h b/src/graphics/host_gpu/regionManager.h
 --- a/src/graphics/host_gpu/regionManager.h
 +++ b/src/graphics/host_gpu/regionManager.h
-@@ -57,6 +57,9 @@ class TrackingSpinLock final {
+@@ -57,5 +57,8 @@ class TrackingSpinLock final {
  		m_owner.store(thread, std::memory_order_relaxed);
  	}
 +	[[nodiscard]] bool IsOwnedByCurrentThread() const noexcept {
@@ -30,7 +30,7 @@ diff --git a/src/graphics/host_gpu/regionManager.h b/src/graphics/host_gpu/regio
 diff --git a/src/graphics/host_gpu/renderer/cache/textureCache.cpp b/src/graphics/host_gpu/renderer/cache/textureCache.cpp
 --- a/src/graphics/host_gpu/renderer/cache/textureCache.cpp
 +++ b/src/graphics/host_gpu/renderer/cache/textureCache.cpp
-@@ -11613,11 +11613,16 @@ uint64_t TextureCache::RelieveMemoryPressure(uint64_t bytes) {
+@@ -11613,5 +11613,10 @@ uint64_t TextureCache::RelieveMemoryPressure(uint64_t bytes) {
 -	if (!m_lock.try_lock()) {
 +	// Image allocation can call this callback from FindImage/InsertImage while this thread
 +	// already owns m_lock. Reuse that ownership; only acquire/release it when needed.
@@ -43,7 +43,7 @@ diff --git a/src/graphics/host_gpu/renderer/cache/textureCache.cpp b/src/graphic
 +	if (!already_locked) {
 +		m_lock.unlock();
 +	}
-@@ -11655,20 +11660,26 @@ uint64_t TextureCache::RetireUnusedImages(uint64_t frame, uint64_t min_age, size_t max_count,
+@@ -11655,19 +11660,25 @@ uint64_t TextureCache::RetireUnusedImages(uint64_t frame, uint64_t min_age, size_t max_count,
  	}
  	const auto           limit_tick = std::prev(newer)->second;
 -	std::vector<ImageId> candidates;
