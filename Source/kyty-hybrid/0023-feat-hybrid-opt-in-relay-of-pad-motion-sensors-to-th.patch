@@ -9,9 +9,9 @@ to the host's pad library through the new publish_pad_motion callback.
 
 Co-Authored-By: Claude Fable 5.2 <noreply@anthropic.com>
 ---
- src/hybrid/kytyGpuApi.h      | 13 ++++++++++++-
- src/hybrid/kytyGpuBridge.cpp | 24 ++++++++++++++++++++++++
- 2 files changed, 36 insertions(+), 1 deletion(-)
+ src/hybrid/kytyGpuApi.h     | 13 ++++++++++++-
+ src/hybrid/kytyGpuBridge.cpp | 62 ++++++++++++++++++++++++++++++++++++++++++++-------------------
+ 2 files changed, 55 insertions(+), 20 deletions(-)
 
 diff --git a/src/hybrid/kytyGpuApi.h b/src/hybrid/kytyGpuApi.h
 
