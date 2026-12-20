@@ -32,7 +32,7 @@ index 0000000..b2b4815
 +[[nodiscard]] inline bool ReadSwitch(const char* name, const char* what) {
 +	const auto* value = std::getenv(name);
 +	const bool  on    = value != nullptr && std::strcmp(value, "1") == 0;
-+	std::printf("AstroHybrid: %s=%d (%s)\\n", name, on ? 1 : 0, what);
++	std::printf("AstroHybrid: %s=%d (%s)\n", name, on ? 1 : 0, what);
 +	std::fflush(stdout);
 +	return on;
 +}
@@ -87,7 +87,7 @@ index 7a60bdb..760a4b6 100644
 +			static std::atomic<uint64_t> skipped {0};
 +			const auto                   count = skipped.fetch_add(1, std::memory_order_relaxed) + 1;
 +			if ((count & 0xfffu) == 0) {
-+				std::printf("AstroHybrid OPT_1: %" PRIu64 " settled spans skipped host_lock\\n", count);
++				std::printf("AstroHybrid OPT_1: %" PRIu64 " settled spans skipped host_lock\n", count);
 +				std::fflush(stdout);
 +			}
 +			return 0;
@@ -118,7 +118,7 @@ index 0363635..d86c52b 100644
 -	static const bool enabled = [] {
 -		const auto* value = std::getenv("ASTROHYBRID_OPT_1");
 -		const bool  on    = value != nullptr && std::strcmp(value, "1") == 0;
--		std::printf("AstroHybrid: ASTROHYBRID_OPT_1=%d (texture binding memo default %u entries)\\n", on ? 1 : 0,
+-		std::printf("AstroHybrid: ASTROHYBRID_OPT_1=%d (texture binding memo default %u entries)\n", on ? 1 : 0,
 -		            on ? 32768u : 4096u);
 -		return on;
 -	}();
