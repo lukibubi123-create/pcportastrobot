@@ -701,7 +701,7 @@ User's gaming performance control is AstroHybrid v1.2.33. They found v1.2.34 wor
 
 ## Immediate next action
 
-Resume the numeric sequence at patch 0042. Patch 0007 has received a static API review; patch 0008 has been reduced to its one remaining independent test guard. Patches 0001 and 0002 are locally apply-checked and re-applied sequentially against the uploaded int22 snapshot; patch 0002's corrected tree matches the previous local application. Patches 0003–0006 have been reviewed against int22 APIs and adapted where noted, but the cumulative bridge has not been locally applied or built. Do not jump ahead to patch 0029.
+Resume the numeric sequence at patch 0043. Patch 0007 has received a static API review; patch 0008 has been reduced to its one remaining independent test guard. Patches 0001 and 0002 are locally apply-checked and re-applied sequentially against the uploaded int22 snapshot; patch 0002's corrected tree matches the previous local application. Patches 0003–0006 have been reviewed against int22 APIs and adapted where noted, but the cumulative bridge has not been locally applied or built. Do not jump ahead to patch 0029.
 
 Patches 0026–0027 have adapted patch artifacts and local checks for the modified int22 source hunks, but patch 0026's two new low-latency files were not fully applied locally; neither patch has been built or runtime-tested. Patch 0028 is intentionally excluded as documented above. Patches 0003–0013 still need a local sequential apply/build, and bridge-dependent patches 0018, 0022 and 0023 still need to be tested against the cumulative adapted bridge.
 
@@ -1287,3 +1287,29 @@ Fix commits:
 `41926f81f864286d5da52291dc2647f43b82125e`
 `5ac11408e9032b9e5b0eefc181cf536fedfcdca2`
 `03a87db997712f7d24b570f3eeceb4699fea7c26`
+
+
+### Patch 0042 — Switch Bluetooth input/gyro stutter and HID stalls
+
+File:
+`Source/kyty-hybrid/0042-fix-controller-avoid-Switch-BT-gyro-stutter-and-in.patch`
+
+- Reordered patch 0034's controller hunks and rebased their line offsets to the actual int22 layout first; its `SetDevices` hunk is earlier in the int22 file than the rumble helpers, despite the old patch's order.
+- Preserved the hybrid host LED relay introduced by patch 0034: all new RGB-capability checks call `SetHostPadLED`, not SDL directly. Switch-type detection uses explicit SDL enum comparisons, not a numeric enum range.
+- Preserved int22's additional `TriggerEffectIntensityPercent()` multiplier when moving trigger-effect construction out of the controller mutex; applied it in both `CycleSetting` and `SetTriggerEffect`.
+- Controller changes: atomic active-controller id; snapshot vibration state under `m_mutex` then send HID outside it; build trigger effects under the lock and dispatch outside it; avoid the Switch Pro home-light command; skip LED operations on pads without RGB LED capability; rate-limit nonzero Switch rumble updates to one per 45 ms while keeping zero/stop immediate; coalesce unread sensor-only state updates into the latest ring entry.
+- Input pump changes: factor cursor/focus handling into `FinishHostEvent`; add `HostInputDrainEvent` using `SDL_PeepEvents` rather than calling `SDL_WaitEventTimeout(..., 0)` for every high-rate sensor event; after each normal event, drain up to 1024 already-pumped events.
+- Sequential in-memory application succeeded:
+  - `controller.cpp`: int22 -> 0007 -> 0013 -> 0023 -> 0034 -> 0042 (all hunks matched).
+  - `hostInput.cpp` and `hostInput.h`: int22 -> 0042 (all hunks matched).
+  - `window.cpp`: int22 -> 0034 -> 0042 (all hunks matched).
+- Hunk parser: zero errors; 208 insertions / 100 deletions. No build or physical controller runtime test yet.
+- Risks/tests: verify SDL's RGB LED property on the bundled SDL3 version; Switch Pro Bluetooth gyro bursts and rumble/LED response latency; ensure zero rumble is immediate; verify multiple connected pads; verify sensor ring does not drop button/touch transitions; check window close/focus-loss and cursor hide while draining events. The 45 ms Switch rumble limiter is global, so simultaneous Switch controllers share the throttle; this is acceptable for the single-player target but is a multi-controller limitation.
+
+Fix commits:
+`e6cf7721890404bd82242545619e442feb6f2d8d`
+`6683b7f11790b4d178788562d2d75b9f9a980213`
+`6e662c4b7af05841d2ab82f607b0a60fe27e00bf`
+`879642c0887b42d9ed26db59c5e6ae7edd4ffdd9`
+`bd2b84aefcce9106ef5e3c5a98f8c1e0ba4e554d`
+`8ad8ff912334b8acac9779d7722c1010ab85232a`
