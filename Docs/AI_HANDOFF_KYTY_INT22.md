@@ -1739,3 +1739,14 @@ File:
 - Keeps `NoteFrameTick` on every submission so the live budget-GC switch retains recent frame history. The bounded legacy collector replaces its per-pass vector allocation with a 40-entry stack array; the current deletion cap is 40, so the fixed capacity is sufficient.
 - No semantic conflict identified with the pending 0073 VMA snapshot change. Static review only; no local apply/build or multi-submission profiling.
 
+
+
+### Patch 0075 — texture memo fast slot indexing and hint rejection
+
+File:
+`Source/kyty-hybrid/0075-perf-texture-memo-fast-slot.patch`
+
+- Adds a power-of-two mask path for memo slot indexing, retaining modulo for user-configured non-power-of-two counts. int22's `SlotCount()` clamps valid counts to 64 through (2^{22}), so the mask path cannot underflow on a zero count.
+- The hint lookup rejects an odd sequence or empty published tag before packing the key, then stops at the first key-word mismatch. This avoids unnecessary key packing and atomic loads on empty/mismatching entries; the existing sequence validation protocol is retained.
+- No semantic change identified. Static review only; benchmark hit/miss ratios and verify concurrent Record/FindHint behavior in the cumulative build.
+
