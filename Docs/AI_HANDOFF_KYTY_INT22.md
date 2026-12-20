@@ -701,7 +701,7 @@ User's gaming performance control is AstroHybrid v1.2.33. They found v1.2.34 wor
 
 ## Immediate next action
 
-Resume the numeric sequence at patch 0021. Patch 0007 has received a static API review; patch 0008 has been reduced to its one remaining independent test guard. Patches 0001 and 0002 are locally apply-checked and re-applied sequentially against the uploaded int22 snapshot; patch 0002's corrected tree matches the previous local application. Patches 0003–0006 have been reviewed against int22 APIs and adapted where noted, but the cumulative bridge has not been locally applied or built. Do not jump ahead to patch 0029.
+Resume the numeric sequence at patch 0022. Patch 0007 has received a static API review; patch 0008 has been reduced to its one remaining independent test guard. Patches 0001 and 0002 are locally apply-checked and re-applied sequentially against the uploaded int22 snapshot; patch 0002's corrected tree matches the previous local application. Patches 0003–0006 have been reviewed against int22 APIs and adapted where noted, but the cumulative bridge has not been locally applied or built. Do not jump ahead to patch 0029.
 
 Patches 0026–0027 have adapted patch artifacts and local checks for the modified int22 source hunks, but patch 0026's two new low-latency files were not fully applied locally; neither patch has been built or runtime-tested. Patch 0028 is intentionally excluded as documented above. Patches 0003–0013 still need a local sequential apply/build, and bridge-dependent patches 0018, 0022 and 0023 still need to be tested against the cumulative adapted bridge.
 
@@ -913,3 +913,21 @@ Fix commits:
 `2bd64a932b0dd53e45e8c8ed3acab94b5d879445`
 
 No local apply, Windows build, or game-speed runtime test has been performed. Keep game-speed control disabled unless the exact target executable's memory block is confirmed.
+
+
+### Patch 0021 — overlay start modes and fixed window title
+
+File:
+`Source/kyty-hybrid/0021-feat-hybrid-ASTROHYBRID_WINDOW_TITLE-and-ASTROHYBRID.patch`
+
+- Both source files' hunk contexts match the pinned int22 files; the base blobs correspond to the output of patch 0017 (`performanceOverlay.cpp` `3887dd1`, `window.cpp` `9e724a2`).
+- `ASTROHYBRID_OVERLAY=fps|compact|full` selects the startup overlay mode. The mode is initialized once on first overlay query; F2/Shift+F2 continue to work, with Shift+F2 promoting FPS-only mode to compact details.
+- `ASTROHYBRID_WINDOW_TITLE` replaces the diagnostic title when nonempty. `window.cpp` already includes `<cstdlib>`, so `std::getenv` needs no include adaptation.
+- Corrected the window-title hunk count (7 old lines, not 6) and diffstat (41 insertions, 3 deletions across two files). The patch now parses with zero hunk-count errors.
+
+Fix commits:
+`2115f4656d24cb479aea2020f3c1b6748f0e91e4`
+`d0ff976eef703c0d102c7af1908f3e2f56dee443`
+`49d38c6f5738ea2bd12886bb846433fc4d3e5ce9`
+
+No local cumulative apply, compile, or UI runtime test has been performed.
