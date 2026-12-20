@@ -316,8 +316,8 @@ index 0b24e296..d7d15b43 100644
 +	// If the directory doesn't exist, create it with a default block size.
 +	// This handles game versions (like 01.007.000) that call SaveDataTransferringMount
 +	// before the save directory has been created by SaveDataMount3.
- 	bool created = false;
-	if (!Common::File::IsDirectoryExisting(mount_dir)) {
++	bool created = false;
+ 	if (!Common::File::IsDirectoryExisting(mount_dir)) {
 -		return SAVE_DATA_ERROR_NOT_FOUND;
 +		constexpr uint64_t default_blocks = 256; // Reasonable default for game saves
 +		if (default_blocks < SAVE_DATA_BLOCKS_MIN || default_blocks > SAVE_DATA_BLOCKS_MAX) {
