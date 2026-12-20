@@ -1806,3 +1806,14 @@ File:
 - Read-only bindings now skip `ResolveWrittenRanges`. int22's helper explicitly returns `nullptr` for `!resource.written`, so bypassing it is equivalent and avoids needless write-proof work. Writable bindings retain the existing proof and timing path.
 - Static review only; no local apply/build or buffer-prefetch/write-range profiling.
 
+
+
+### Patch 0081 — descriptor-set reuse array fast path
+
+File:
+`Source/kyty-hybrid/0081-perf-descriptor-reuse-array-fastpath.patch`
+
+- Hashing now classifies each write's descriptor type once, then processes its buffer or image array while preserving the original field-mixing order.
+- Matching bounds-checks each whole array slice once and uses `std::equal` with Vulkan-Hpp equality (not raw bytes/padding). The running indices start at zero and each prior slice is bounded before increment, so `size() - index` cannot underflow in the normal invariant; `Supported()` rejects null info pointers and unsupported writes before comparison.
+- No descriptor identity or hash semantics change identified. Static review only; no local apply/build or descriptor-reuse collision test.
+
