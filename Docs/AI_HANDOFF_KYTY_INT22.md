@@ -1839,3 +1839,14 @@ File:
 - Alignment 1 and already-aligned values correctly produce zero padding. Zero alignment is handled by the existing earlier branch; non-power-of-two alignment retains `Common::AlignUp` and its overflow check.
 - No semantic change identified. Static review only; add boundary tests for powers of two, non-powers of two and near-`UINT64_MAX` before claiming validation.
 
+
+
+### Patch 0084 — honor zero-spin draw-prep worker settings
+
+File:
+`Source/kyty-hybrid/0084-perf-draw-prep-zero-spin.patch`
+
+- When the selected hot/cold spin limit is zero, workers skip the clock read, relax instruction and spin counter entirely and proceed directly to the existing park path. Nonzero spin behavior is unchanged.
+- The setting is sampled once per worker as before; the patch does not change hot/cold classification or wake predicates.
+- Adds a 10,000-item zero-spin pipeline test with cold-token mode, checking ordered exactly-once preparation. Static review only; no local test run or CPU-usage benchmark.
+
