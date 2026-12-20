@@ -293,6 +293,26 @@ Validation:
 - Repeated `git apply --check` after simulating patch 0011's two `drawPrep.cpp` changes (new include and worker-priority call) also passed, confirming the patch 0015 hunks remain disjoint.
 - No build or runtime test has been performed.
 
+
+### Patch 0016
+
+Original:
+`Source/kyty-hybrid/0016-fix-hybrid-enable-persistent-graphics-caches-with-a-.patch`
+
+**Int22 adaptation required** because int22 already centralizes persistent cache filenames in `PipelineCacheFileStem()` and has RenderDoc-specific cache seeding:
+- Added `PipelineCacheFileTitleId()`, preferring real loader metadata and falling back only for cache filenames to validated `ASTROHYBRID_CACHE_TITLE_ID=PPSAxxxxx`.
+- Changed `PipelineCacheFileStem()` to use that helper, preserving the existing `.renderdoc` suffix behavior for driver, program, shader-precompile and pipeline-journal files.
+- Updated `SeedRenderDocCacheFile()` to locate the normal cache using the same fallback title ID.
+- Kept `PipelineCacheTitleId()` unchanged for game filesystem / pipeline-list operations that require actual loader metadata; the environment override does not pretend Kyty owns those mounts.
+
+Patch artifact commit:
+`704ac6803e77dc359168d3953280af691d96a669`
+
+Validation:
+- `git diff --check` passed.
+- On a clean worktree based on the int22 source after patch 0015, the adapted patch passed `git apply --check` and `git am --keep-cr`.
+- No build or persistent-cache runtime test has been performed.
+
 ## Existing workflow history
 
 Workflow:
@@ -330,4 +350,4 @@ User's gaming performance control is AstroHybrid v1.2.33. They found v1.2.34 wor
 
 ## Immediate next action
 
-Continue with patch 0016 against the cumulative int22 source state. Patches 0003–0013 still need a local sequential apply/build. Patches 0006, 0014 and 0015 have int22-specific adaptations and have passed their stated isolated/cumulative worktree apply checks; full-series validation and Windows build remain outstanding. Keep the port ledger precise and do not claim a full build. Maintain this progress ledger after each meaningful result. Do not mark the port complete until the full stack applies, the resulting source builds, and runtime tests are recorded.
+Continue with patch 0017 against the cumulative int22 source state. Patches 0003–0013 still need a local sequential apply/build. Patches 0006, 0014, 0015 and 0016 have int22-specific adaptations and have passed their stated isolated/cumulative worktree apply checks; full-series validation and Windows build remain outstanding. Keep the port ledger precise and do not claim a full build. Maintain this progress ledger after each meaningful result. Do not mark the port complete until the full stack applies, the resulting source builds, and runtime tests are recorded.
