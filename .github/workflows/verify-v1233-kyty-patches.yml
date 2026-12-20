@@ -82,7 +82,9 @@ jobs:
             fi
             if [[ "$name" == "$subsumed_xess_guard" ]]; then
               test -f "$GITHUB_WORKSPACE/port/Source/kyty-hybrid/$deferred_xess"
-              echo "Subsumed by the Windows/runtime guard folded into deferred patch 0070: $name"
+              grep -q 'defined(_WIN32) && __has_include' "$GITHUB_WORKSPACE/port/Source/kyty-hybrid/$deferred_xess"
+              grep -q 'Xess::Shutdown();' "$GITHUB_WORKSPACE/port/Source/kyty-hybrid/$deferred_xess"
+              echo "Subsumed by the Windows/runtime guard and teardown folded into deferred patch 0070: $name"
               ((subsumed_count+=1))
               continue
             fi
