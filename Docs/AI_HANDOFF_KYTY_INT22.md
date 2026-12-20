@@ -691,7 +691,7 @@ Current workflow behaviour:
 - Applies the selected patches to pinned int22 commit `dd9f9901dbafc5419a8f8e98b8bda0eb80492b2c`.
 - Uses the current disposition ledger: 76 candidate patches, 15 deferred (0028/0029/0030/0031/0033/0040/0050/0051/0052/0055/0070/0071/0076/0084/0089), 1 subsumed (0072), 4 already present (0011/0094/0095/0097), and 1 Linux-specific exclusion (0068).
 - Verifies int22's existing DLSS/PSSR implementation before deferring 0028/0070, and verifies the CoreBudget implementation before skipping 0097.
-- It is **manual-dispatch only** until the 78 candidate patches have passed local sequential validation. Do not trigger it yet.
+- It is **manual-dispatch only** until the 76 candidate patches have passed local sequential validation. Do not trigger it yet.
 
 Historical failures:
 - Earlier int22 run #10 failed at patch 0001 because the first adaptation was malformed. Patch 0001 was subsequently corrected and locally checked.
@@ -2032,7 +2032,7 @@ File:
 
 ## Current continuation update (2026-12-20)
 
-The current disposition ledger is **78 candidate patches**, 13 deferred (0028/0029/0030/0031/0033/0040/0052/0055/0070/0071/0076/0084/0089), 1 subsumed (0072), 4 already present (0011/0094/0095/0097), and 1 Linux-only exclusion (0068). This supersedes older 91/92-candidate statements above.
+The current disposition ledger is **76 candidate patches**, 15 deferred (0028/0029/0030/0031/0033/0040/0050/0051/0052/0055/0070/0071/0076/0084/0089), 1 subsumed (0072), 4 already present (0011/0094/0095/0097), and 1 Linux-only exclusion (0068). This supersedes older 91/92-candidate statements above.
 
 Run #56 (`50650545870`) checked out the pinned int22 base and all manifests, then failed while applying the ABI 1.4 pad-output patch `0013` (git-am sequence item 12). No build ran. Inspection of the failure artifact found two issues in the patch itself: unchanged trigger commands could be cleared on every poll, and the trigger loop was missing a closing brace. Both were corrected. The patch's ABI-size hunk was narrowed and all hunk line counts/offsets were reconciled; a programmatic hunk-count check now passes. These corrections are **not yet validated** by a successful apply/build.
 
