@@ -6,7 +6,7 @@ Updated: 2026-12-20
 
 - Repository: `lukibubi123-create/KytyInt22`
 - Branch: `ci/linux-release/u59-windows-20261118-int22`
-- Current head: `6d368aecafd2c5fe227643ade2983d352cdfab30`
+- Current head: `fd989dfdedc0e4ae38453c4c4aba9cd3b72a52bb`
 - Starting base: `85594a563b4c35b3d4f4cb05ceb828b7801d2732`
 - Patch source: `lukibubi123-create/pcportastrobot:Source/kyty-hybrid/`
 
@@ -31,6 +31,14 @@ Updated: 2026-12-20
 - Patches 0001/0002 produced the expected resulting blob IDs for the touched files.
 - The 82-entry GPU NID table was checked against int22's AGC, AGC-driver, and VideoOut registrations: all 80 Kyty-bound NIDs were found; two entries are host callback bridges.
 - Several later patch hunks matched uniquely in the retrieved int22 files. Some resulting blob IDs differ from the patch metadata, so those files still require a local diff review; do not treat prefix/context matches as proof of full equivalence.
+
+## Follow-up audit fixes (2026-12-20)
+
+- Writable-binding memo fast-path hit now calls `PreserveImagesForGpuWrite` for the whole binding or each narrowed written range. The normal writable path already did this; omitting it on a memo hit could leave overlapping image-cache content stale. Commit: `eacc3a8d5c273935d1533545643cf34503b8c47f`.
+- NVIDIA low-latency integration now destroys its timeline semaphore during renderer teardown, after device idle and before `vkDestroyDevice`. Commit: `fd989dfdedc0e4ae38453c4c4aba9cd3b72a52bb`.
+- Audited every `m_gpu_modified_ranges.Subtract` in `bufferCache.cpp`: all five removal sites increment the fast-path invalidation generation before subtracting.
+- Confirmed `VK_KHR_present_id` is enabled through `VkPhysicalDevicePresentIdFeaturesKHR` in the device-create pNext chain when the optional low-latency extension is selected.
+- Both experimental features remain opt-in; low latency is off unless `ASTROHYBRID_LOW_LATENCY=1|measure`, and the writable binding memo is off unless `ASTROHYBRID_COMMIT_EPOCH_FASTPATH` is set.
 
 ## Validation still outstanding
 
