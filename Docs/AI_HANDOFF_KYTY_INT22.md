@@ -1509,3 +1509,16 @@ File:
 - Bias state is reset on active-controller changes; the filter uses smoothed acceleration and a one-second still window, then subtracts the learned offset before Mahony correction.
 - No local cumulative apply/build or physical-controller test yet. Test a stationary Switch Pro Controller with known offset, a deliberate steady yaw rotation above 1 deg/s (must not calibrate), slow movement below the documented threshold, sensor gaps, and controller disconnect/reconnect.
 
+
+
+### Patch 0055 — AMD FSR frame generation
+
+File:
+`Source/kyty-hybrid/0055-feat-framegen-AMD-FSR-frame-generation-through-the-A.patch`
+
+- Fork artifact is byte-for-byte identical to the immutable v1.2.33 original.
+- **Major int22 adaptation required; do not apply mechanically.** This 1,700+ line feature depends on the FSR backend/build integration from 0050–0051 and the older renderer hooks in `dlss.cpp`, `frameGen.cpp`, `renderDraw.cpp`, and `render.h`. int22's DLSS/PSSR path is structurally different: its PSSR request is processed in `renderPssr.cpp`, and the old `TryDlssUpscale`/prepared-binding hooks are absent.
+- It also replaces the swapchain's creation, image enumeration, acquire and present paths with FFX frame-interpolation swapchain calls; int22's `swapchain.cpp` has a different presentation/acquire/present implementation and needs a semantic review, not just refreshed line numbers.
+- The intended architecture is to keep frame generation separate from the FSR upscaler, but share the FFX runtime loader/device context and use int22's PSSR request for depth/motion inputs. Preserve int22's queue mutex, submission/present ordering, command-scheduler lifetimes, low-latency behavior, and existing swapchain recovery paths. The extra three graphics-family queues and additional VRAM reserve need capability and budget checks.
+- Patch 0055's CMake and renderer hunks depend on the 0050/0052 outputs; its Vulkan-window hunk follows patch 0047's output. No source changes or apply tests have been made. This remains an in-scope feature port, not an exclusion/defer decision.
+
