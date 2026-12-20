@@ -18,3 +18,4 @@ patch-0005-generator-hunk-count-14-17
 
 ledger-89-candidates-4-present
 Re-run patch validation after correcting final 0005 hunk counts.
+Re-run validation after anchoring ABI 1.4 hunk context.
