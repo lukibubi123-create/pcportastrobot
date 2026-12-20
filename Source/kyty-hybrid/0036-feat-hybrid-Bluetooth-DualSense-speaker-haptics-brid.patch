@@ -142,7 +142,7 @@ index 8f4a8b97..b8628fcd 100644
 +                                                         const void* data, uint32_t frames,
 +                                                         uint32_t channels, int is_float,
 +                                                         float gain) {
-+	if (data == nullptr || frames == 0 || channels == 0 || freq == 0) {
++	if (data == nullptr || frames == 0 || channels == 0 || channels > 8 || freq == 0 || freq > 192000) {
 +		return 0;
 +	}
 +	std::lock_guard lock(g_pad_audio_mutex);
@@ -305,7 +305,7 @@ index d72789c0..21d01299 100644
  	if (!wireless && !CanUseDevice(controller)) {
  		CloseDevice(stream);
  		stream->next_check = 0; // Look for the device as soon as a DualSense is active again.
-@@ -417,12 +435,24 @@ uint64_t Queue(Stream* stream, int controller, const void* data, uint32_t frames
+@@ -417,12 +435,27 @@ uint64_t Queue(Stream* stream, int controller, const void* data, uint32_t frames
  	stream->buffer.assign(static_cast<size_t>(frames) * output_channels, 0.0f);
  	bool audible = false;
  	for (uint32_t frame = 0; frame < frames; frame++) {
@@ -316,6 +316,9 @@ index d72789c0..21d01299 100644
  			float      value  = is_float ? static_cast<const float*>(data)[index]
  			                             : static_cast<const int16_t*>(data)[index] / 32768.0f;
  			value *= volume[src_ch] / 32768.0f * gain * (gains != nullptr ? gains[src_ch] : 1.0f);
++			if (!std::isfinite(value)) {
++				value = 0.0f;
++			}
 +			values[ch] = value;
 +		}
 +		if (stream->speaker && channels >= 2) {
