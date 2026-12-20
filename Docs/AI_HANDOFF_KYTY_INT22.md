@@ -701,7 +701,7 @@ User's gaming performance control is AstroHybrid v1.2.33. They found v1.2.34 wor
 
 ## Immediate next action
 
-Resume the numeric sequence at patch 0019. Patch 0007 has received a static API review; patch 0008 has been reduced to its one remaining independent test guard. Patches 0001 and 0002 are locally apply-checked and re-applied sequentially against the uploaded int22 snapshot; patch 0002's corrected tree matches the previous local application. Patches 0003–0006 have been reviewed against int22 APIs and adapted where noted, but the cumulative bridge has not been locally applied or built. Do not jump ahead to patch 0029.
+Resume the numeric sequence at patch 0020. Patch 0007 has received a static API review; patch 0008 has been reduced to its one remaining independent test guard. Patches 0001 and 0002 are locally apply-checked and re-applied sequentially against the uploaded int22 snapshot; patch 0002's corrected tree matches the previous local application. Patches 0003–0006 have been reviewed against int22 APIs and adapted where noted, but the cumulative bridge has not been locally applied or built. Do not jump ahead to patch 0029.
 
 Patches 0026–0027 have adapted patch artifacts and local checks for the modified int22 source hunks, but patch 0026's two new low-latency files were not fully applied locally; neither patch has been built or runtime-tested. Patch 0028 is intentionally excluded as documented above. Patches 0003–0013 still need a local sequential apply/build, and bridge-dependent patches 0018, 0022 and 0023 still need to be tested against the cumulative adapted bridge.
 
@@ -877,3 +877,17 @@ File:
 - Re-parsing the full patch now reports zero hunk-count errors.
 
 Classification: **patch dependency chain reviewed and hunk metadata corrected; no local cumulative apply/build or frame-pacing runtime test**.
+
+
+### Patch 0019 — opt-in real-time game-step adjustment
+
+File:
+`Source/kyty-hybrid/0019-feat-hybrid-opt-in-real-time-game-step-ASTROHYBRID_G.patch`
+
+- The patch is based on patch 0018's `videoOut.cpp` output blob (`67c673f`) and adds Windows-only frame-rate block validation/update logic to the existing flip path.
+- `ASTROHYBRID_GAME_SPEED` is opt-in and defaults off. The candidate block is checked with `VirtualQuery`, committed/writable protection, region extent, a plausible 10–240 Hz rate, and the reciprocal dt relation before any write. `ASTROHYBRID_GAME_STEP_ADDR` overrides the game-specific address.
+- The measured flip rate is EMA-smoothed, clamped to 20–120 Hz, and snaps to the selected limiter rate when within 4%. The FPS, dt and microseconds fields are updated together on each accepted flip.
+- Found and corrected a malformed hunk count in the flip integration (7 old lines, not 6). Fix commit: `3e52e68ff203d3a011452be632871fe8a84e6d78`. Full patch hunk-count parse now reports zero errors.
+- This is game-specific memory mutation. Keep disabled by default; confirm the address against the exact Astro Bot executable/build and test pause/loading/scene transitions before enabling. The writable-block check does not prove that the memory still belongs to the expected game object after startup.
+
+Classification: **patch dependency and hunk metadata reviewed; no local apply, Windows build, or runtime validation**.
