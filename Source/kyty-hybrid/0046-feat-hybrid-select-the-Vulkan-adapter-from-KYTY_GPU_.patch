@@ -22,7 +22,7 @@ diff --git a/src/hybrid/kytyGpuBridge.cpp b/src/hybrid/kytyGpuBridge.cpp
 index 37408439..8a77c88f 100644
 --- a/src/hybrid/kytyGpuBridge.cpp
 +++ b/src/hybrid/kytyGpuBridge.cpp
-@@ -607,6 +607,13 @@ void RendererThread() {
+@@ -607,6 +607,15 @@ void RendererThread() {
  		options.present_mode  = PresentModeFromEnvironment();
  		options.shader_optimization_type = ShaderOptimizationFromEnvironment();
  		options.vblank_frequency         = EnvironmentSize("KYTY_GPU_VBLANK_HZ", 60);
