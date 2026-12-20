@@ -381,6 +381,27 @@ Validation:
 - The stored patch was fetched back and confirmed to contain actual tabs and exactly the three intended C `\\n` escapes.
 - No Windows build or game runtime test has been performed. Keep the feature off unless explicitly testing it.
 
+
+### Patch 0020
+
+Original:
+`Source/kyty-hybrid/0020-feat-hybrid-35-50-55-90-FPS-limits-game-speed-percen.patch`
+
+Classification: **no additional int22 source adaptation beyond the int22 patch-0019 base**; adapted hunk uses that base:
+- Expands the frame-limit choices to 30/35/40/45/50/55/60/90/120/unlimited.
+- Adds `ASTROHYBRID_GAME_SPEED_PERCENT` (25–150, default 100) to scale the game's frame-step rate; 90 means 10% slower.
+- Smooths measured frame rate with EMA factor 0.03, snaps to a configured limit within 6%, and avoids tiny writes below a 0.75 FPS delta.
+- Retains the Windows-only, opt-in game-step writer from patch 0019.
+
+Patch artifact commit:
+`e7b9fa48d9771fc22cc316892c760fbc4e5e5448`
+
+Validation:
+- Local `git diff --check` passed.
+- On a clean worktree based on the adapted int22 patch-0019 state, the patch passed `git apply --check` and `git am --keep-cr`.
+- The stored GitHub patch was fetched back and confirmed to use actual tabs.
+- No build or runtime test has been performed; leave `ASTROHYBRID_GAME_SPEED` disabled unless deliberately testing this game-specific timing modification.
+
 ## Existing workflow history
 
 Workflow:
@@ -418,4 +439,4 @@ User's gaming performance control is AstroHybrid v1.2.33. They found v1.2.34 wor
 
 ## Immediate next action
 
-Continue with patch 0020 against the cumulative int22 source state. Patches 0003–0013 still need a local sequential apply/build. Patches 0006, 0014–0019 have int22-specific adaptations and have passed their stated isolated/cumulative worktree checks; patch 0018's bridge hunk is statically matched but not locally applied. Full-series validation and Windows build remain outstanding. Keep the port ledger precise and do not claim a full build. Maintain this progress ledger after each meaningful result. Do not mark the port complete until the full stack applies, the resulting source builds, and runtime tests are recorded.
+Continue with patch 0021 against the cumulative int22 source state. Patches 0003–0013 still need a local sequential apply/build. Patches 0006 and 0014–0020 have int22-specific adaptations or reviews and have passed their stated isolated/cumulative worktree checks; patch 0018's bridge hunk is statically matched but not locally applied. Full-series validation and Windows build remain outstanding. Keep the port ledger precise and do not claim a full build. Maintain this progress ledger after each meaningful result. Do not mark the port complete until the full stack applies, the resulting source builds, and runtime tests are recorded.
