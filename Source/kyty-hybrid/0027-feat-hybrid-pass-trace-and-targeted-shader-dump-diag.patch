@@ -59,7 +59,7 @@ index 0000000..fee8fff
 +	}
 +	if (state == 0) {
 +		const char* value = std::getenv("ASTROHYBRID_PASS_TRACE");
-+		if (value == nullptr || value[0] == '\\0' || value[0] == '0') {
++		if (value == nullptr || value[0] == '\0' || value[0] == '0') {
 +			g_state.store(3, std::memory_order_relaxed);
 +			return false;
 +		}
@@ -84,14 +84,14 @@ index 0000000..fee8fff
 +		if (g_state.compare_exchange_strong(expected, 4, std::memory_order_relaxed)) {
 +			g_flips.store(1, std::memory_order_relaxed);
 +			g_state.store(2, std::memory_order_relaxed);
-+			std::printf("PassTrace flip start (1/3)\\n");
++			std::printf("PassTrace flip start (1/3)\n");
 +			return;
 +		}
 +		state = expected;
 +	}
 +	if (state == 2) {
 +		const auto flips = g_flips.fetch_add(1, std::memory_order_relaxed) + 1;
-+		std::printf("PassTrace flip %u\\n", flips);
++		std::printf("PassTrace flip %u\n", flips);
 +		if (flips >= 3) {
 +			g_state.store(3, std::memory_order_relaxed);
 +			std::fflush(stdout);
@@ -150,7 +150,8 @@ index 14c9fae..829a3d1 100644
 +		              static_cast<unsigned long long>(program.shader_hash));
 +		line += part;
 +		for (const auto& binding: stage->images) {
-+			image_text(binding.desc.type == TextureCache::BindingType::Storage ? 'S' : 'T',\n+			           binding.image_id);
++			image_text(binding.desc.type == TextureCache::BindingType::Storage ? 'S' : 'T',
++			           binding.image_id);
 +		}
 +		// ASTROHYBRID_PASS_TRACE_CB=<hex hash>: that shader's buffers, first 24 dwords each.
 +		static const uint64_t cb_hash = [] {
@@ -184,7 +185,7 @@ index 14c9fae..829a3d1 100644
 +			image_text('C', color.image_id);
 +		}
 +	}
-+	std::printf("%s\\n", line.c_str());
++	std::printf("%s\n", line.c_str());
 +}
 +
  void RenderExecutor::RebindBuffers(PreparedBindings& prepared) {
