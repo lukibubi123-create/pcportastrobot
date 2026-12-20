@@ -1828,3 +1828,14 @@ File:
 - Found and fixed a missed invalidation in the original patch: int22's `DescriptorHeap::Commit` has **two** `m_sets.clear()` paths (default-pool reset and large-pool fallback). The adapted patch now nulls the cached pointer/layout before both clears and refreshes the cache after both fresh-batch insertions.
 - Unified-diff hunk counts were checked. No local apply/build or descriptor-pool exhaustion test; validate both reset paths and repeated layout switches.
 
+
+
+### Patch 0083 — power-of-two stream reservation alignment fast path
+
+File:
+`Source/kyty-hybrid/0083-perf-stream-reservation-alignment.patch`
+
+- For nonzero power-of-two alignments, computes padding with unsigned wraparound masking instead of variable integer division. It checks `padding > UINT64_MAX - value` before addition.
+- Alignment 1 and already-aligned values correctly produce zero padding. Zero alignment is handled by the existing earlier branch; non-power-of-two alignment retains `Common::AlignUp` and its overflow check.
+- No semantic change identified. Static review only; add boundary tests for powers of two, non-powers of two and near-`UINT64_MAX` before claiming validation.
+
