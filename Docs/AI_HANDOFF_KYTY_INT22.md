@@ -701,7 +701,7 @@ User's gaming performance control is AstroHybrid v1.2.33. They found v1.2.34 wor
 
 ## Immediate next action
 
-Resume the numeric sequence at patch 0013. Patch 0007 has received a static API review; patch 0008 has been reduced to its one remaining independent test guard. Patches 0001 and 0002 are locally apply-checked and re-applied sequentially against the uploaded int22 snapshot; patch 0002's corrected tree matches the previous local application. Patches 0003–0006 have been reviewed against int22 APIs and adapted where noted, but the cumulative bridge has not been locally applied or built. Do not jump ahead to patch 0029.
+Resume the numeric sequence at patch 0014. Patch 0007 has received a static API review; patch 0008 has been reduced to its one remaining independent test guard. Patches 0001 and 0002 are locally apply-checked and re-applied sequentially against the uploaded int22 snapshot; patch 0002's corrected tree matches the previous local application. Patches 0003–0006 have been reviewed against int22 APIs and adapted where noted, but the cumulative bridge has not been locally applied or built. Do not jump ahead to patch 0029.
 
 Patches 0026–0027 have adapted patch artifacts and local checks for the modified int22 source hunks, but patch 0026's two new low-latency files were not fully applied locally; neither patch has been built or runtime-tested. Patch 0028 is intentionally excluded as documented above. Patches 0003–0013 still need a local sequential apply/build, and bridge-dependent patches 0018, 0022 and 0023 still need to be tested against the cumulative adapted bridge.
 
@@ -786,3 +786,17 @@ Original:
 - This is not established as a game-state correctness bug because the table is diagnostic, but it can make watchdog output inaccurate. Keep disabled until the race is resolved or stress-tested.
 
 Classification: **int22 source anchors appear compatible; static review only, with a concurrency concern**. No apply/build/stress test has been performed.
+
+
+### Patch 0013 — static ABI 1.4 controller-output review
+
+Original:
+`Source/kyty-hybrid/0013-feat-hybrid-ABI-1.4-the-relay-applies-the-host-s-pad.patch`
+
+- The patch appends `fetch_pad_output` after the ABI 1.3 `request_exit` callback and accepts callback tables at least `offsetof(KytyGpuHostCallbacks, fetch_pad_output)` bytes long. This preserves ABI 1.3 hosts; the zero-initialized, size-bounded copy leaves the new callback null for them.
+- int22's `controller.cpp` confirms the assumed layouts: `PadVibrationParam` is 2 bytes, `PadLightBarParam` is 4 bytes, `PadTriggerEffectCommand` is 56 bytes, and `PadTriggerEffectParam` is 120 bytes with an 8-byte prefix before two commands. The bridge's buffers and offsets match those layouts.
+- The bridge calls existing int22 APIs `PadSetVibration`, `PadSetLightBar`, `PadResetLightBar` and `PadSetTriggerEffect`. `<algorithm>` is added for `std::max`.
+- Potential behaviour to verify: the relay only sends a trigger command when `trigger_set[trigger]` is nonzero and the command differs. Confirm the host callback represents reset/disabled trigger effects explicitly; otherwise a previously applied effect could remain active when the game clears it.
+- Output is applied on the same 4 ms relay thread as input polling. This is serialized but shares controller work with PadReadState.
+
+Classification: **int22 API/layout compatible by static inspection; no local sequential apply, Windows build, or physical DualSense rumble/lightbar/trigger test performed**.
