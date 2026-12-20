@@ -11,10 +11,14 @@ confirmed to move the game's motion hand on an Xbox pad.
 
 Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
 ---
- src/hybrid/kytyGpuBridge.cpp | 27 +++++++++++++++++++++++++++
- 1 file changed, 27 insertions(+)
+ src/hybrid/kytyGpuBridge.cpp | 44 ++++++++++++++++++++++++++++++++++++++++++++
+ 1 file changed, 44 insertions(+)
 
 diff --git a/src/hybrid/kytyGpuBridge.cpp b/src/hybrid/kytyGpuBridge.cpp
+@@ -38,6 +38,7 @@
+ #include <cstdio>
++#include <cmath>
+ #include <cstdlib>
 index 227a176f..8f4a8b97 100644
 --- a/src/hybrid/kytyGpuBridge.cpp
 +++ b/src/hybrid/kytyGpuBridge.cpp
@@ -36,26 +40,39 @@ index 227a176f..8f4a8b97 100644
  				sensors.angular_velocity[0] = data.angular_velocity_x;
  				sensors.angular_velocity[1] = data.angular_velocity_y;
  				sensors.angular_velocity[2] = data.angular_velocity_z;
-+				const float q[4] = {data.orientation_x, data.orientation_y, data.orientation_z, data.orientation_w};
-+				const auto  now  = std::chrono::steady_clock::now();
-+				if (prev_valid && sensors.angular_velocity[0] == 0.0f && sensors.angular_velocity[1] == 0.0f &&
-+				    sensors.angular_velocity[2] == 0.0f) {
-+					const float dt = std::chrono::duration<float>(now - prev_time).count();
-+					// Body-frame rate from conj(prev) * q.
-+					const float w = prev_q[3] * q[3] + prev_q[0] * q[0] + prev_q[1] * q[1] + prev_q[2] * q[2];
-+					float       d[3] = {prev_q[3] * q[0] - prev_q[0] * q[3] - prev_q[1] * q[2] + prev_q[2] * q[1],
-+					                    prev_q[3] * q[1] + prev_q[0] * q[2] - prev_q[1] * q[3] - prev_q[2] * q[0],
-+					                    prev_q[3] * q[2] - prev_q[0] * q[1] + prev_q[1] * q[0] - prev_q[2] * q[3]};
-+					const float sign = w < 0.0f ? -1.0f : 1.0f;
-+					if (dt > 0.0005f && dt < 0.1f) {
-+						for (int i = 0; i < 3; ++i) {
-+							sensors.angular_velocity[i] = sign * 2.0f * d[i] / dt;
++				float q[4] = {data.orientation_x, data.orientation_y, data.orientation_z, data.orientation_w};
++				const auto now = std::chrono::steady_clock::now();
++				const float q_norm2 = q[0] * q[0] + q[1] * q[1] + q[2] * q[2] + q[3] * q[3];
++				const bool q_valid = std::isfinite(q_norm2) && q_norm2 > 1.0e-12f;
++				if (q_valid) {
++					const float inv_norm = 1.0f / std::sqrt(q_norm2);
++					for (float& component : q) {
++						component *= inv_norm;
++					}
++					if (prev_valid && sensors.angular_velocity[0] == 0.0f && sensors.angular_velocity[1] == 0.0f &&
++					    sensors.angular_velocity[2] == 0.0f) {
++						const float dt = std::chrono::duration<float>(now - prev_time).count();
++						// Body-frame delta from conj(prev) * q; use the shortest quaternion arc.
++						const float w = prev_q[3] * q[3] + prev_q[0] * q[0] + prev_q[1] * q[1] + prev_q[2] * q[2];
++						float d[3] = {prev_q[3] * q[0] - prev_q[0] * q[3] - prev_q[1] * q[2] + prev_q[2] * q[1],
++						              prev_q[3] * q[1] + prev_q[0] * q[2] - prev_q[1] * q[3] - prev_q[2] * q[0],
++						              prev_q[3] * q[2] - prev_q[0] * q[1] + prev_q[1] * q[0] - prev_q[2] * q[3]};
++						const float d_norm = std::sqrt(d[0] * d[0] + d[1] * d[1] + d[2] * d[2]);
++						if (dt > 0.0005f && dt < 0.1f && d_norm > 1.0e-8f && std::isfinite(d_norm) &&
++						    std::isfinite(w)) {
++							const float angle = 2.0f * std::atan2(d_norm, std::fabs(w));
++							const float scale = (w < 0.0f ? -1.0f : 1.0f) * angle / (d_norm * dt);
++							for (int i = 0; i < 3; ++i) {
++								sensors.angular_velocity[i] = scale * d[i];
++							}
 +						}
 +					}
++					std::memcpy(prev_q, q, sizeof(prev_q));
++					prev_time = now;
++					prev_valid = true;
++				} else {
++					prev_valid = false;
 +				}
-+				std::memcpy(prev_q, q, sizeof(prev_q));
-+				prev_time  = now;
-+				prev_valid = true;
  				if (!motion_seen && (sensors.angular_velocity[0] != 0.0f || sensors.angular_velocity[1] != 0.0f ||
  				                     sensors.angular_velocity[2] != 0.0f)) {
  					motion_seen = true;
