@@ -701,7 +701,7 @@ User's gaming performance control is AstroHybrid v1.2.33. They found v1.2.34 wor
 
 ## Immediate next action
 
-Resume the numeric sequence at patch 0024. Patch 0007 has received a static API review; patch 0008 has been reduced to its one remaining independent test guard. Patches 0001 and 0002 are locally apply-checked and re-applied sequentially against the uploaded int22 snapshot; patch 0002's corrected tree matches the previous local application. Patches 0003–0006 have been reviewed against int22 APIs and adapted where noted, but the cumulative bridge has not been locally applied or built. Do not jump ahead to patch 0029.
+Resume the numeric sequence at patch 0025. Patch 0007 has received a static API review; patch 0008 has been reduced to its one remaining independent test guard. Patches 0001 and 0002 are locally apply-checked and re-applied sequentially against the uploaded int22 snapshot; patch 0002's corrected tree matches the previous local application. Patches 0003–0006 have been reviewed against int22 APIs and adapted where noted, but the cumulative bridge has not been locally applied or built. Do not jump ahead to patch 0029.
 
 Patches 0026–0027 have adapted patch artifacts and local checks for the modified int22 source hunks, but patch 0026's two new low-latency files were not fully applied locally; neither patch has been built or runtime-tested. Patch 0028 is intentionally excluded as documented above. Patches 0003–0013 still need a local sequential apply/build, and bridge-dependent patches 0018, 0022 and 0023 still need to be tested against the cumulative adapted bridge.
 
@@ -959,3 +959,22 @@ File:
 - Corrected the relay hunk count (7 old lines, not 6). Fix commits: `0bcbef20938ef9a2b92caf47497f2b34872acea4`, `6e0d5dc5426b62d10ffe070a23c6824108dfe1c3`. Current hunk-count parse reports zero errors.
 
 Classification: **int22 data units and callback layout statically verified; no local apply/build or physical controller motion test**.
+
+
+### Patch 0024 — writable-binding generation memo; invalidation coverage fixed
+
+File:
+`Source/kyty-hybrid/0024-feat-hybrid-opt-in-generation-fast-path-for-writable.patch`
+
+- Both base blobs match pinned int22 exactly: `bufferCache.cpp` `ba770b9b...`, `bufferCache.h` `cdffa030...`. All 9 old-side hunk contexts in `bufferCache.cpp` match the pinned source verbatim.
+- The memo is allocated only when `ASTROHYBRID_COMMIT_EPOCH_FASTPATH` is enabled and the existing written-sync-skip path is active. Default mode is off; modes 2/3 are verify/exit.
+- Critical invalidation review: int22 has **five** `m_gpu_modified_ranges.Subtract` sites. The initial patch incremented `m_gpu_range_removals` at only three. Two removals were untracked: the CP `WriteData` path and `KYTY_WRITE_DATA_GPU_RELEASE`. Added increments at both sites so every subtraction invalidates memo records. All five removal sites are now covered.
+- Added the missing hunks at the exact int22 contexts (WriteData and WriteDataBuffer); corrected malformed counts in the existing DownloadBufferMemory and header hunks; updated diffstat.
+- Full unified-diff validation: zero hunk-count errors; 268 insertions; all old-side `bufferCache.cpp` contexts match the pinned base.
+
+Fix commits:
+`b6e7c158dd825719a549dd1ec0cdaff2242d8148`
+`43c363b1132c014398bc6abecbd146ad4fcba7f2`
+`d962b7ff5b9783934803b8e9b60a17e423af962f`
+
+This is a high-risk cache fast path. Keep it off until a build and verify-mode stress run establish equivalence under CPU writes, readback, side-readback, image writeback and memory pressure. No local cumulative apply/build/runtime test has been performed.
