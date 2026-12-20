@@ -1,8 +1,9 @@
 # Source of the files in the AstroHybrid download
 
-AstroHybrid's binaries are built from two GPL-2.0 projects plus this repository. This page lists, for
-every program file in the download, the exact public base it starts from and the patch series used to
-build it. The original release provenance is recorded below. The canonical AnyPS5 series now also
+AstroHybrid's binaries are built from two GPL-2.0 projects plus this repository. This page records
+the source and build procedure for each program file. The Kyty GPU runtime now comes from the direct
+KytyInt22 fork build; the old Kyty patch series is retained as historical provenance only. The
+original release provenance is recorded below. The canonical AnyPS5 series now also
 contains two ZAR compatibility patches; these require rebuilding the runtime and are not supplied by
 rerunning game setup with an older download. See [the ZAR guide](../Docs/ZAR.md).
 
@@ -18,41 +19,31 @@ The game executable (`AstroBot*.exe`) is not in the download: the setup converts
 
 ## Kyty GPU runtime (`kyty_gpu.dll`)
 
-Base: https://github.com/Jetsku/KytyPS5, tag `u59-windows-20261024-int21`.
-`Source/kyty-hybrid` holds the original release patch series against that tag plus subsequent
-AstroBot-first follow-up patches against the same pinned source base. It includes the bridge
-(`src/hybrid/kytyGpuBridge.cpp`, `kytyGpuApi.h`, `kyty_gpu.def`, `kytyGpuNids.inc`) and the DLL link
-script (`tools/hybrid/build_kyty_gpu.py`). The older `Source/hybrid/patches` folder is a historical
-subset of this series.
+### Current development build: direct KytyInt22 source
 
+The active Kyty source of truth is [lukibubi123-create/KytyInt22](https://github.com/lukibubi123-create/KytyInt22), branch `ci/linux-release/u59-windows-20261118-int22`. Its source tree already contains the AstroBot-facing hybrid bridge and the selected int22 adaptations. The DLL is linked directly from this branch's emulator build objects; **the numbered patch series is not applied during this build**.
+
+- [Windows build workflow](https://github.com/lukibubi123-create/KytyInt22/actions/workflows/build-kyty-gpu.yml)
+- [KytyInt22 integration/build notes](https://github.com/lukibubi123-create/KytyInt22/blob/docs/astrobot-direct-kyty-integration/docs/ASTROBOT-INT22-INTEGRATION.md)
+- Branch build-infrastructure commit when this procedure was recorded: `545293eb24a5cc52c10113c9d843bf298b0225fa`.
+
+The workflow checks out submodules, sets up the Windows x64 MSVC environment, clang-cl/LLVM, Ninja, glslang, Python and Qt, configures Release with IPO, builds `kyty_emulator`, then runs:
+
+```powershell
+python tools/hybrid/build_kyty_gpu.py _Build/windows _Build/hybrid
 ```
-git clone https://github.com/Jetsku/KytyPS5.git kyty
-cd kyty
-git checkout u59-windows-20261024-int21
-git submodule update --init --recursive
-git am --keep-cr <this repo>/Source/kyty-hybrid/*.patch
-```
 
-**Important provenance note:** the 64-patch count in the release table and tree hash `766ea2d05fe7a907e7e649ee9db83ed83e4d4b6e` describe the historical shipped int21 DLL source, not the current AstroBot work branch. That branch now contains 100 numbered patches (0001–0100). Applying its current `*.patch` glob is a development-series operation; do not use the historical release tree hash as its expected result. The full 100-patch application has not yet been verified locally.
+The helper reads the Ninja build metadata, compiles `src/hybrid/kytyGpuBridge.cpp` and the hybrid-specific `src/kernel/memory.cpp` object with the configured compiler flags, replaces the emulator's memory object in the link set, and links `kyty_gpu.dll` using `src/hybrid/kyty_gpu.def`. It also stages `libwinpthread-1.dll` when present. The workflow uploads the DLL, PDB, import library, emulator executable and optional runtime DLL as the `KytyInt22-AstroBot-Windows-x64` artifact.
 
-Build (Windows, Visual Studio 2022 Build Tools x64 environment, LLVM 22.1.3 clang-cl, Ninja, Vulkan SDK):
+**Do not use the int21 patch replay below to build the current int22 DLL.** The current task is to validate the existing KytyInt22 branch as-is. No additional feature patches are being imported before the first full build and runtime checks.
 
-1. Configure as `Tools/hybrid/build-kyty-pgo.cmd` does (Release, clang-cl, IPO on, PGO profile
-   `tools/pgo/u59-int21-1.profdata` from the int21 tag, launcher off).
-2. For DLSS and frame generation, also pass `-DKYTY_NGX_SDK_DIR=<streamline>/external/ngx-sdk` and
-   `-DKYTY_STREAMLINE_DIR=<streamline>`, where `<streamline>` is NVIDIA's Streamline SDK 2.14.16
-   (https://github.com/NVIDIA-RTX/Streamline). Without them the DLL builds with DLSS and frame
-   generation left out. For AMD FSR, pass `-DKYTY_FFX_SDK_DIR=<fsr>/Kits/FidelityFX`, where `<fsr>` is
-   AMD's FSR SDK 2.4.0 (https://github.com/GPUOpen-LibrariesAndSDKs/FidelityFX-SDK, tag `v2.4.0`); the
-   release ships the SDK's signed `amd_fidelityfx_loader_vk.dll`, `amd_fidelityfx_upscaler_vk.dll` (FSR upscaling)
-   and `amd_fidelityfx_framegeneration_vk.dll` (FSR frame generation).
-   Intel XeSS (patch 0064) needs nothing at build time: the XeSS 3 SDK's public headers (MIT) are in
-   `3rdparty/xess`, and `libxess.dll` from the SDK's `bin` folder (https://github.com/intel/xess) is
-   loaded at run time from next to the game; the release ships it with its licence as
-   `xess.license.txt`.
-3. `cmake --build <build> --target kyty_emulator`
-4. `python -I tools/hybrid/build_kyty_gpu.py <build> <out>` links `<out>\kyty_gpu.dll` from the
-   emulator's objects and the bridge.
+### Historical int21 release provenance (not the current build recipe)
+
+The original shipped DLL was documented as based on KytyPS5 tag `u59-windows-20261024-int21`, commit `744705ee1df4b0acb1af382ff5c32ca4a20aa5f7`, plus a historically described patch selection. The v1.2.33 source README's “64 patches / 0062 excluded” summary conflicts with its wildcard command, which selects all 97 files. Applying all 97 and the proposed 64-file subset both produced tree hashes different from the documented release tree hash. That discrepancy remains historical provenance work; it does not block the direct int22 source build.
+
+The numbered files in `Source/kyty-hybrid/` (0001–0100) and the older `Source/hybrid/patches/` subset are retained for auditability: they record the origin and intent of earlier changes. They are **not** a required input to the current KytyInt22 build. Do not apply the 100-file glob to an int21 checkout and treat it as equivalent to the current fork.
+
+The old instructions to clone the int21 tag, run `git am`, configure the old PGO profile and provide optional NGX/FSR/XeSS SDK paths describe historical builds only. They are not instructions for the current branch.
 
 ## AnyPS5 system libraries and relinker
 
