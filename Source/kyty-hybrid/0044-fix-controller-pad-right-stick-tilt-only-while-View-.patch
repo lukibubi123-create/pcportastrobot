@@ -142,7 +142,7 @@ index 1dd3379a..46f69704 100644
 --- a/src/libs/controller.h
 +++ b/src/libs/controller.h
 @@ -84,6 +84,8 @@ void SetRightStick(int id, int x, int y);
- void SetTouchPad(int id, int finger, bool down, float x, float y);
+ void SetTouchPad(int id, int finger, bool down, float x, float y, bool click = true);
  void SetSensor(int id, Sensor sensor, const float* data, uint64_t time_us);
  void ToggleGyroEmulation(int id);
 +// Turns the right-stick tilt on or off (no effect for pads with a real gyroscope).
