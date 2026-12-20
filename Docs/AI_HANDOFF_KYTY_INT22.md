@@ -25,11 +25,11 @@ It is an archive/snapshot. Its embedded Git HEAD reports `c9ece9dc3faac2c1418d85
 
 ## Patch manifest and scope
 
-The v1.2.33 `Source/kyty-hybrid/` directory contains 97 numbered patch files (0001–0097). The active int22 patch series currently contains 95 patches:
-- Exclude `0068-linux-throttle-the-idle-flush-GPU-timeline-query.patch` (explicitly Linux/RADV-specific).
-- Exclude `0028-feat-hybrid-opt-in-DLSS-Super-Resolution-for-the-gam.patch` (not Linux-specific, but superseded/conflicting and known blocked; see Patch 0028 below).
+The v1.2.33 `Source/kyty-hybrid/` directory contains 97 numbered patch files (0001–0097). There are **96 Windows-relevant patch dispositions**:
+- `0068-linux-throttle-the-idle-flush-GPU-timeline-query.patch` is the only explicitly Linux/RADV-specific patch and is excluded.
+- `0028-feat-hybrid-opt-in-DLSS-Super-Resolution-for-the-gam.patch` is Windows-relevant but currently **deferred/blocked**, not Linux-excluded. Its implementation conflicts with int22's existing DLSS API and its own diagnostic identifies a Vulkan device-creation/address-window blocker. See Patch 0028 below.
 
-Keep all 97 original patch files in the fork for provenance, but do not apply those two excluded files. Keep the remaining patch order numeric and do not import post-v1.2.33 AstroHybrid changes.
+The current candidate application set is therefore 95 patches, plus one explicitly deferred Windows-relevant patch. Keep all 97 original files in the fork for provenance, numeric order, and do not import post-v1.2.33 AstroHybrid changes. The workflow must report 95 applied, 1 deferred, and 1 Linux-specific exclusion (96 in-scope decisions).
 
 ## Mandatory per-patch procedure
 
@@ -37,14 +37,14 @@ For every in-scope patch, in numeric order:
 
 1. Fetch the exact original patch from the pinned AstroHybrid commit `aea611db3bab1c52f15cef29f432860979b4bdd1` (not the moving default branch).
 2. Inspect every target file and relevant surrounding code from the clean int22 base/current cumulative port state.
-3. Classify the patch: already present upstream; cleanly applicable; needs semantic adaptation; obsolete/not relevant; or intentionally excluded (with a reason).
+3. Classify the patch: already present upstream; cleanly applicable; needs semantic adaptation; obsolete/not relevant; or explicitly deferred/blocked (with a reason). Only the Linux-specific 0068 is excluded from Windows scope.
 4. If adaptation is needed, preserve int22's newer implementation and transfer only the intended AstroHybrid behaviour.
 5. Apply/test locally against the real source state using `git apply --check` / `git am --3way` as appropriate. Then inspect the resulting diff and compile-sensitive details. Never infer success from line numbers or a visually plausible hunk.
 6. Apply sequentially to a clean working tree so later patches are tested against the cumulative earlier changes.
 7. Record the result, rationale, touched paths and validation in the port log.
 8. Only after a meaningful verified batch should changes be committed/pushed and CI run. Never use repeated CI runs as a substitute for source comparison.
 
-CI must fail immediately if any required patch fails. Do not hide failures with `|| true`, skip logic, or a misleading expected commit count.
+CI must fail immediately if any selected patch fails. The only permitted non-applied dispositions are the explicitly counted Linux exclusion 0068 and deferred/blocked patch 0028; the workflow must verify and report both separately. Never silently skip a patch or use a misleading expected commit count.
 
 ## Current verified progress
 
@@ -650,16 +650,17 @@ Validation:
 - No build or runtime test has been performed. Buffer-word reads are opt-in and should only be enabled for a known shader hash.
 
 
-### Patch 0028 — intentionally excluded from the active series
+### Patch 0028 — deferred/blocked, not Linux-specific
 
 Original:
 `Source/kyty-hybrid/0028-feat-hybrid-opt-in-DLSS-Super-Resolution-for-the-gam.patch`
 
-Classification: **superseded/conflicting and blocked**, not Linux-specific.
-- int22 already has `src/graphics/host_gpu/renderer/dlss.cpp/.h`, `Dlss::Load`, `AppendExtensions`, `Init`, `CreateFeature`, `Evaluate`, and `renderPssr.cpp`'s PSSR-to-DLSS path.
-- Patch 0028 tries to add a second `dlss.cpp/.h` at those same paths and a separate direct-NGX loader, so it cannot be applied as-is.
-- Its own description reports a `VK_NVX_binary_import` device-creation/address-window blocker. The patch also hooks a game-specific shader pass; reusing int22's existing NGX wrapper for that hook would be a separate semantic rewrite requiring its own validation.
-- No source changes from patch 0028 were applied. The original patch file remains in the fork for reference and the workflow explicitly excludes it. Do not silently re-enable it.
+Classification: **Windows-relevant but deferred/blocked**.
+- Pinned int22 already has a distinct NGX/DLSS subsystem in `src/graphics/host_gpu/renderer/dlss.cpp/.h`, loaded by `Dlss::Load`, extended by `Dlss::AppendExtensions`, initialized by `Dlss::Init`, and used by `renderPssr.cpp` through `Dlss::CreateFeature`/`Dlss::Evaluate`.
+- Patch 0028 attempts to add a second, incompatible `dlss.cpp/.h` API (`Requested`, `RequiredExtensions`, `ProbeBinaryImport`) and a separate SDK-linked NGX implementation. Its `vulkanWindow.cpp` calls do not match int22's existing `AppendExtensions`/`Init` integration, so the patch cannot be applied as-is.
+- The patch's `renderDraw.cpp` hook is a separate Astro Bot temporal-upscale interception; int22's PSSR-to-DLSS path is not proof that this exact game pass is already covered. Porting that hook onto int22's existing `Dlss::CreateFeature`/`Evaluate` API would be a separate semantic rewrite.
+- The patch itself documents a `VK_NVX_binary_import` address-window/device-creation blocker. Its diagnostic path can enable the extension that caused the failure. Do not enable this experiment by default.
+- No source changes from patch 0028 are applied. Keep the original file and count it as one deferred Windows-relevant disposition, not as a Linux exclusion.
 
 ## Existing workflow history
 
@@ -669,8 +670,9 @@ Workflow:
 Current workflow behaviour:
 - Checks out the adapted patch files from the fork branch `kyty-int22-port`.
 - Checks the patch filenames against the immutable AstroHybrid v1.2.33 manifest.
-- Applies the patches to pinned int22 commit `dd9f9901dbafc5419a8f8e98b8bda0eb80492b2c`.
-- Excludes 0068 and 0028; expected active count is 95.
+- Applies the selected patches to pinned int22 commit `dd9f9901dbafc5419a8f8e98b8bda0eb80492b2c`.
+- Excludes only Linux-specific 0068; defers Windows-relevant/blocked 0028 after verifying int22's existing DLSS/PSSR implementation.
+- Expected dispositions: 95 applied, 1 deferred, 1 Linux-specific exclusion.
 - It is **manual-dispatch only** until the full adapted series has passed local sequential validation. Do not trigger it yet.
 
 Historical failures:
@@ -1351,3 +1353,36 @@ File:
 
 Fix commits:
 `785a82a840dc94dd48f1af5ea7457b9ab99a228c`
+
+## Continuation update — 2026-12-20
+
+This section is newer than earlier patch notes and corrects any conflicting status above.
+
+### Additional source-level sequential checks
+
+The following high-coupling paths have been reconstructed against files fetched from pinned int22 commit `dd9f9901dbafc5419a8f8e98b8bda0eb80492b2c`:
+
+- `src/hybrid/kytyGpuBridge.cpp` and `src/hybrid/kytyGpuApi.h`: sequential hunk-context application succeeded for the relevant portions of 0003, 0004, 0005, 0006, 0007, 0010, 0013, 0018, 0023 and 0035. Patch 0018's bridge hunk was adapted to int22's actual `Config::ConfigOptions` setup.
+- `tests/hybrid/kytyGpuTestHost.c`: the generated file from 0005, the callback-table update in 0007, and the ABI 1.3 initializer update in 0010 were checked in sequence. The 0010 initializer must be based on the 0007 result, not the pre-0007 line.
+- `src/graphics/presentation/videoOut.cpp`: 0017 applies to pinned int22, and 0018 applies after 0017. Patch 0017's other touched files (`performanceOverlay.cpp`, `videoOut.h`, `window.cpp`) also accepted its hunks.
+- Patch 0034's changes to `src/graphics/presentation/window/window.cpp`, `src/libs/controller.cpp`, and `src/libs/controller.h` matched the pinned int22 files. Its additional `SetDevices()` change increments the pad connection generation when the active controller ID changes, so motion and output state can be reset on a player-one device switch.
+
+These are source-level sequential hunk-context checks, not a complete local `git apply --check`/`git am` run on the pinned checkout. In particular, the remaining non-bridge files in 0005/0006 and the intervening patches still need complete cumulative verification. No full build or runtime test has been performed.
+
+### Adaptation details to preserve
+
+- **0005:** retain int22's existing host callback zero-initialization and size-bounded `memcpy`; preserve the final return in `EnvironmentSize()`. Patch 0013 later raises the minimum accepted host callback size to the ABI 1.3 boundary.
+- **0007:** stop the relay before proxy shutdown; reset the relay-stop flag before starting a new relay; install the relay only after renderer initialization succeeds.
+- **0010:** set the renderer shutdown request before stopping relay/proxy, reset it at the next graphics start, and retain the generated test-host callback initializer update after 0007.
+- **0013:** apply rumble/lightbar/trigger output only while a pad is connected; re-fetch and reapply output when the active pad generation changes; send a mode-0 trigger command when the host clears a previously active trigger effect.
+- **0018:** set fullscreen through int22's existing `Config::ConfigOptions` fields, with exact `KYTY_GPU_FULLSCREEN=1` matching.
+- **0023/0035:** motion is opt-in via exact `ASTROHYBRID_PAD_MOTION=1`; quaternion-derived angular velocity is used only when raw gyro is zero and the previous orientation is invalidated across disconnects or pad-generation changes.
+- **0034:** `m_connected_count` now advances on an active-device switch as well as a fresh connection. This is intentional so downstream motion/output state does not carry over from the previous controller.
+
+### Workflow correction
+
+Commit `6b3fa17a23de908b63f5cf7a316a433f2cf96548` changes the manual workflow to report 95 applied, 1 deferred (0028), and 1 Linux-specific exclusion (0068). It verifies int22's existing DLSS/PSSR files and API before deferring 0028. The workflow remains manual-only; do not trigger it until all remaining patches have been checked cumulatively.
+
+### Immediate next work
+
+Continue through every patch in numeric order and verify every file section, not just the Bridge/API files. In particular, complete the full-file checks for 0003–0012 (including memory, test and build-script files), then continue in order. Keep the cumulative int22 state and disposition ledger accurate. Do not claim completion until all 96 Windows-relevant dispositions are resolved, the 95 selected patches apply sequentially, the build succeeds, and runtime testing is performed.
