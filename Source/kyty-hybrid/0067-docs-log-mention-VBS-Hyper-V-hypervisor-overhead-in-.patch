@@ -8,7 +8,7 @@ Subject: [PATCH 67/67] docs(log): mention VBS/Hyper-V overhead in slow write-tra
  1 file changed, 8 insertions(+)
 
 diff --git a/src/graphics/host_gpu/faultCost.cpp b/src/graphics/host_gpu/faultCost.cpp
-@@ -1159,6 +1159,14 @@ void AdvanceFrame() noexcept {
+@@ -1159,8 +1159,17 @@ void AdvanceFrame() noexcept {
  			if (level != before) {
  				g_slow_level.store(level, std::memory_order_relaxed);
  				std::printf("Kyty fault cost: write tracking is slow on this PC (tightening protection calls %.1f us "
