@@ -5,12 +5,12 @@ Subject: [PATCH] feat(hybrid): Bluetooth DualSense speaker/haptics bridge,
  rumble scale, SaveDataTransferringMount
 
 ---
- src/hybrid/kytyGpuBridge.cpp    | 105 ++++++++++++++++++++++++++++++++
+ src/hybrid/kytyGpuBridge.cpp    | 105 +++++++++++++++++++++++++++++++++++++++++
  src/hybrid/kyty_gpu.def         |   1 +
- src/libs/dualSenseBluetooth.cpp |  43 +++++++++----
- src/libs/dualSenseHaptics.cpp   |  34 ++++++++++-
- src/libs/libSaveData.cpp        |  30 ++++++++-
- tools/hybrid/build_kyty_gpu.py  |   6 +-
+ src/libs/dualSenseBluetooth.cpp |  42 ++++++++++++++---
+ src/libs/dualSenseHaptics.cpp   |  34 +++++++++++--
+ src/libs/libSaveData.cpp        |  32 ++++++++++++--
+ tools/hybrid/build_kyty_gpu.py  |   6 ++-
  6 files changed, 203 insertions(+), 17 deletions(-)
 
 diff --git a/src/hybrid/kytyGpuBridge.cpp b/src/hybrid/kytyGpuBridge.cpp
