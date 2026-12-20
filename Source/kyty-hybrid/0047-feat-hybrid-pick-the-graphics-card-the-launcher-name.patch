@@ -19,19 +19,11 @@ diff --git a/src/graphics/presentation/window/vulkanWindow.cpp b/src/graphics/pr
 index 21165e69..b204619f 100644
 --- a/src/graphics/presentation/window/vulkanWindow.cpp
 +++ b/src/graphics/presentation/window/vulkanWindow.cpp
-@@ -14,6 +14,7 @@
- #include <algorithm>
- #include <cstdio>
-+#include <cstdlib>
- #include <cctype>
- #include <cstring>
- #include <string>
-@@ -204,1 +205,29 @@ static void VulkanFindPhysicalDevice(vk::Instance instance, vk::SurfaceKHR surface,
+@@ -204,1 +204,31 @@ static vk::PhysicalDevice VulkanFindPhysicalDevice(vk::Instance instance, vk::SurfaceKHR surface,
 +	} else if (const char* wanted = std::getenv("ANYPS5_GPU"); wanted != nullptr && wanted[0] != '\0') {
 +		// ANYPS5_GPU=<part of a name> (the AstroHybrid launcher's graphics card choice, pcportastrobot
-+		// #24): the devices whose name contains it, ignoring case. The launcher lists cards through
-+		// Windows, whose order need not be Vulkan's, so it names the card instead of numbering it. No
-+		// match keeps the automatic choice (AnyPS5's own renderer stops instead).
++		// #24): select devices whose name contains it, ignoring case. The launcher lists cards through
++		// Windows, whose order need not be Vulkan's, so it names the card instead of numbering it.
 +		const auto lower = [](std::string text) {
 +			std::transform(text.begin(), text.end(), text.begin(),
 +			               [](unsigned char c) { return static_cast<char>(std::tolower(c)); });
@@ -51,8 +43,10 @@ index 21165e69..b204619f 100644
 +		}
 +		if (!named.empty()) {
 +			devices = named;
++		} else if (vk::PhysicalDevice headset; Vr::OpenXrPhysicalDevice(instance, headset)) {
++			devices = {headset};
 +		}
-+		LOGF("Kyty GPU: ANYPS5_GPU=\"%s\" %s (devices: %s)\\n", wanted,
++		LOGF("Kyty GPU: ANYPS5_GPU=\"%s\" %s (devices: %s)\n", wanted,
 +		     named.empty() ? "matches no device, selecting automatically" : "selects matching devices",
 +		     names.c_str());
  	} else if (vk::PhysicalDevice headset; Vr::OpenXrPhysicalDevice(instance, headset)) {
