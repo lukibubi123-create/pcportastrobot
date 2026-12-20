@@ -701,7 +701,7 @@ User's gaming performance control is AstroHybrid v1.2.33. They found v1.2.34 wor
 
 ## Immediate next action
 
-Resume the numeric sequence at patch 0033. Patch 0007 has received a static API review; patch 0008 has been reduced to its one remaining independent test guard. Patches 0001 and 0002 are locally apply-checked and re-applied sequentially against the uploaded int22 snapshot; patch 0002's corrected tree matches the previous local application. Patches 0003–0006 have been reviewed against int22 APIs and adapted where noted, but the cumulative bridge has not been locally applied or built. Do not jump ahead to patch 0029.
+Resume the numeric sequence at patch 0034. Patch 0007 has received a static API review; patch 0008 has been reduced to its one remaining independent test guard. Patches 0001 and 0002 are locally apply-checked and re-applied sequentially against the uploaded int22 snapshot; patch 0002's corrected tree matches the previous local application. Patches 0003–0006 have been reviewed against int22 APIs and adapted where noted, but the cumulative bridge has not been locally applied or built. Do not jump ahead to patch 0029.
 
 Patches 0026–0027 have adapted patch artifacts and local checks for the modified int22 source hunks, but patch 0026's two new low-latency files were not fully applied locally; neither patch has been built or runtime-tested. Patch 0028 is intentionally excluded as documented above. Patches 0003–0013 still need a local sequential apply/build, and bridge-dependent patches 0018, 0022 and 0023 still need to be tested against the cumulative adapted bridge.
 
@@ -1124,3 +1124,15 @@ Fix commit:
 `ae7bba2a4c869b1e8c24328e7c7b92f68419fb24`
 
 No local Git apply, Windows build, or runtime cadence test has been performed. Test custom rates (especially 10–20 and 200–240 FPS) against present mode and the game's own flip pacing.
+
+
+### Patch 0033 — adaptive DLSS-G multiplier: dependent on patch 0030
+
+Original:
+`Source/kyty-hybrid/0033-feat-hybrid-adaptive-frame-generation-multiplier-for.patch`
+
+This patch extends `FrameGen::State` and `ApplyOptions` in the files introduced by patch 0030. Since patch 0030 is excluded, patch 0033 has no base `frameGen.cpp/.h` and cannot be applied independently.
+
+Additional algorithm note if revived: `wanted` is clamped to at least 1 generated frame, so the adaptive multiplier can never return to native 1x even when the game's measured FPS already exceeds the target. The comment says it chooses the smallest multiplier meeting the target; that should permit 0 generated frames and explicitly set Streamline mode off, or the documented behaviour must be changed. The target/max parser and hysteresis otherwise use bounded values (target 0–400, max 1–5, up after one half-second window, down after four).
+
+Classification: **dependent on excluded patch 0030; excluded from active stack**. Active candidate count is now 91 (excluding 0068 and DLSS/Streamline chain 0028–0033).
