@@ -18,7 +18,7 @@ Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
  3 files changed, 85 insertions(+), 2 deletions(-)
 
 diff --git a/src/hybrid/kytyGpuApi.h b/src/hybrid/kytyGpuApi.h
-index a1a8d609..13db78a9 100644
+
 --- a/src/hybrid/kytyGpuApi.h
 +++ b/src/hybrid/kytyGpuApi.h
 @@ -21,7 +21,7 @@ extern "C" {
@@ -76,7 +76,7 @@ index a1a8d609..13db78a9 100644
  static_assert(offsetof(KytyGpuPacket, dw_num) == 8, "KytyGpuPacket layout");
  static_assert(offsetof(KytyGpuPacket, flags) == 12, "KytyGpuPacket layout");
 diff --git a/src/hybrid/kytyGpuBridge.cpp b/src/hybrid/kytyGpuBridge.cpp
-index 68eb5862..5d8208f6 100644
+
 --- a/src/hybrid/kytyGpuBridge.cpp
 +++ b/src/hybrid/kytyGpuBridge.cpp
 @@ -29,6 +29,7 @@
@@ -138,8 +138,8 @@ index 68eb5862..5d8208f6 100644
 +}
 +
  bool StartProxy() {
- 	if (EventQueue::KernelCreateEqueue(&g_proxy, "AstroHybridProxy") != 0 ||
- 	    EventQueue::KernelAddUserEvent(g_proxy, ProxyWakeId) != 0) {
+ 	std::lock_guard lock(g_proxy_mutex);
+ 	if (g_proxy != EventQueue::KERNEL_EQUEUE_INVALID || g_pump.joinable()) {
 @@ -224,6 +271,14 @@ bool StartProxy() {
  	return true;
  }
@@ -174,7 +174,7 @@ index 68eb5862..5d8208f6 100644
  	if (g_renderer_thread.joinable()) {
  		g_renderer_thread.join();
 diff --git a/tests/hybrid/kytyGpuTestHost.c b/tests/hybrid/kytyGpuTestHost.c
-index 7c3a2e42..b715921a 100644
+
 --- a/tests/hybrid/kytyGpuTestHost.c
 +++ b/tests/hybrid/kytyGpuTestHost.c
 @@ -43,7 +43,7 @@ static void HostDeliver(void* user, uint32_t kind, int64_t ident, uint64_t data)
