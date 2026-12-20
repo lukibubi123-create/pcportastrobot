@@ -158,6 +158,20 @@ Local source-level validation:
 - The int22 tree contains the required `AdoptHostPlaceholders` integration points, `HandleGpuFault`, `HostException::InstallFirstAccessHandler`, and the flexible/direct-memory `LIB_FUNC` registrations.
 - The adapted full patch file still depends on patches 0003–0005 having been applied first. Full-series apply and Windows build remain outstanding.
 
+
+### Patch 0007
+
+Original:
+`Source/kyty-hybrid/0007-feat-hybrid-relay-Kyty-s-window-input-to-the-host-pa.patch`
+
+Classification: **no int22 source adaptation identified; sequential preimage chain is consistent**.
+- It modifies the ABI header, bridge and test host introduced by patches 0003–0006; expected preimage IDs match the preceding patch outputs.
+- int22 contains `libs/padData.h` with the referenced `PadData`/touch fields, Controller APIs `PadInit`, `PadOpen`, `PadGetHandle`, `PadReadState`, and `Config::GetUserId()`.
+- `KytyGpuPadState` is 28 bytes as asserted; the host callback `publish_pad` is appended in ABI 1.2.
+- Fork artifact exactly matches the pinned original patch.
+
+Static compatibility review only; the cumulative 0003–0007 stack has not yet been locally applied/built, and the relay thread/pad lifecycle needs runtime testing. The host implementation must supply ABI 1.2 if it expects the new callback.
+
 ## Existing workflow history
 
 Workflow:
@@ -195,4 +209,4 @@ User's gaming performance control is AstroHybrid v1.2.33. They found v1.2.34 wor
 
 ## Immediate next action
 
-Continue with patch 0007 against the cumulative int22 source state. Patches 0003–0005 still need a local sequential apply/build; patch 0006's three memory-source hunks have been separately adapted and apply-checked, but the complete patch also depends on the bridge files from 0003–0005. Keep the port ledger precise and do not claim a full build. Maintain this progress ledger after each meaningful result. Do not mark the port complete until the full stack applies, the resulting source builds, and runtime tests are recorded.
+Continue with patch 0008 against the cumulative int22 source state. Patches 0003–0007 still need a local sequential apply/build. Patch 0006's three memory-source hunks have been separately adapted and apply-checked; the other bridge-dependent hunks await the earlier added files. Keep the port ledger precise and do not claim a full build. Maintain this progress ledger after each meaningful result. Do not mark the port complete until the full stack applies, the resulting source builds, and runtime tests are recorded.
