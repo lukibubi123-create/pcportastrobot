@@ -17,7 +17,7 @@ diff --git a/src/libs/controller.cpp b/src/libs/controller.cpp
 index ee068423..57d6f099 100644
 --- a/src/libs/controller.cpp
 +++ b/src/libs/controller.cpp
-@@ -334,7 +334,14 @@ float GameController::GetSettingScale(Setting setting) const {
+@@ -334,7 +334,21 @@ float GameController::GetSettingScale(Setting setting) const {
  	if (setting == Setting::VibrationIntensity) {
  		return INTENSITY[step] * (Config::GetControllerVibrationIntensity() / 100.0f);
  	}
