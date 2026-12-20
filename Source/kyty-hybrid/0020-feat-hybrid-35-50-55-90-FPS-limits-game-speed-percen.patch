@@ -1,19 +1,18 @@
-From 2cbeebb246df68f92f54148f45c00216ef999b70 Mon Sep 17 00:00:00 2001
-From: faycal <faycalelhandi9@gmail.com>
-Date: Sun, 8 Nov 2026 20:32:55 +0000
-Subject: [PATCH 20/35] feat(hybrid): 35/50/55/90 FPS limits, game speed
- percent, smoother real-time step
+From b519bb4da1bc60699f5d0da5bfc4db1c10eba6bf Mon Sep 17 00:00:00 2001
+From: OpenAI <noreply@openai.com>
+Date: Sun, 20 Dec 2026 01:55:02 +0000
+Subject: [PATCH] feat(hybrid): add expanded frame limits and game speed
+ scaling
 
-Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
 ---
- src/graphics/presentation/videoOut.cpp | 22 ++++++++++++++--------
- 1 file changed, 14 insertions(+), 8 deletions(-)
+ src/graphics/presentation/videoOut.cpp | 26 +++++++++++++++-----------
+ 1 file changed, 15 insertions(+), 11 deletions(-)
 
 diff --git a/src/graphics/presentation/videoOut.cpp b/src/graphics/presentation/videoOut.cpp
-index c78125c8..6ef666c4 100644
+index a4be81c..92735cd 100644
 --- a/src/graphics/presentation/videoOut.cpp
 +++ b/src/graphics/presentation/videoOut.cpp
-@@ -885,15 +885,15 @@ static Live::Switch g_frame_limit_pacing("ASTROHYBRID_FPS_PACING", Live::ParseDe
+@@ -843,15 +843,15 @@ static Live::Switch g_frame_limit_pacing("ASTROHYBRID_FPS_PACING", Live::ParseDe
  namespace {
  
  constexpr uint32_t FRAME_LIMIT_DISABLED = UINT32_MAX;
@@ -33,7 +32,7 @@ index c78125c8..6ef666c4 100644
  			for (uint32_t i = 0; i < options.size(); ++i) {
  				if (std::strcmp(value, options[i]) == 0) {
  					return i;
-@@ -912,12 +912,15 @@ struct GameStep {
+@@ -870,14 +870,15 @@ struct GameStep {
  	bool      ready = false;
  	bool      dead  = false;
  	double    ema   = 0.0;
@@ -43,21 +42,23 @@ index c78125c8..6ef666c4 100644
  
  // ASTROHYBRID_GAME_SPEED=1 (default off): Astro Bot advances a fixed 1/FrameRate per frame from one
  // global (eboot 0x8ff0040: f64 frame rate, f32 1/rate, u64 microseconds per frame; image +0x400000),
- // so below 60 FPS the game runs in slow motion (30 FPS = half speed). With the switch on, every
-+// present writes the measured frame rate there; ASTROHYBRID_GAME_SPEED_PERCENT (25..150, default 100)
-+// scales the result (90 = 10% slower). Every
- // present writes the measured frame rate there (the limit itself when the cadence holds it), clamped
- // to 20..120. ASTROHYBRID_GAME_STEP_ADDR overrides the address; the block is checked first.
+-// so below 60 FPS the game runs in slow motion (30 FPS = half speed). With the switch on, every
+-// present writes the measured frame rate there (the limit itself when the cadence holds it), clamped
+-// to 20..120. ASTROHYBRID_GAME_STEP_ADDR overrides the address; the block is checked first.
++// so below 60 FPS it runs in slow motion. With the switch on, every present writes the measured frame
++// rate there; ASTROHYBRID_GAME_SPEED_PERCENT (25..150, default 100) scales game speed (90 = 10% slower).
++// The result is clamped to 20..120 before scaling. ASTROHYBRID_GAME_STEP_ADDR overrides the address.
+ #if defined(_WIN32)
  void UpdateGameStep(GameStep& step, uint64_t now, uint64_t frequency, uint32_t limit) {
-@@ -950,23 +953,26 @@ void UpdateGameStep(GameStep& step, uint64_t now, uint64_t frequency, uint32_t l
- 		step.dt    = dt;
+ 	static const bool enabled = [] {
+@@ -911,23 +912,26 @@ void UpdateGameStep(GameStep& step, uint64_t now, uint64_t frequency, uint32_t l
  		step.us    = reinterpret_cast<uint64_t*>(addr + 16);
  		step.ready = true;
 +		if (const char* speed = std::getenv("ASTROHYBRID_GAME_SPEED_PERCENT"); speed != nullptr) {
 +			step.scale = std::clamp(std::strtod(speed, nullptr), 25.0, 150.0) / 100.0;
 +		}
  		std::printf("Game speed: frame-rate block at 0x%llx (game rate %g), real-time step on\n",
- 		       static_cast<unsigned long long>(addr), *fps);
+ 		            static_cast<unsigned long long>(addr), *fps);
  	}
  	if (step.last != 0 && now > step.last) {
  		const double rate = static_cast<double>(frequency) / static_cast<double>(now - step.last);
@@ -81,5 +82,4 @@ index c78125c8..6ef666c4 100644
  	}
  	*step.fps = rate;
 -- 
-2.55.0.windows.5
-
+2.47.3
