@@ -6,7 +6,7 @@ Updated: 2026-12-20
 
 - Repository: `lukibubi123-create/KytyInt22`
 - Branch: `ci/linux-release/u59-windows-20261118-int22`
-- Current head: `6935d1224a71183362c16452521c4e89bdd7b23a`
+- Current head: `157f76240111823985bd004de8f2a412e6eb74d4`
 - Starting base: `85594a563b4c35b3d4f4cb05ceb828b7801d2732`
 - Patch source: `lukibubi123-create/pcportastrobot:Source/kyty-hybrid/`
 
@@ -134,3 +134,6 @@ The 97-patch inventory remains a bookkeeping baseline, not a final acceptance de
 - Ported patches 0053/0058: buffer and image allocation failures can request immediate eviction of clean cached images unused for at least two frames, before falling back to host/system memory. The texture cache exposes this through a `GraphicContext` callback; its tracking lock uses nonblocking `try_lock`, so the callback returns without re-entering or waiting if the cache is already locked. Successful relief releases retained image memory and flushes the image graveyard before retrying allocation. The image retry is integrated with int22's budget-first allocator and sparse fallback. Commits: `338949f86015a7ba7de799c3b1660798731741dd` and `6935d1224a71183362c16452521c4e89bdd7b23a`.
 - Patch 0065's optional eviction of GPU-modified targets after 600 idle frames remains excluded: those native contents can be the only copy of rendered data, and age alone does not prove that discarding them is correct. The clean-image pressure path above is safe without that assumption.
 - Re-fetched the allocator, texture cache, stream buffer, and lock files and checked callback lifecycle, nonblocking lock, sparse fallback, and buffer fallback branches. No full build or forced-OOM runtime test has been run.
+
+
+- Follow-up hardening for the 0053/0058 callback: publish `GraphicContext::relieve_memory_pressure` only at the end of successful `TextureCache` construction, after its other potentially allocating initialization. This avoids leaving a callback that captures a partially constructed cache if initialization fails. Commit: `157f76240111823985bd004de8f2a412e6eb74d4`.
