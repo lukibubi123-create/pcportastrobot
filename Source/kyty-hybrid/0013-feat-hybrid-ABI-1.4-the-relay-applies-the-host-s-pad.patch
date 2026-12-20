@@ -143,7 +143,7 @@ diff --git a/src/hybrid/kytyGpuBridge.cpp b/src/hybrid/kytyGpuBridge.cpp
  	while (!g_relay_stop.load(std::memory_order_acquire)) {
  		Controller::PadData data {};
  		if (Controller::PadReadState(handle, &data) == 0) {
-@@ -257,8 +310,20 @@ void Relay() {
+@@ -257,7 +314,20 @@ void Relay() {
  			}
  			g_host.publish_pad(g_host.user, 0, &state);
 +			if (data.connected) {
