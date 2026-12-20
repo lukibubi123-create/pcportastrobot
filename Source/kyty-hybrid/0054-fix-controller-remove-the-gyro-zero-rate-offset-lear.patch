@@ -52,18 +52,22 @@ index 57d6f099..c24edd32 100644
  		}
  	} else {
 -		std::copy_n(data, 3, m_state.gyro.begin());
-+		// Remove the pad's zero-rate offset, learned whenever it lies still (libs/gyroBias.h).
-+		const bool learned_before = m_gyro_bias.Valid();
-+		if (m_gyro_bias.Add(data, m_state.accel, time_us) && !learned_before) {
-+			const auto& bias = m_gyro_bias.Value();
-+			std::fprintf(stderr,
-+			             "[astrohybrid 0] controller %d: gyro offset at rest %.2f %.2f %.2f deg/s, removed from now on\n",
-+			             id, bias[0] * 57.29578f, bias[1] * 57.29578f, bias[2] * 57.29578f);
-+		}
 +		float gyro[3] {data[0], data[1], data[2]};
-+		m_gyro_bias.Apply(gyro);
++		if (IsSwitchGamepad(id)) {
++			// SDL's Switch driver does not subtract the factory zero-rate offset (libs/gyroBias.h).
++			const bool learned_before = m_gyro_bias.Valid();
++			if (m_gyro_bias.Add(data, m_state.accel, time_us) && !learned_before) {
++				const auto& bias = m_gyro_bias.Value();
++				std::fprintf(stderr,
++				             "[astrohybrid 0] controller %d: gyro offset at rest %.2f %.2f %.2f deg/s, removed from now on\n",
++				             id, bias[0] * 57.29578f, bias[1] * 57.29578f, bias[2] * 57.29578f);
++			}
++			m_gyro_bias.Apply(gyro);
++		} else {
++			m_gyro_bias = {};
++		}
 +		std::copy_n(gyro, 3, m_state.gyro.begin());
- 		// Mahony tilt correction; heading is unobservable and reported gyro values stay raw.
+ 		// Mahony tilt correction; it adjusts orientation only, not the reported gyro sample.
  		auto        rate      = m_state.gyro;
  		const float magnitude = Length(m_state.accel);
 diff --git a/src/libs/gyroBias.h b/src/libs/gyroBias.h
