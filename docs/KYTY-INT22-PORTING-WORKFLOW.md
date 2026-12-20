@@ -32,3 +32,7 @@ This document records the agreed working method for porting the AstroHybrid v1.2
 - Patch directory: `Source/kyty-hybrid/`
 
 Re-check the target branch head before starting a new batch; the recorded SHA is the known starting point, not a guarantee that the branch has not advanced.
+
+## Port progress
+
+See [KYTY-INT22-PORT-STATUS.md](KYTY-INT22-PORT-STATUS.md) for the current applied-patch inventory, target head, adaptations, and outstanding validation.
