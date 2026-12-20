@@ -12,7 +12,7 @@ confirmed to move the game's motion hand on an Xbox pad.
 Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
 ---
  src/hybrid/kytyGpuBridge.cpp | 41 +++++++++++++++++++++++++++++++++++++++++
- 1 file changed, 41 insertions(+)
+ 1 file changed, 42 insertions(+)
 
 diff --git a/src/hybrid/kytyGpuBridge.cpp b/src/hybrid/kytyGpuBridge.cpp
 --- a/src/hybrid/kytyGpuBridge.cpp
