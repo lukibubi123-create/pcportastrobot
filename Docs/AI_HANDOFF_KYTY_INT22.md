@@ -439,6 +439,20 @@ Classification: **no int22 source adaptation identified; bridge preimage matches
 
 Static review only. The bridge file is created by patch 0003 and has not yet been materialized in the local worktree, so this patch has not been locally applied or built. Keep `ASTROHYBRID_GUEST_LOAD_FAULTS` disabled until fault-path testing.
 
+
+### Patch 0023
+
+Original:
+`Source/kyty-hybrid/0023-feat-hybrid-opt-in-relay-of-pad-motion-sensors-to-th.patch`
+
+Classification: **no int22 source adaptation identified; ABI and bridge preimages match patches 0013 and 0022**.
+- Bumps the bridge ABI to 1.5 and appends optional `publish_pad_motion`; older hosts remain accepted because the bridge copies only the provided callback-table size and the new callback may be null.
+- int22's `PadData` contains acceleration and angular-velocity fields. `controller.cpp` stores acceleration normalized by standard gravity, so the patch multiplies by 9.80665 to publish m/s²; gyro values are already rad/s.
+- Motion forwarding is opt-in via `ASTROHYBRID_PAD_MOTION=1` and also requires a non-null host callback.
+- Fork artifact exactly matches the pinned original. API preimage `a1e1c261` matches patch 0013 output; bridge preimage `677582ba` matches patch 0022 output.
+
+Static review only. The bridge file is created by patch 0003 and has not yet been materialized locally, so the patch has not been applied or built. No real controller motion-sensor test has been performed.
+
 ## Existing workflow history
 
 Workflow:
@@ -476,4 +490,4 @@ User's gaming performance control is AstroHybrid v1.2.33. They found v1.2.34 wor
 
 ## Immediate next action
 
-Continue with patch 0023 against the cumulative int22 source state. Patches 0003–0013 still need a local sequential apply/build. Patches 0006 and 0014–0022 have int22-specific adaptations or reviews; the bridge-dependent patches 0018 and 0022 are statically matched but not locally applied. Full-series validation and Windows build remain outstanding. Full-series validation and Windows build remain outstanding. Keep the port ledger precise and do not claim a full build. Maintain this progress ledger after each meaningful result. Do not mark the port complete until the full stack applies, the resulting source builds, and runtime tests are recorded.
+Continue with patch 0024 against the cumulative int22 source state. Patches 0003–0013 still need a local sequential apply/build. Patches 0006 and 0014–0023 have int22-specific adaptations or reviews; bridge-dependent patches 0018, 0022 and 0023 are statically matched but not locally applied. Full-series validation and Windows build remain outstanding. Full-series validation and Windows build remain outstanding. Keep the port ledger precise and do not claim a full build. Maintain this progress ledger after each meaningful result. Do not mark the port complete until the full stack applies, the resulting source builds, and runtime tests are recorded.
