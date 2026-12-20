@@ -52,7 +52,7 @@ index 44582ae..27479d6 100644
  				cross = m_memory_tracker.RangeSignature(vaddr, size) == before;
  			} else {
  				cross = !stream && m_binding_memo_cross &&
-@@ -5163,13 +5173,26 @@ std::pair<Buffer*, uint64_t> BufferCache::ObtainReadBindingMemo(uint64_t vaddr,
+@@ -5163,12 +5173,26 @@ std::pair<Buffer*, uint64_t> BufferCache::ObtainReadBindingMemo(uint64_t vaddr,
  				        m_memory_tracker.RangeSignature(vaddr, size) == before;
  				if (settled) {
  					m_cross_epoch_totals.verify_checks++;
