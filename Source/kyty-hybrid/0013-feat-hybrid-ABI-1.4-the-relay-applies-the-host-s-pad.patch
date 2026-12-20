@@ -6,9 +6,9 @@ Subject: [PATCH 13/35] feat(hybrid): ABI 1.4, the relay applies the host's pad
 
 Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
 ---
- src/hybrid/kytyGpuApi.h      | 26 +++++++++++++++-
- src/hybrid/kytyGpuBridge.cpp | 60 +++++++++++++++++++++++++++++++++---
- 2 files changed, 81 insertions(+), 5 deletions(-)
+ src/hybrid/kytyGpuApi.h      | 26 +++++++++++++++++++++++++-
+ src/hybrid/kytyGpuBridge.cpp | 72 ++++++++++++++++++++++++++++++++++++++++++++--
+ 2 files changed, 94 insertions(+), 4 deletions(-)
 
 diff --git a/src/hybrid/kytyGpuApi.h b/src/hybrid/kytyGpuApi.h
 
