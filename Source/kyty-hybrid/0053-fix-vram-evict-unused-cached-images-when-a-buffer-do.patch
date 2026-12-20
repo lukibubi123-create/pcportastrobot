@@ -129,10 +129,11 @@ diff --git a/src/graphics/host_gpu/renderer/cache/textureCache.cpp b/src/graphic
 index aa95affc..1f1c9601 100644
 --- a/src/graphics/host_gpu/renderer/cache/textureCache.cpp
 +++ b/src/graphics/host_gpu/renderer/cache/textureCache.cpp
-@@ -400,6 +400,7 @@ TextureCache::TextureCache(GraphicContext& graphics, CommandScheduler& scheduler
+@@ -400,7 +400,8 @@ TextureCache::TextureCache(GraphicContext& graphics, CommandScheduler& scheduler
        m_buffer_cache(buffer_cache),
        m_readback_linear_images(Config::ReadbackLinearImagesEnabled()),
-       m_readback_tiled_images(Config::ReadbackTiledImagesEnabled()) {
+       m_readback_tiled_images(Config::ReadbackTiledImagesEnabled()),
+       m_readback_storage_images(Config::ReadbackStorageImagesEnabled()) {
 +	m_graphics.relieve_memory_pressure = [this](uint64_t bytes) { return RelieveMemoryPressure(bytes); };
  	m_image_page_counts = std::make_unique<std::atomic<uint32_t>[]>(
  	    size_t {1} << (ImagePageTable::kAddressSpaceBits - ImagePageTable::kPageBits));
