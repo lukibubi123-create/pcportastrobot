@@ -1883,3 +1883,14 @@ File:
 - When motion is disabled, a controller's physical gyro no longer suppresses the existing Back/View hold-to-tilt emulation from the right stick. The pad diagnostic reports the effective mode rather than hardware sensor presence alone.
 - No change to default motion behavior identified. No local build or SDL controller test; validate DualSense Create and Xbox View/Back behavior with motion on/off.
 
+
+
+### Patch 0088 — reuse recorded bytes for disjoint draw-prep read ranges
+
+File:
+`Source/kyty-hybrid/0088-perf-draw-prep-reuse-disjoint-read-bytes.patch`
+
+- Adds zero/one-read fast paths and a sorted-range test. When all reads are disjoint under the existing page-boundary coalescing rule, `Finish()` records their original offsets and avoids copying bytes into `m_merged`; `RangeBytes()` then reads from `m_bytes`.
+- `JoinsPreviousRange` matches the previous overlap/adjacency condition exactly. If any pair overlaps or is contiguous within a page, the existing general merge/conflict-validation path still runs.
+- New tests cover fragmented tails, overlapping/contiguous reads, sorted disjoint ranges, byte identity and reuse after `Reset()`. Static review only; no local test run.
+
