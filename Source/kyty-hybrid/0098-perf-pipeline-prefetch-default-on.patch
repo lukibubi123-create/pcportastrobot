@@ -14,7 +14,7 @@ KYTY_PIPELINE_PREFETCH=0 remains an explicit opt-out.
 diff --git a/src/graphics/host_gpu/renderer/pipeline/pipelineCache.cpp b/src/graphics/host_gpu/renderer/pipeline/pipelineCache.cpp
 --- a/src/graphics/host_gpu/renderer/pipeline/pipelineCache.cpp
 +++ b/src/graphics/host_gpu/renderer/pipeline/pipelineCache.cpp
-@@ -112,7 +112,7 @@ namespace Libs::Graphics {
+@@ -112,6 +112,6 @@ namespace Libs::Graphics {
  namespace {
  
 -Live::Switch g_pipeline_prefetch("KYTY_PIPELINE_PREFETCH", Live::ParseDefaultOff);
