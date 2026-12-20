@@ -77,7 +77,6 @@ diff --git a/src/hybrid/kytyGpuBridge.cpp b/src/hybrid/kytyGpuBridge.cpp
  	}
 +	g_shutdown_requested.store(false, std::memory_order_release);
  	if (g_renderer_thread.joinable()) {
-
 @@ -581,2 +594,3 @@ void ApiShutdown() {
  	std::lock_guard lock(g_lifecycle);
 +	g_shutdown_requested.store(true, std::memory_order_release);
