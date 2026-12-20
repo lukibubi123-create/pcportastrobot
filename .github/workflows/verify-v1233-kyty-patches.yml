@@ -51,6 +51,15 @@ jobs:
           New-Item -ItemType Directory -Force validation-logs | Out-Null
           Start-Transcript -Path validation-logs\apply-transcript.txt
           try {
+            # Windows checkout may convert patch files to CRLF. Restore the patch repo with
+            # autocrlf disabled so git am receives the original LF-formatted mbox files.
+            git -C port config core.autocrlf false
+            git -C port reset --hard HEAD
+            git -C kyty config core.autocrlf false
+            git -C kyty reset --hard dd9f9901dbafc5419a8f8e98b8bda0eb80492b2c
+
+            $firstPatch = Get-Content 'port/Source/kyty-hybrid/0001-perf-texture-binding-memo.patch' -Raw
+            if ($firstPatch.Contains("`r")) { throw 'Patch checkout still contains CR characters after autocrlf reset.' }
             $original = @(Get-ChildItem 'astro-v1233/Source/kyty-hybrid' -File -Filter '*.patch' | Sort-Object Name | ForEach-Object Name)
             $adapted = @(Get-ChildItem 'port/Source/kyty-hybrid' -File -Filter '*.patch' | Sort-Object Name | ForEach-Object Name)
             Write-Host "Original patch files: $($original.Count)"
