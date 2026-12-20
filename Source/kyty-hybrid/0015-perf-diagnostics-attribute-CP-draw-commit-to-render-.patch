@@ -1,28 +1,30 @@
-From dbb0cfd5c3e24ec5e0feabacc4ae889725bb0f3c Mon Sep 17 00:00:00 2001
-From: faycal <faycalelhandi9@gmail.com>
-Date: Sun, 8 Nov 2026 01:25:34 +0000
-Subject: [PATCH 15/35] perf(diagnostics): attribute CP draw commit to render
+From ddf0096bf3a268ce7253f096e8ee1021274e6e62 Mon Sep 17 00:00:00 2001
+From: OpenAI <noreply@openai.com>
+Date: Sun, 20 Dec 2026 01:48:08 +0000
+Subject: [PATCH] perf(diagnostics): attribute CP draw commits to render
  targets
 
 ---
- .../host_gpu/renderer/drawPrep/cpGaps.cpp     | 67 ++++++++++++++++++-
- .../host_gpu/renderer/drawPrep/cpGaps.h       | 58 ++++++++++++++++
+ .../host_gpu/renderer/drawPrep/cpGaps.cpp     | 67 +++++++++++++++++++
+ .../host_gpu/renderer/drawPrep/cpGaps.h       | 57 ++++++++++++++++
  .../host_gpu/renderer/drawPrep/drawPrep.cpp   |  4 +-
- .../renderer/pipeline/descriptors.cpp         | 12 ++++
- src/graphics/host_gpu/renderer/renderDraw.cpp | 54 +++++++++++++++
- 5 files changed, 192 insertions(+), 3 deletions(-)
+ .../renderer/pipeline/descriptors.cpp         | 11 +++
+ src/graphics/host_gpu/renderer/renderDraw.cpp | 53 +++++++++++++++
+ 5 files changed, 190 insertions(+), 2 deletions(-)
 
 diff --git a/src/graphics/host_gpu/renderer/drawPrep/cpGaps.cpp b/src/graphics/host_gpu/renderer/drawPrep/cpGaps.cpp
-index a853db86..08eae437 100644
+index bdbaee0..4922919 100644
 --- a/src/graphics/host_gpu/renderer/drawPrep/cpGaps.cpp
 +++ b/src/graphics/host_gpu/renderer/drawPrep/cpGaps.cpp
-@@ -4,11 +4,52 @@
- #include <cinttypes>
+@@ -13,6 +13,7 @@
  #include <cstdio>
  #include <cstdlib>
-+#include <span>
  #include <string>
++#include <span>
  #include <utility>
+ 
+ #if defined(_WIN32)
+@@ -27,6 +28,45 @@
  
  namespace Libs::Graphics::CpGaps {
  
@@ -65,61 +67,58 @@ index a853db86..08eae437 100644
 +	bucket->shader_byte_reduction += m_sample.shader_byte_reduction;
 +}
 +
-+
- const char* CatName(Cat cat) noexcept {
- 	static constexpr const char* names[] = {
- 	    "commit",      "headself",    "headwait.barrier", "headwait.start", "headwait.shallow",
-@@ -122,10 +163,34 @@ void Print(ThreadState& state, Report& report, uint64_t now_ns, uint64_t now_tsc
- 		line += text;
+ static uint64_t QueryCycles() noexcept {
+ #if defined(_WIN32)
+ 	ULONG64 cycles = 0;
+@@ -211,6 +251,33 @@ void Print(ThreadState& state, Report& report, uint64_t now_ns, uint64_t now_tsc
  	}
- 	std::printf("%s\n", line.c_str());
--	std::fflush(stdout);
- 	ledger.ResetTotals();
- 	report.start_ns  = now_ns;
- 	report.start_tsc = now_tsc;
+ 	// The console and the emulator log (the launcher's console is not kept).
+ 	Log::WriteToConsoleAndLog(line + "\n");
 +	for (size_t i = 0; i < state.draw_pass_totals.size(); ++i) {
 +		auto& pass = state.draw_pass_totals[i];
 +		if (pass.draws == 0) {
 +			continue;
 +		}
 +		const auto& key = pass.key;
-+		std::printf("CpPass: %s %ux%u c%u color0=%u depth=%u draws/frame=%.1f "
-+		            "commit_ms/frame=%.3f bindings_ms/frame=%.3f descriptors_ms/frame=%.3f "
-+		            "rebind_ms/frame=%.3f shader_tables/frame=%.1f shader_bytes/frame=%.0f "
-+		            "potential_tables_saved/frame=%.1f potential_bytes_saved/frame=%.0f\n",
-+		            i + 1 == state.draw_pass_totals.size() ? "overflow" :
-+		                key.width == 0 ? "unclassified" : "attachments",
-+		            key.width, key.height, key.colors, key.color_format, key.depth_format,
-+		            static_cast<double>(pass.draws) / frames,
-+		            static_cast<double>(pass.ticks) * ms_tick,
-+		            static_cast<double>(pass.binding_ticks) * ms_tick,
-+		            static_cast<double>(pass.descriptor_ticks) * ms_tick,
-+		            static_cast<double>(pass.rebind_ticks) * ms_tick,
-+		            static_cast<double>(pass.shader_table_bindings) / frames,
-+		            static_cast<double>(pass.shader_table_bytes) / frames,
-+		            static_cast<double>(pass.shader_table_reduction) / frames,
-+		            static_cast<double>(pass.shader_byte_reduction) / frames);
++		char pass_line[512];
++		std::snprintf(pass_line, sizeof(pass_line),
++		              "CpPass: %s %ux%u c%u color0=%u depth=%u draws/frame=%.1f "
++		              "commit_ms/frame=%.3f bindings_ms/frame=%.3f descriptors_ms/frame=%.3f "
++		              "rebind_ms/frame=%.3f shader_tables/frame=%.1f shader_bytes/frame=%.0f "
++		              "potential_tables_saved/frame=%.1f potential_bytes_saved/frame=%.0f",
++		              i + 1 == state.draw_pass_totals.size() ? "overflow" :
++		                  key.width == 0 ? "unclassified" : "attachments",
++		              key.width, key.height, key.colors, key.color_format, key.depth_format,
++		              static_cast<double>(pass.draws) / frames,
++		              static_cast<double>(pass.ticks) * ms_tick,
++		              static_cast<double>(pass.binding_ticks) * ms_tick,
++		              static_cast<double>(pass.descriptor_ticks) * ms_tick,
++		              static_cast<double>(pass.rebind_ticks) * ms_tick,
++		              static_cast<double>(pass.shader_table_bindings) / frames,
++		              static_cast<double>(pass.shader_table_bytes) / frames,
++		              static_cast<double>(pass.shader_table_reduction) / frames,
++		              static_cast<double>(pass.shader_byte_reduction) / frames);
++		Log::WriteToConsoleAndLog(std::string(pass_line) + "\n");
 +		pass = {};
 +	}
-+	std::fflush(stdout);
- 	report.frames    = 0;
- }
- 
+ 	ledger.ResetTotals();
+ 	report.start_ns  = now_ns;
+ 	report.start_tsc = now_tsc;
 diff --git a/src/graphics/host_gpu/renderer/drawPrep/cpGaps.h b/src/graphics/host_gpu/renderer/drawPrep/cpGaps.h
-index 0b1e59cb..a761344d 100644
+index 0a37967..621c53e 100644
 --- a/src/graphics/host_gpu/renderer/drawPrep/cpGaps.h
 +++ b/src/graphics/host_gpu/renderer/drawPrep/cpGaps.h
-@@ -279,10 +279,47 @@ enum class Event : uint8_t {
+@@ -278,11 +278,48 @@ enum class Event : uint8_t {
+ };
  constexpr size_t EventCount = static_cast<size_t>(Event::Count);
  
- // The GPU thread's ledger (null on every other thread, and while the diagnostic is off).
++// Per-render-target attribution for a draw's command-processor commit.
 +struct DrawPassKey {
 +	uint32_t width = 0;
 +	uint32_t height = 0;
 +	uint32_t colors = 0;
 +	uint32_t color_format = 0;
 +	uint32_t depth_format = 0;
-+
 +	bool operator==(const DrawPassKey&) const = default;
 +};
 +
@@ -147,6 +146,7 @@ index 0b1e59cb..a761344d 100644
 +	int64_t shader_byte_reduction = 0;
 +};
 +
+ // The GPU thread's ledger (null on every other thread, and while the diagnostic is off).
  struct ThreadState {
  	Ledger                           ledger;
  	double                           ticks_per_ns = 1.0;
@@ -154,15 +154,14 @@ index 0b1e59cb..a761344d 100644
 +	DrawPassSample* draw_pass_sample = nullptr;
 +	// Last entry is the overflow bucket.
 +	std::array<DrawPassTotals, 33> draw_pass_totals {};
+ 	// KYTY_CP_GAP_CPU=1: inclusive thread CPU cycles and wall TSC ticks of the outermost scope of
+ 	// each category in CpuCats (commits, faults, drains, service commands, draw ops), so the line
+ 	// tells how much of their wall time the thread was on a processor.
+@@ -354,6 +391,26 @@ private:
+ 	uint64_t     m_tsc      = 0;
  };
- inline constinit thread_local ThreadState* t_state = nullptr;
  
-@@ -308,6 +345,27 @@ private:
- 	ThreadState* m_state = nullptr;
- };
- 
-+// KYTY_CP_PASS_STATS=1 with KYTY_CP_GAP_STATS=1 records the same inclusive commit
-+// boundary by the final draw's attachment signature. Non-draw commits remain unclassified.
++// KYTY_CP_PASS_STATS=1 with KYTY_CP_GAP_STATS=1 records the draw commit by attachment signature.
 +class DrawCommitScope {
 +public:
 +	DrawCommitScope() noexcept;
@@ -182,14 +181,14 @@ index 0b1e59cb..a761344d 100644
 +	return t_state != nullptr ? t_state->draw_pass_sample : nullptr;
 +}
 +
- // The innermost scope continues as `cat` (dispatch phases).
++// The innermost scope continues as `cat` (dispatch phases).
  inline void Phase(Cat cat) noexcept {
  	if (Enabled()) [[unlikely]] {
 diff --git a/src/graphics/host_gpu/renderer/drawPrep/drawPrep.cpp b/src/graphics/host_gpu/renderer/drawPrep/drawPrep.cpp
-index f02f4cff..8ec061a6 100644
+index d475313..2f22342 100644
 --- a/src/graphics/host_gpu/renderer/drawPrep/drawPrep.cpp
 +++ b/src/graphics/host_gpu/renderer/drawPrep/drawPrep.cpp
-@@ -1680,7 +1680,7 @@ void Engine::ExecuteIndirect(uint64_t position, const std::function<void()>& dra
+@@ -2658,7 +2658,7 @@ void Engine::ExecuteIndirect(uint64_t position, const std::function<void()>& dra
  	executor.m_run_parts           = commit && slot.run_parts_valid ? &slot.run_parts : nullptr;
  	executor.m_in_engine_commit    = commit;
  	{
@@ -198,7 +197,7 @@ index f02f4cff..8ec061a6 100644
  		CommitStats::BeginDraw();
  		draw();
  		CommitStats::EndDraw();
-@@ -1798,7 +1798,7 @@ void PrintDrawPrepSummary() {
+@@ -2986,7 +2986,7 @@ void PrintDrawPrepSummary() {
  
  void Engine::Commit(Slot& slot) {
  	Profiler::ScopedFrameWait commit_time(Profiler::FrameWait::DrawPrepCommit);
@@ -208,18 +207,18 @@ index f02f4cff..8ec061a6 100644
  		CommitStats::BeginDraw();
  	}
 diff --git a/src/graphics/host_gpu/renderer/pipeline/descriptors.cpp b/src/graphics/host_gpu/renderer/pipeline/descriptors.cpp
-index af1556d4..089d4522 100644
+index 3ce8d3b..14c9fae 100644
 --- a/src/graphics/host_gpu/renderer/pipeline/descriptors.cpp
 +++ b/src/graphics/host_gpu/renderer/pipeline/descriptors.cpp
-@@ -30,6 +30,7 @@
+@@ -32,6 +32,7 @@
  #include "graphics/host_gpu/renderer/depthRenderTarget.h"
  #include "graphics/host_gpu/renderer/drawPrep/bindingPlan.h"
  #include "graphics/host_gpu/renderer/drawPrep/commitStats.h"
 +#include "graphics/host_gpu/renderer/drawPrep/cpGaps.h"
+ #include "graphics/host_gpu/renderer/drawPrep/imgSide.h"
+ #include "graphics/shader/recompiler/backend/spirv/SpirvEmitter.h"
  #include "graphics/host_gpu/renderer/drawPrep/xframeReuse.h"
- #include "graphics/host_gpu/renderer/drawPrep/drawRun.h"
- #include "graphics/host_gpu/renderer/image/imageView.h"
-@@ -2076,6 +2077,8 @@ static const std::vector<GuestRange>* ResolveWrittenRanges(RenderContext&
+@@ -5492,6 +5493,8 @@ static Live::Switch g_rebind_lean("KYTY_REBIND_LEAN", Live::ParseDefaultOff);
  
  void RenderExecutor::RebindBuffers(PreparedBindings& prepared) {
  	KYTY_PROFILER_FUNCTION();
@@ -228,7 +227,7 @@ index af1556d4..089d4522 100644
  	prepared.write_preparation_tick = BufferCache::ShaderWriteRetickEnabled()
  	                                      ? m_context.GetCommandScheduler().CurrentTick()
  	                                      : UINT64_MAX;
-@@ -2163,6 +2166,9 @@ void RenderExecutor::RebindBuffers(PreparedBindings& prepared) {
+@@ -5730,6 +5733,9 @@ void RenderExecutor::RebindBuffers(PreparedBindings& prepared) {
  		BufferLookupStats::NoteStage(SyncEpoch::Current());
  	}
  	CommitStats::StepMark(CommitStats::Step::RbTables);
@@ -237,32 +236,31 @@ index af1556d4..089d4522 100644
 +	}
  }
  
- void RenderExecutor::RebindImages(PreparedBindings& prepared) {
-@@ -2976,6 +2982,9 @@ void RenderExecutor::CommitBindings(CommandBuffer&                     buffer,
- 				Profiler::CountFrameEvent(E::DescriptorOffsetAuditOverLimit);
- 			}
- 		}
-+		auto* pass = pipeline_bind_point == vk::PipelineBindPoint::eGraphics
-+		                 ? CpGaps::CurrentDrawPassSample() : nullptr;
-+		const auto descriptor_start = pass != nullptr ? CpGaps::Tsc() : 0;
- 		if (pipeline.uses_push_descriptors) {
- 			const CommitStats::SubScope desc_scope(CommitStats::Sub::DescPush);
- 			// KYTY_PUSH_SHADOW_FRESH_SKIP: a stage's shader data or flattened SRT was uploaded for
-@@ -2995,6 +3004,9 @@ void RenderExecutor::CommitBindings(CommandBuffer&                     buffer,
- 			    prepared_bindings, [](const auto* prepared) { return prepared->fresh_upload; });
- 			CommitDescriptorSet(buffer, pipeline_bind_point, pipeline, fresh);
+ // KYTY_SPARSE_HOLES=1 (TextureCache::ResetUnmappedDepth): after a stage's views are acquired (and
+@@ -6782,6 +6788,8 @@ void RenderExecutor::EncodeCommit(Sink& sink, DrawEncode::Shadow& shadow, Comman
+ 		CommitStats::AddItems(CommitStats::Item::DescWrites, scratch.writes.size());
+ 	}
+ 	CommitStats::StepMark(CommitStats::Step::CbPushConst);
++	auto* pass = point == vk::PipelineBindPoint::eGraphics ? CpGaps::CurrentDrawPassSample() : nullptr;
++	const auto descriptor_start = pass != nullptr ? CpGaps::Tsc() : 0;
+ 	if (!scratch.writes.empty()) {
+ 		EXIT_IF(pipeline.descriptor_set_layout == nullptr);
+ 		if (DescriptorOffsetAuditEnabled()) [[unlikely]] {
+@@ -6800,6 +6808,9 @@ void RenderExecutor::EncodeCommit(Sink& sink, DrawEncode::Shadow& shadow, Comman
+ 			const CommitStats::SubScope desc_scope(CommitStats::Sub::DescSet);
+ 			CommitDescriptorSet(buffer, point, pipeline, built.fresh);
  		}
 +		if (pass != nullptr) [[unlikely]] {
 +			pass->descriptor_ticks += CpGaps::Tsc() - descriptor_start;
 +		}
  	}
- 	CommitStats::StepMark(CommitStats::Step::CbDescriptors);
- }
+ 	if (pipeline.uses_bindless) [[unlikely]] {
+ 		// (Created by CommitBindingsSideEffects.)
 diff --git a/src/graphics/host_gpu/renderer/renderDraw.cpp b/src/graphics/host_gpu/renderer/renderDraw.cpp
-index d2887c1b..ad642673 100644
+index 7c6d6c1..870059f 100644
 --- a/src/graphics/host_gpu/renderer/renderDraw.cpp
 +++ b/src/graphics/host_gpu/renderer/renderDraw.cpp
-@@ -25,6 +25,7 @@
+@@ -30,6 +30,7 @@
  #include "graphics/host_gpu/renderer/depthRenderTarget.h"
  #include "graphics/host_gpu/renderer/drawPrep/bindingPlan.h"
  #include "graphics/host_gpu/renderer/drawPrep/commitStats.h"
@@ -270,7 +268,7 @@ index d2887c1b..ad642673 100644
  #include "graphics/host_gpu/renderer/drawPrep/drawPrep.h"
  #include "graphics/host_gpu/renderer/drawPrep/drawRun.h"
  #include "graphics/host_gpu/renderer/image/textureCommon.h"
-@@ -3826,6 +3827,42 @@ static CommitStats::DrawShape MakeCommitShape(
+@@ -6144,6 +6145,42 @@ static CommitStats::DrawShape MakeCommitShape(
  	return shape;
  }
  
@@ -310,22 +308,25 @@ index d2887c1b..ad642673 100644
 +	                              static_cast<int64_t>(proposed_bytes);
 +}
 +
- void RenderExecutor::ExecutePreparedDraw(uint64_t submit_id, CommandBuffer& buffer,
-                                          const DrawCallInfo& draw, DrawRenderState& state,
-                                          vk::PrimitiveTopology topology, const DrawEmitInfo& emit,
-@@ -4328,7 +4365,24 @@ void RenderExecutor::ExecutePreparedDraw(uint64_t submit_id, CommandBuffer& buff
- 	{
+ // KYTY_CUBE_EVERY=<n> (live, 1 to 8, default 1 = every frame; usa-ratt/KytyPS5-GT7 fed07dcc3,
+ // round 85): the draws into a reflection cube run every nth frame only; on the other frames the
+ // cube keeps the last pictures drawn into it. GT7 draws its surroundings into a 512x512 cube of
+@@ -7986,11 +8023,27 @@ void RenderExecutor::ExecutePreparedDraw(uint64_t submit_id, CommandBuffer& buff
+ 	if (inline_b) {
  		KYTY_PROFILER_DETAIL_BLOCK("Draw::CommitBindings");
  		const CommitStats::SubScope push_scope(CommitStats::Sub::Push);
 +		auto* pass = CpGaps::CurrentDrawPassSample();
 +		const auto start = pass != nullptr ? CpGaps::Tsc() : 0;
- 		CommitBindings(buffer, vk::PipelineBindPoint::eGraphics, pipeline, stages, m_run_active);
+ 		if (offload_tried) {
+ 			CommitBindingsEncode(buffer, vk::PipelineBindPoint::eGraphics, pipeline, stages, keep_commit_images);
+ 		} else {
+ 			CommitBindings(buffer, vk::PipelineBindPoint::eGraphics, pipeline, stages, keep_commit_images);
+ 		}
 +		if (pass != nullptr) [[unlikely]] {
 +			pass->binding_ticks += CpGaps::Tsc() - start;
 +			using PushData = ShaderRecompiler::IR::PushData;
 +			const auto reserved = PushData::GraphicsPushStart(
-+			    mesh_active ? PushData::MeshDrawDwords(state.vertex_info[0].mesh.split_groups != 0)
-+			                : 0,
++			    mesh_active ? PushData::MeshDrawDwords(state.vertex_info[0].mesh.split_groups != 0) : 0,
 +			    vertex_stages.back().user_clip_planes);
 +			AuditGraphicsPushBudget(
 +			    *pass, stages, reserved,
@@ -335,9 +336,8 @@ index d2887c1b..ad642673 100644
 +			             rendering.depth_stencil_attachment.image_view != nullptr
 +			                 ? static_cast<uint32_t>(state.depth_info.desc.info.pixel_format) : 0};
 +		}
- 	}
- 	if (run_verify_push) {
- 		OwnedCounters::Add(DrawRun::GetTotals().partial_pushes, 1);
+ 	} else if (split_on) {
+ 		// KYTY_EMIT_SPLIT: the commit's cache and barrier work here; its encode is the resolved draw's.
+ 		CommitBindingsSideEffects(buffer, pipeline, stages, keep_commit_images);
 -- 
-2.55.0.windows.5
-
+2.47.3
