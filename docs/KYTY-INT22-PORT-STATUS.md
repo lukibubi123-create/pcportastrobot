@@ -6,7 +6,7 @@ Updated: 2026-12-20
 
 - Repository: `lukibubi123-create/KytyInt22`
 - Branch: `ci/linux-release/u59-windows-20261118-int22`
-- Current head: `a753bfb27dba7ee04f21584d7690ae78f3d34e6d`
+- Current head: `a6be05e62e61ba12101be10476c170be23a35646`
 - Starting base: `85594a563b4c35b3d4f4cb05ceb828b7801d2732`
 - Patch source: `lukibubi123-create/pcportastrobot:Source/kyty-hybrid/`
 
@@ -121,3 +121,9 @@ The 97-patch inventory remains a bookkeeping baseline, not a final acceptance de
 - Ported patch 0082: `DescriptorHeap` caches the last layout's map-node pointer and invalidates it before both `m_sets.clear()` sites. Ported patch 0083: stream-ring alignment uses a mask fast path for power-of-two alignments, retaining the general overflow-checked path otherwise. Commit: `a753bfb27dba7ee04f21584d7690ae78f3d34e6d`.
 - Patch 0097 does not need the older patch body: the current int22 target already has the newer `ReserveRules`/`ComputeCoreBudget` implementation behind `KYTY_CPU_RESERVE_SCALE`, including small-CPU one-logical fallback and forced-processor handling.
 - Re-fetched all changed files and checked the expected branches, cache invalidation sites and helper declarations. No full C++ build or runtime measurement was available.
+
+
+- Ported patch 0073: `GetTotalMemoryBudget` can now return the usage from the same VMA heap snapshot. Native-image pool pressure and reporting use one budget/usage snapshot; the pool byte ceiling is recomputed from the current planning budget rather than permanently caching the first budget. Retirement also trims an already oversized pool after a budget shrink, even when the new image itself cannot be retained. Commit: `67da9020900e66ffb327e229ed0d77f92066aed6`.
+- Ported patch 0074: texture GC skips repeated heap-usage queries between frames when budget GC is active (except requested profiler samples) and replaces its bounded 10/20/40-entry legacy candidate vector with a fixed 40-entry array. Commit: `164fa75f44b7492770681adbe2c919c32f0fed81`.
+- Ported patch 0075: texture memo slot selection uses a low-bit mask for power-of-two sizes and retains modulo for custom irregular sizes; empty published slots reject hints before key reads. All four primary slot calculations use the helper. Commit: `a6be05e62e61ba12101be10476c170be23a35646`.
+- Re-fetched the budget API, VMA pool, texture-GC and texture-memo files and checked the new signatures, one-snapshot paths, bounded candidate storage and all slot-index call sites. Full build and runtime checks remain outstanding.
