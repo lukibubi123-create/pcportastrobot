@@ -8,6 +8,9 @@ Subject: fix(avplayer): keep a stable audio-video clock
  1 file changed, 12 insertions(+), 3 deletions(-)
 
 diff --git a/src/libs/avPlayer.cpp b/src/libs/avPlayer.cpp
+index 9302f3e3..25171eb7 100644
+--- a/src/libs/avPlayer.cpp
++++ b/src/libs/avPlayer.cpp
 @@ -975,2 +975,3 @@ int StartImpl(uint64_t ms, bool paused_after_start = false, bool show_seek_frame = false) {
  			ResetNoLock(true);
 +			audio_clock_anchored = false;
@@ -15,7 +18,7 @@ diff --git a/src/libs/avPlayer.cpp b/src/libs/avPlayer.cpp
 index 9302f3e3..25171eb7 100644
 --- a/src/libs/avPlayer.cpp
 +++ b/src/libs/avPlayer.cpp
-@@ -1014,6 +1014,7 @@ public:
+@@ -1014,6 +1015,7 @@ public:
  		if (!frame) {
  			return false;
  		}
@@ -23,7 +26,7 @@ index 9302f3e3..25171eb7 100644
  		if (current_audio) {
  			audio_buffers.Push(std::move(current_audio->buffer));
  		}
-@@ -1026,9 +1027,15 @@ public:
+@@ -1026,9 +1028,15 @@ public:
  		out->details.audio.size          = current_audio->info.details.audio.size;
  		std::memcpy(out->details.audio.language_code,
  		            current_audio->info.details.audio.language_code, 4);
@@ -42,7 +45,7 @@ index 9302f3e3..25171eb7 100644
  		RecordLoopBoundary(*current_audio);
  		return true;
  	}
-@@ -1920,4 +1921,5 @@
+@@ -1920,4 +1928,5 @@
  	bool                                     paused                   = false;
 +	bool                                     audio_clock_anchored     = false;
  	bool                                     seek_video_frame_pending = false;
