@@ -36,10 +36,28 @@ index 8f4a8b97..b8628fcd 100644
  		subsystems.Initialize<Config::Lifecycle>();
  		Config::Load(options);
  		subsystems.Initialize<Log::Lifecycle>();
-@@ -711,9 +716,30 @@ int ApiStartGraphics() {
- 	return KYTY_GPU_OK;
- }
- 
+@@ -763,18 +767,39 @@ int ApiStartGraphics() {
+-	return KYTY_GPU_OK;
+-}
+-
+-void ApiShutdown() {
+-	std::lock_guard lock(g_lifecycle);
+-	g_shutdown_requested.store(true, std::memory_order_release);
+-	StopRelay();
+-	StopProxy();
+-	if (g_renderer_thread.joinable()) {
+-		SDL_Event quit {};
+-		quit.type = SDL_EVENT_QUIT;
+-		if (!SDL_PushEvent(&quit)) {
+-			Log(2, "shutdown: SDL_PushEvent failed: %s", SDL_GetError());
+-		}
+-		g_renderer_thread.join();
+-	}
+-	g_state.store(State::Stopped);
+-}
++	return KYTY_GPU_OK;
++}
++
 +std::mutex                                     g_pad_audio_mutex;
 +Libs::Controller::DualSenseHaptics::Stream*    g_pad_speaker_stream = nullptr;
 +uint32_t                                       g_pad_speaker_freq   = 0;
@@ -60,13 +78,22 @@ index 8f4a8b97..b8628fcd 100644
 +	}
 +}
 +
- void ApiShutdown() {
- 	std::lock_guard lock(g_lifecycle);
- 	g_shutdown_requested.store(true, std::memory_order_release);
++void ApiShutdown() {
++	std::lock_guard lock(g_lifecycle);
++	g_shutdown_requested.store(true, std::memory_order_release);
 +	ClosePadAudioStreams();
- 	if (g_state.load() == State::Graphics) {
- 		SDL_Event quit {};
- 		quit.type = SDL_EVENT_QUIT;
++	StopRelay();
++	StopProxy();
++	if (g_renderer_thread.joinable()) {
++		SDL_Event quit {};
++		quit.type = SDL_EVENT_QUIT;
++		if (!SDL_PushEvent(&quit)) {
++			Log(2, "shutdown: SDL_PushEvent failed: %s", SDL_GetError());
++		}
++		g_renderer_thread.join();
++	}
++	g_state.store(State::Stopped);
++}
 @@ -853,3 +879,82 @@ extern "C" __attribute__((used)) void* KytyGpuLazyResolve(uint32_t index) {
  extern "C" KYTY_GPU_EXPORT const KytyGpuApi* KytyGpuGetApi(uint32_t abi_version) {
  	return (abi_version >> 16u) == KYTY_GPU_ABI_VERSION_MAJOR ? &g_api : nullptr;
