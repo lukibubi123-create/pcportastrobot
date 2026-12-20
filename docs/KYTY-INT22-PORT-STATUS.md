@@ -137,3 +137,16 @@ The 97-patch inventory remains a bookkeeping baseline, not a final acceptance de
 
 
 - Follow-up hardening for the 0053/0058 callback: publish `GraphicContext::relieve_memory_pressure` only at the end of successful `TextureCache` construction, after its other potentially allocating initialization. This avoids leaving a callback that captures a partially constructed cache if initialization fails. Commit: `157f76240111823985bd004de8f2a412e6eb74d4`.
+
+
+### Remaining feature-patch decisions
+
+- **0028 / 0052 – DLSS SR and per-output feature reuse: already present for AstroBot's PSSR path.** int22's `vulkanWindow.cpp` loads NGX, appends its reported instance/device extensions, initializes and shuts it down. `renderPssr.cpp` calls `Dlss::Accepts/Takes/Choose/CreateFeature/Evaluate` for the guest PSSR request and keeps a bounded context/feature cache keyed by guest context and creation/output dimensions. No duplicate draw-interception port is needed. Runtime availability can still depend on the NVIDIA NGX/Vulkan extension path; the game's PSSR fallback remains.
+- **0029:** documentation for the DLSS/CUDA address-window limitation; no code change needed.
+- **0030 / 0033 / 0055 / 0071 / 0089 – frame generation: deferred.** int22 has no FrameGen/FSR frame-generation implementation or swapchain replacement path. These patches require Streamline or AMD FSR frame-generation runtimes, extra queue/swapchain integration and present-thread hooks. Frame generation changes displayed cadence rather than AstroBot's simulation/render work and can add latency; no safe, localized int22 port is demonstrated.
+- **0050 / 0051 – AMD FSR Super Resolution: deferred.** The patch requires AMD FFX SDK headers and signed runtime DLLs and hooks the newer draw-interception upscale path. int22's actual AstroBot path is `RenderExecutor::ProcessPssr` in `renderPssr.cpp`, with already-resolved PSSR resources and a separate `PssrState`; the patch does not target that interface. Adapting it requires a new PSSR backend, not a mechanical patch.
+- **0070 / 0072 – XeSS Super Resolution: deferred for the same concrete PSSR architecture mismatch.** The public headers are bundled in the patch, but the runtime DLL remains external. Its 1,000-line integration expects `TryXessUpscale`/draw interception and depth-pair tracking; int22 resolves the request's depth, motion and colour resources inside `ProcessPssr`. Reusing that implementation safely would require a dedicated XeSS backend for the PSSR interface and feature-chain/lifecycle review, not a direct cherry-pick.
+- **0061 – VRAM cooldown plus absurd-draw guard: not adopted.** The allocation cooldown is largely subsumed by the new clean-image eviction and host-memory fallbacks; the draw guard can discard an unusually large but otherwise valid draw, with no AstroBot call-path evidence that it is needed.
+- **0065 – stale GPU-modified target eviction: excluded for data-preservation risk** (see above).
+- **0087 – hold-to-tilt controller fix: not directly applicable.** int22's `GameController` uses a different gyro-emulation implementation and has no `GyroEmulationApplies` call path from the patch; porting requires a separate input behavior change.
+- **0090 – DualSense speaker-volume control: not a frame-time fix and no AstroBot requirement has been demonstrated.
