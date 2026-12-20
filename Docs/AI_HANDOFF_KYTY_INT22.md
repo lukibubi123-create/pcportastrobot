@@ -198,6 +198,20 @@ Classification: **no int22 source adaptation identified**.
 
 Static review only; the Windows build script has not yet been executed against an int22 build directory.
 
+
+### Patch 0010
+
+Original:
+`Source/kyty-hybrid/0010-hybrid-ABI-1.3-a-closed-window-asks-the-host-to-exit.patch`
+
+Classification: **no int22 source adaptation identified**.
+- Appends the optional `request_exit` callback and bumps the bridge ABI to 1.3.
+- Changes the renderer's close handling so the window loop no longer tears down Kyty while the game may still submit work; the host is asked to exit, and renderer teardown waits for the host's `shutdown`.
+- Updates the test-host callback initializer with the appended null field.
+- Expected preimage IDs match the outputs of patches 0007 and 0009; fork artifact exactly matches the pinned original.
+
+Static review only; the close-window callback and shutdown sequencing have not been runtime-tested in the int22 build.
+
 ## Existing workflow history
 
 Workflow:
@@ -235,4 +249,4 @@ User's gaming performance control is AstroHybrid v1.2.33. They found v1.2.34 wor
 
 ## Immediate next action
 
-Continue with patch 0010 against the cumulative int22 source state. Patches 0003–0009 still need a local sequential apply/build. Patch 0006's three memory-source hunks have been separately adapted and apply-checked; the bridge-dependent hunks await the earlier added files. Keep the port ledger precise and do not claim a full build. Maintain this progress ledger after each meaningful result. Do not mark the port complete until the full stack applies, the resulting source builds, and runtime tests are recorded.
+Continue with patch 0011 against the cumulative int22 source state. Patches 0003–0010 still need a local sequential apply/build. Patch 0006's three memory-source hunks have been separately adapted and apply-checked; the bridge-dependent hunks await the earlier added files. Keep the port ledger precise and do not claim a full build. Maintain this progress ledger after each meaningful result. Do not mark the port complete until the full stack applies, the resulting source builds, and runtime tests are recorded.
