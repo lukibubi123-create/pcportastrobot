@@ -434,7 +434,7 @@ index ad393f7e..84f1ad62 100644
  	}
  
 -	DualSenseEffects effect {};
--	const auto       scale = GetSettingScale(Setting::TriggerEffectIntensity) * TriggerEffectIntensityPercent();
+-	const auto scale = GetSettingScale(Setting::TriggerEffectIntensity) * TriggerEffectIntensityPercent();
 +	effect = {};
  	if ((param.trigger_mask & 0x01u) != 0) {
  		effect.enable_bits |= 0x08;
