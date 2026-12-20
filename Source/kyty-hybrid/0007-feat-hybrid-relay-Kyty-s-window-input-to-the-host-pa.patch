@@ -154,26 +154,25 @@ diff --git a/src/hybrid/kytyGpuBridge.cpp b/src/hybrid/kytyGpuBridge.cpp
 +
  void StopProxy() {
  	g_pump_stop.store(true, std::memory_order_release);
-@@ -462,8 +517,11 @@ int ApiStartGraphics() {
+@@ -504,9 +559,13 @@ int ApiStartGraphics() {
  	if (g_host.deliver_event != nullptr && !StartProxy()) {
  		g_state.store(State::Stopped);
  		return KYTY_GPU_E_STATE;
  	}
-+	if (g_host.publish_pad != nullptr) {
-+		g_relay = std::thread(Relay);
-+	}
  	if (!Common::HostException::InstallFirstAccessHandler(BridgeGuestAccessFault)) {
  		Log(2, "start_graphics: Kyty's guest memory fault handler could not be installed");
  		g_state.store(State::Stopped);
  		return KYTY_GPU_E_STATE;
-@@ -483,6 +541,7 @@ void ApiShutdown() {
- 			Log(2, "shutdown: SDL_PushEvent failed: %s", SDL_GetError());
- 		}
  	}
++	if (g_host.publish_pad != nullptr) {
++		g_relay_stop.store(false, std::memory_order_release);
++		g_relay = std::thread(Relay);
++	}
+
+@@ -522,2 +581,3 @@ void ApiShutdown() {
+ 	std::lock_guard lock(g_lifecycle);
 +	StopRelay();
  	StopProxy();
- 	if (g_renderer_thread.joinable()) {
- 		g_renderer_thread.join();
 diff --git a/tests/hybrid/kytyGpuTestHost.c b/tests/hybrid/kytyGpuTestHost.c
 
 --- a/tests/hybrid/kytyGpuTestHost.c
