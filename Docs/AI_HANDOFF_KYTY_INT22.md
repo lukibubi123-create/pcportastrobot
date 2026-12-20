@@ -238,6 +238,19 @@ Classification: **no int22 source adaptation identified**.
 
 Static review only; the lock-free diagnostic update path has not been stress-tested. It should remain disabled by default until runtime verification.
 
+
+### Patch 0013
+
+Original:
+`Source/kyty-hybrid/0013-feat-hybrid-ABI-1.4-the-relay-applies-the-host-s-pad.patch`
+
+Classification: **no int22 source adaptation identified**.
+- Bumps the bridge ABI to 1.4 and appends optional `fetch_pad_output`. `ApiInit` now accepts the prior ABI 1.3 callback-table size and copies only the caller-provided bytes into a zero-initialized table.
+- The output relay uses int22's existing Controller APIs. The implementation-side parameter layouts in `controller.cpp` match the bridge's 2-byte vibration, 4-byte light-bar and 120-byte trigger-effect buffers.
+- Expected preimage IDs match the ABI 1.3 output from patch 0010; fork artifact exactly matches the pinned original.
+
+Static review only; rumble, light-bar and trigger-effect output have not been tested with a real controller. A host may omit `fetch_pad_output` and remain ABI 1.3 compatible.
+
 ## Existing workflow history
 
 Workflow:
@@ -275,4 +288,4 @@ User's gaming performance control is AstroHybrid v1.2.33. They found v1.2.34 wor
 
 ## Immediate next action
 
-Continue with patch 0013 against the cumulative int22 source state. Patches 0003–0012 still need a local sequential apply/build. Patch 0006's three memory-source hunks have been separately adapted and apply-checked; the bridge-dependent hunks await the earlier added files. Keep the port ledger precise and do not claim a full build. Maintain this progress ledger after each meaningful result. Do not mark the port complete until the full stack applies, the resulting source builds, and runtime tests are recorded.
+Continue with patch 0014 against the cumulative int22 source state. Patches 0003–0013 still need a local sequential apply/build. Patch 0006's three memory-source hunks have been separately adapted and apply-checked; the bridge-dependent hunks await the earlier added files. Keep the port ledger precise and do not claim a full build. Maintain this progress ledger after each meaningful result. Do not mark the port complete until the full stack applies, the resulting source builds, and runtime tests are recorded.
