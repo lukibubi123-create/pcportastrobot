@@ -701,7 +701,7 @@ User's gaming performance control is AstroHybrid v1.2.33. They found v1.2.34 wor
 
 ## Immediate next action
 
-Resume the numeric sequence at patch 0014. Patch 0007 has received a static API review; patch 0008 has been reduced to its one remaining independent test guard. Patches 0001 and 0002 are locally apply-checked and re-applied sequentially against the uploaded int22 snapshot; patch 0002's corrected tree matches the previous local application. Patches 0003–0006 have been reviewed against int22 APIs and adapted where noted, but the cumulative bridge has not been locally applied or built. Do not jump ahead to patch 0029.
+Resume the numeric sequence at patch 0015. Patch 0007 has received a static API review; patch 0008 has been reduced to its one remaining independent test guard. Patches 0001 and 0002 are locally apply-checked and re-applied sequentially against the uploaded int22 snapshot; patch 0002's corrected tree matches the previous local application. Patches 0003–0006 have been reviewed against int22 APIs and adapted where noted, but the cumulative bridge has not been locally applied or built. Do not jump ahead to patch 0029.
 
 Patches 0026–0027 have adapted patch artifacts and local checks for the modified int22 source hunks, but patch 0026's two new low-latency files were not fully applied locally; neither patch has been built or runtime-tested. Patch 0028 is intentionally excluded as documented above. Patches 0003–0013 still need a local sequential apply/build, and bridge-dependent patches 0018, 0022 and 0023 still need to be tested against the cumulative adapted bridge.
 
@@ -800,3 +800,18 @@ Original:
 - Output is applied on the same 4 ms relay thread as input polling. This is serialized but shares controller work with PadReadState.
 
 Classification: **int22 API/layout compatible by static inspection; no local sequential apply, Windows build, or physical DualSense rumble/lightbar/trigger test performed**.
+
+
+### Patch 0014 — int22 hunk-context verification
+
+File:
+`Source/kyty-hybrid/0014-perf-diagnostics-log-descriptor-offset-reuse-by-bind.patch`
+
+The fork's adapted patch was checked against the exact pinned int22 files via GitHub source retrieval:
+- All 6 old-side hunk contexts in `descriptors.cpp` were found verbatim in int22 (the Git blob is `59722fb5...`; the patch's abbreviated index is stale, but the textual preimages match).
+- The single `render.h` hunk matches int22's blob `36123623...`.
+- The single `renderDraw.cpp` hunk matches int22's blob `55242091...`.
+- The draw-offload call is graphics-only, so passing `true` for that path is consistent; the normal encode path derives graphics/compute from the Vulkan bind point.
+- int22 already includes `<chrono>`, `<cstdio>`, and `fmt/format.h`, required by the added ten-second stdout report.
+
+Classification: **all old-side hunk contexts match pinned int22; likely cleanly applicable, but no local `git apply --check`, compile, or runtime test**. Do not equate context matching with a successful build.
