@@ -15,8 +15,7 @@ its system-memory fallback and handling the same memory-failure results.
 diff --git a/src/graphics/host_gpu/vma.cpp b/src/graphics/host_gpu/vma.cpp
 --- a/src/graphics/host_gpu/vma.cpp
 +++ b/src/graphics/host_gpu/vma.cpp
-@@ -550,4 +550,12 @@ bool GraphicContext::BindSparseImageLevels(VulkanImage& image, uint32_t first_level,
- 	if (memory_failure(result)) {
+@@ -550,3 +550,11 @@ bool GraphicContext::BindSparseImageLevels(VulkanImage& image, uint32_t first_level,
  		ReleaseRetainedMemory();
  		result = allocate();
 +		if (memory_failure(result) && relieve_memory_pressure) {
