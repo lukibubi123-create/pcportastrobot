@@ -25,7 +25,7 @@ index 8f4a8b97..b8628fcd 100644
  #include "libs/padData.h"
  #include "loader/symbolDatabase.h"
  #include "loader/timer.h"
-@@ -612,1 +613,4 @@ void RendererThread() {
+@@ -612,1 +613,5 @@ void RendererThread() {
 +		if (const char* rumble = std::getenv("ASTROHYBRID_RUMBLE_SCALE"); rumble != nullptr && rumble[0] != '\0') {
 +			options.controller_vibration_intensity =
 +			    static_cast<uint32_t>(std::clamp(std::atoi(rumble), 0, 100));
