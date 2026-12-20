@@ -1,0 +1,26 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: AstroHybrid contributors <noreply@localhost>
+Subject: [PATCH] perf(pipeline): enable graphics pipeline prefetch by default
+
+AstroBot's draw-preparation workers can submit pipeline keys to the existing
+background prefetch queue. Enable that queue by default so cold graphics
+pipelines are less likely to be built synchronously on the command processor.
+KYTY_PIPELINE_PREFETCH=0 remains an explicit opt-out.
+
+---
+ src/graphics/host_gpu/renderer/pipeline/pipelineCache.cpp | 2 +-
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+
+diff --git a/src/graphics/host_gpu/renderer/pipeline/pipelineCache.cpp b/src/graphics/host_gpu/renderer/pipeline/pipelineCache.cpp
+--- a/src/graphics/host_gpu/renderer/pipeline/pipelineCache.cpp
++++ b/src/graphics/host_gpu/renderer/pipeline/pipelineCache.cpp
+@@ -112,7 +112,7 @@ namespace Libs::Graphics {
+ namespace {
+ 
+-Live::Switch g_pipeline_prefetch("KYTY_PIPELINE_PREFETCH", Live::ParseDefaultOff);
++Live::Switch g_pipeline_prefetch("KYTY_PIPELINE_PREFETCH", Live::ParseDefaultOn);
+ Live::Switch g_program_prefetch("KYTY_PIPELINE_PREFETCH_PROGRAMS", Live::ParseDefaultOff);
+ 
+ uint8_t RemapSourceAlphaFactor(uint8_t factor) {
+--
+2.55.0

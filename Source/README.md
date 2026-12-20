@@ -103,3 +103,23 @@ standalone native exception bridge aborts instead of reaching that handler. The 
 mode remains available in the full runtime build; it has not been validated here.
 
 A full Windows build and a game smoke test remain necessary to validate the deployed libraries.
+
+### AstroBot frame-time and VRAM follow-ups
+
+The latest int22 findings have been reviewed against the canonical int21 patch
+series. The following follow-up patches are part of the AstroBot build source:
+
+- `0098-perf-pipeline-prefetch-default-on.patch`: enable the existing graphics
+  pipeline prefetch queue by default; `KYTY_PIPELINE_PREFETCH=0` opts out.
+- `0099-perf-compute-pipeline-prewarm-on-shader-replay.patch`: prewarm replayed
+  compute pipelines when shader precompile/replay or a prepared pipeline list is
+  active; `KYTY_PIPELINE_PREWARM_COMPUTE=0` opts out.
+- `0100-fix-vram-reentrant-pressure-eviction-bounded-candidates.patch`: allow
+  pressure eviction to reuse the current thread's texture-cache lock ownership
+  and replace heap-backed OOM candidate collection with a bounded stack array.
+
+The existing patches already cover the related buffer system-memory fallback
+(0048), sparse/native image fallback (0043), and initial clean-image pressure
+eviction (0053/0058). Patch 0100 closes the remaining re-entrancy and OOM-path
+allocation gaps in that eviction flow. These are source patches against the
+pinned int21 build base; they are not cherry-picked int22 commit objects.

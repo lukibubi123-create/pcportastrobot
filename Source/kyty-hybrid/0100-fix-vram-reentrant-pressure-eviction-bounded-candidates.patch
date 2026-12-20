@@ -1,0 +1,78 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: AstroHybrid contributors <noreply@localhost>
+Subject: [PATCH] fix(vram): allow reentrant pressure eviction without heap allocation
+
+The pressure callback can be reached from image allocation while the texture
+cache lock is already owned by the current thread. Reuse that ownership rather
+than making eviction a guaranteed no-op. Keep the nonblocking try-lock when a
+different thread owns the cache. Use fixed candidate storage so OOM recovery
+does not itself allocate heap memory.
+
+This follows the int22 fixes and is adapted to the pinned int21 patch series.
+
+---
+ src/graphics/host_gpu/regionManager.h                 | 3 +++
+ src/graphics/host_gpu/renderer/cache/textureCache.cpp | 25 ++++++++++++++------
+ 2 files changed, 21 insertions(+), 7 deletions(-)
+
+diff --git a/src/graphics/host_gpu/regionManager.h b/src/graphics/host_gpu/regionManager.h
+--- a/src/graphics/host_gpu/regionManager.h
++++ b/src/graphics/host_gpu/regionManager.h
+@@ -57,6 +57,9 @@ class TrackingSpinLock final {
+ 		m_owner.store(thread, std::memory_order_relaxed);
+ 	}
++	[[nodiscard]] bool IsOwnedByCurrentThread() const noexcept {
++		return m_owner.load(std::memory_order_relaxed) == CurrentThread();
++	}
+ 	void unlock() noexcept {
+ 		if (m_owner.load(std::memory_order_relaxed) != CurrentThread()) {
+ 			EXIT("region tracking lock released by non-owner\n");
+diff --git a/src/graphics/host_gpu/renderer/cache/textureCache.cpp b/src/graphics/host_gpu/renderer/cache/textureCache.cpp
+--- a/src/graphics/host_gpu/renderer/cache/textureCache.cpp
++++ b/src/graphics/host_gpu/renderer/cache/textureCache.cpp
+@@ -11613,11 +11613,16 @@ uint64_t TextureCache::RelieveMemoryPressure(uint64_t bytes) {
+-	if (!m_lock.try_lock()) {
++	// Image allocation can call this callback from FindImage/InsertImage while this thread
++	// already owns m_lock. Reuse that ownership; only acquire/release it when needed.
++	const bool already_locked = m_lock.IsOwnedByCurrentThread();
++	if (!already_locked && !m_lock.try_lock()) {
+ 		return 0;
+ 	}
+ 	const auto freed = RetireUnusedImages(m_frame.load(std::memory_order_relaxed), 2, 4096, bytes);
+-	m_lock.unlock();
++	if (!already_locked) {
++		m_lock.unlock();
++	}
+@@ -11655,20 +11660,26 @@ uint64_t TextureCache::RetireUnusedImages(uint64_t frame, uint64_t min_age, size_t max_count,
+ 	}
+ 	const auto           limit_tick = std::prev(newer)->second;
+-	std::vector<ImageId> candidates;
+-	size_t               scanned = 0;
++	if (max_count == 0) {
++		return 0;
++	}
++	// Bounded candidate collection must not allocate while recovering from an OOM.
++	std::array<ImageId, 4096> candidates {};
++	size_t candidate_count = 0;
++	size_t scanned = 0;
++	const auto candidate_limit = std::min(max_count, candidates.size());
+ 	// Oldest first, bounded per pass. Entries it may not free (GPU-modified render targets at the
+ 	// LRU head) are passed over, not counted as deletions.
+ 	m_lru_cache.ForEachItemBelow(limit_tick, [&](ImageId id) {
+ 		const auto* image = m_slot_images.try_get(id);
+ 		if (image != nullptr && IdleRetirable(*image, frame, min_age) &&
+ 		    !(idle_pass && KeptIdlePool(*image))) {
+-			candidates.push_back(id);
++			candidates[candidate_count++] = id;
+ 		}
+-		return ++scanned >= 16384 || candidates.size() >= max_count;
++		return ++scanned >= 16384 || candidate_count >= candidate_limit;
+ 	});
+ 	uint64_t freed = 0;
+-	for (const auto id: candidates) {
++	for (const auto id: std::span(candidates).first(candidate_count)) {
+ 		if (freed >= enough) {
+ 			break;
+ 		}
+--
+2.55.0

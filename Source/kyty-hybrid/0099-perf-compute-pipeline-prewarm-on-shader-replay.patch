@@ -1,0 +1,29 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: AstroHybrid contributors <noreply@localhost>
+Subject: [PATCH] perf(compute): prewarm replayed compute pipelines
+
+When shader precompile/replay is explicitly enabled, also build the replayed
+compute pipelines in the existing background prewarm queue. Keep the queue
+disabled when neither shader precompile nor a prepared pipeline list is active.
+KYTY_PIPELINE_PREWARM_COMPUTE=0 remains an opt-out.
+
+---
+ src/graphics/host_gpu/renderer/pipeline/pipelineCache.cpp | 5 ++++-
+ 1 file changed, 4 insertions(+), 1 deletion(-)
+
+diff --git a/src/graphics/host_gpu/renderer/pipeline/pipelineCache.cpp b/src/graphics/host_gpu/renderer/pipeline/pipelineCache.cpp
+--- a/src/graphics/host_gpu/renderer/pipeline/pipelineCache.cpp
++++ b/src/graphics/host_gpu/renderer/pipeline/pipelineCache.cpp
+@@ -9396,7 +9396,10 @@ void PipelineCache::InitializeShaderPrecompile() {
+ 	replay.priority_source = [](const ShaderJournal::Source& source) {
+ 		return source.kind == ShaderJournal::Kind::Compute && MayContainBvhIntersect(source.code);
+ 	};
+-	if (EnvU64("KYTY_PIPELINE_PREWARM_COMPUTE", m_list != nullptr ? 1 : 0) != 0) {
++	// AstroBot benefits from keeping replayed compute pipeline builds off the command processor.
++	// Without shader precompile (or a prepared pipeline list), leave the queue disabled.
++	const bool prewarm_compute_default = m_list != nullptr || EnvU64("KYTY_SHADER_PRECOMPILE", 0) != 0;
++	if (EnvU64("KYTY_PIPELINE_PREWARM_COMPUTE", prewarm_compute_default ? 1 : 0) != 0) {
+ 		const auto threads = static_cast<size_t>(
+ 		    std::clamp<uint64_t>(EnvU64("KYTY_PIPELINE_PREWARM_THREADS", prepare ? 4 : 1), 1, 8));
+--
+2.55.0

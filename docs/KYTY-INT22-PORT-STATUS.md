@@ -165,3 +165,38 @@ The 97-patch inventory remains a bookkeeping baseline, not a final acceptance de
 - **0065 – stale GPU-modified target eviction: excluded for data-preservation risk** (see above).
 - **0087 – hold-to-tilt controller fix: not directly applicable.** int22's `GameController` uses a different gyro-emulation implementation and has no `GyroEmulationApplies` call path from the patch; porting requires a separate input behavior change.
 - **0090 – DualSense speaker-volume control: not a frame-time fix and no AstroBot requirement has been demonstrated.
+
+
+## AstroBot source-series integration (2026-12-20)
+
+The int22 follow-up changes were checked against the actual AstroBot build source
+series in `pcportastrobot`. Three follow-up patches were added to
+`Source/kyty-hybrid`:
+
+- **0098 – graphics pipeline prefetch default-on.** The int22 change is a
+  one-line default switch. The AstroBot patch preserves the existing opt-out
+  (`KYTY_PIPELINE_PREFETCH=0`) and targets the pinned int21 source series.
+- **0099 – compute pipeline prewarm with shader replay.** The AstroBot patch
+  enables replayed compute prewarm when `KYTY_SHADER_PRECOMPILE` is enabled or a
+  prepared pipeline list exists. The explicit `KYTY_PIPELINE_PREWARM_COMPUTE=0`
+  override remains available.
+- **0100 – re-entrant VRAM pressure eviction and bounded candidates.** The
+  existing AstroBot patches 0053/0058 already contain buffer-triggered clean
+  image eviction; 0048 already provides the host-memory buffer fallback, and
+  0043 already provides sparse/native image fallback. The int22 follow-up adds
+  current-thread lock ownership reuse and fixed 4096-entry candidate storage,
+  avoiding a guaranteed no-op when allocation is reached under the cache lock
+  and avoiding heap allocation during OOM recovery.
+
+The corresponding int22 commits were therefore not copied as commit objects.
+Their AstroBot-relevant behavior is represented as new patches against the
+canonical pinned int21 source series. The other VRAM fallback changes were
+already present in AstroBot's patch series and were not duplicated.
+
+**Validation boundary:** the three patch files and documentation are committed
+to the AstroBot work branch. Their hunks were adapted from the pinned int21
+source layout and the int22 diffs, but a complete local application of all
+100 patches, a Kyty build, and an AstroBot runtime test have not been performed.
+The two pipeline changes are expected to reduce cold pipeline stalls only when
+the relevant prefetch/replay paths are active; no 60-FPS or runtime performance
+claim is made.
