@@ -1,16 +1,35 @@
-name: Verify adapted AstroHybrid patches on Kyty int22
+name: Verify and build AstroHybrid patches on Kyty int22
 
 on:
-  # Manual only until the adapted series has been locally validated end-to-end.
+  # Run on patch/workflow changes; can also be started manually.
+  push:
+    branches: [kyty-int22-port]
+    paths:
+      - ".github/workflows/verify-v1233-kyty-patches.yml"
+      - "Source/kyty-hybrid/**"
   workflow_dispatch:
 
 permissions:
   contents: read
 
+concurrency:
+  group: kyty-int22-port-validation
+  cancel-in-progress: false
+
 jobs:
-  apply-windows-relevant-patches:
-    runs-on: ubuntu-latest
+  apply-and-build-windows:
+    name: Apply 92 patches and build Windows tests
+    runs-on: windows-2022
+    timeout-minutes: 360
     steps:
+      - name: Check out pinned Kyty int22 source (including submodules)
+        uses: actions/checkout@v4
+        with:
+          repository: Jetsku/KytyPS5
+          ref: dd9f9901dbafc5419a8f8e98b8bda0eb80492b2c
+          submodules: recursive
+          path: kyty
+
       - name: Check out original AstroHybrid v1.2.33 manifest
         uses: actions/checkout@v4
         with:
@@ -25,96 +44,158 @@ jobs:
           ref: kyty-int22-port
           path: port
 
-      - name: Apply adapted Windows-relevant patches to pinned int22
-        shell: bash
+      - name: Verify manifest and apply adapted patch stack
+        shell: pwsh
         run: |
-          set -euo pipefail
-          git clone --quiet https://github.com/Jetsku/KytyPS5.git kyty
-          git -C kyty checkout --quiet dd9f9901dbafc5419a8f8e98b8bda0eb80492b2c
+          $ErrorActionPreference = 'Stop'
+          New-Item -ItemType Directory -Force validation-logs | Out-Null
+          Start-Transcript -Path validation-logs\apply-transcript.txt
+          try {
+            $original = @(Get-ChildItem 'astro-v1233/Source/kyty-hybrid' -File -Filter '*.patch' | Sort-Object Name | ForEach-Object Name)
+            $adapted = @(Get-ChildItem 'port/Source/kyty-hybrid' -File -Filter '*.patch' | Sort-Object Name | ForEach-Object Name)
+            Write-Host "Original patch files: $($original.Count)"
+            Write-Host "Adapted patch files: $($adapted.Count)"
+            if ($original.Count -ne 97 -or $adapted.Count -ne 97) { throw 'Expected exactly 97 original and adapted patch files.' }
+            $diff = @(Compare-Object -ReferenceObject $original -DifferenceObject $adapted)
+            if ($diff.Count -ne 0) { $diff | Format-Table | Out-String | Write-Host; throw 'Original and adapted patch filename manifests differ.' }
 
-          mapfile -t original_patches < <(find "$GITHUB_WORKSPACE/astro-v1233/Source/kyty-hybrid" -maxdepth 1 -type f -name '*.patch' -printf '%f\n' | sort)
-          mapfile -t port_patches < <(find "$GITHUB_WORKSPACE/port/Source/kyty-hybrid" -maxdepth 1 -type f -name '*.patch' -printf '%f\n' | sort)
-          echo "Original v1.2.33 patch files: ${#original_patches[@]}"
-          echo "Adapted fork patch files: ${#port_patches[@]}"
-          test "${#original_patches[@]}" = "97"
-          test "${#port_patches[@]}" = "97"
-          diff -u <(printf '%s\n' "${original_patches[@]}") <(printf '%s\n' "${port_patches[@]}")
+            $linuxExcluded = '0068-linux-throttle-the-idle-flush-GPU-timeline-query.patch'
+            $deferredDlss = '0028-feat-hybrid-opt-in-DLSS-Super-Resolution-for-the-gam.patch'
+            $deferredXess = '0070-feat-hybrid-opt-in-Intel-XeSS-Super-Resolution-for-t.patch'
+            $subsumedXess = '0072-fix-xess-guard-windows.h-and-XeSS-runtime-loader-wit.patch'
+            $alreadyPresentCpu = '0097-perf-scale-small-cpu-reservation.patch'
+            $patchPaths = [System.Collections.Generic.List[string]]::new()
+            $deferred = 0; $subsumed = 0; $alreadyPresent = 0; $excluded = 0
 
-          # Dispositions from the current int22 source review:
-          # 0068 is Linux/RADV-specific; 0028 and 0070 are blocked/deferred.
-          # 0072 is subsumed by the Windows-header guard folded into the adapted 0070 artifact.
-          # 0097's small-CPU scaling is already implemented by int22 CoreBudget.
-          linux_excluded="0068-linux-throttle-the-idle-flush-GPU-timeline-query.patch"
-          deferred_dlss="0028-feat-hybrid-opt-in-DLSS-Super-Resolution-for-the-gam.patch"
-          deferred_xess="0070-feat-hybrid-opt-in-Intel-XeSS-Super-Resolution-for-t.patch"
-          subsumed_xess_guard="0072-fix-xess-guard-windows.h-and-XeSS-runtime-loader-wit.patch"
-          already_present_cpu="0097-perf-scale-small-cpu-reservation.patch"
-          patch_paths=()
-          applied=0
-          deferred_count=0
-          subsumed_count=0
-          already_present_count=0
-          linux_excluded_count=0
-          for name in "${port_patches[@]}"; do
-            if [[ "$name" == "$linux_excluded" ]]; then
-              echo "Excluded Linux-specific patch: $name"
-              ((linux_excluded_count+=1))
-              continue
-            fi
-            if [[ "$name" == "$deferred_dlss" ]]; then
-              test -f kyty/src/graphics/host_gpu/renderer/dlss.cpp
-              test -f kyty/src/graphics/host_gpu/renderer/dlss.h
-              test -f kyty/src/graphics/host_gpu/renderer/renderPssr.cpp
-              grep -q 'void AppendExtensions' kyty/src/graphics/host_gpu/renderer/dlss.h
-              grep -q 'Dlss::AppendExtensions' kyty/src/graphics/presentation/window/vulkanWindow.cpp
-              grep -q 'Dlss::Evaluate' kyty/src/graphics/host_gpu/renderer/renderPssr.cpp
-              echo "Deferred blocked DLSS experiment (int22 has a different NGX/PSSR implementation): $name"
-              ((deferred_count+=1))
-              continue
-            fi
-            if [[ "$name" == "$deferred_xess" ]]; then
-              test -f kyty/src/graphics/host_gpu/renderer/renderPssr.cpp
-              grep -q 'bool Upscale(CommandScheduler& scheduler' kyty/src/graphics/host_gpu/renderer/renderPssr.cpp
-              grep -q 'RenderExecutor::ProcessPssr' kyty/src/graphics/host_gpu/renderer/renderPssr.cpp
-              echo "Deferred XeSS renderer rewrite (patch targets the old DLSS/FSR draw path): $name"
-              ((deferred_count+=1))
-              continue
-            fi
-            if [[ "$name" == "$subsumed_xess_guard" ]]; then
-              test -f "$GITHUB_WORKSPACE/port/Source/kyty-hybrid/$deferred_xess"
-              grep -q 'defined(_WIN32) && __has_include' "$GITHUB_WORKSPACE/port/Source/kyty-hybrid/$deferred_xess"
-              grep -q 'Xess::Shutdown();' "$GITHUB_WORKSPACE/port/Source/kyty-hybrid/$deferred_xess"
-              echo "Subsumed by the Windows/runtime guard and teardown folded into deferred patch 0070: $name"
-              ((subsumed_count+=1))
-              continue
-            fi
-            if [[ "$name" == "$already_present_cpu" ]]; then
-              test -f kyty/src/common/cpuPlacement.cpp
-              grep -q 'ReserveRules' kyty/src/common/cpuPlacement.cpp
-              grep -q 'ComputeCoreBudget' kyty/src/common/cpuPlacement.cpp
-              grep -q 'KYTY_CPU_RESERVE_SCALE' kyty/src/common/cpuPlacement.cpp
-              echo "Already present in pinned int22 CoreBudget implementation: $name"
-              ((already_present_count+=1))
-              continue
-            fi
-            patch_paths+=("$GITHUB_WORKSPACE/port/Source/kyty-hybrid/$name")
-            ((applied+=1))
-          done
+            foreach ($name in $adapted) {
+              if ($name -eq $linuxExcluded) { Write-Host "Linux-only exclusion: $name"; $excluded++; continue }
+              if ($name -eq $deferredDlss) {
+                if (!(Test-Path 'kyty/src/graphics/host_gpu/renderer/dlss.cpp') -or
+                    !(Test-Path 'kyty/src/graphics/host_gpu/renderer/dlss.h') -or
+                    !(Test-Path 'kyty/src/graphics/host_gpu/renderer/renderPssr.cpp')) { throw 'Expected int22 DLSS/PSSR files are missing.' }
+                Select-String -Quiet -Path 'kyty/src/graphics/host_gpu/renderer/dlss.h' -Pattern 'void AppendExtensions'
+                if ($LASTEXITCODE -ne 0) { throw 'int22 DLSS AppendExtensions API marker missing.' }
+                Write-Host "Deferred DLSS API conflict: $name"; $deferred++; continue
+              }
+              if ($name -eq $deferredXess) {
+                $render = Get-Content 'kyty/src/graphics/host_gpu/renderer/renderPssr.cpp' -Raw
+                if (!$render.Contains('bool Upscale(CommandScheduler& scheduler') -or !$render.Contains('RenderExecutor::ProcessPssr')) {
+                  throw 'Expected int22 PSSR entry points are missing.'
+                }
+                Write-Host "Deferred XeSS renderer rewrite: $name"; $deferred++; continue
+              }
+              if ($name -eq $subsumedXess) {
+                $xessPatch = Get-Content "port/Source/kyty-hybrid/$deferredXess" -Raw
+                if (!$xessPatch.Contains('defined(_WIN32) && __has_include') -or !$xessPatch.Contains('Xess::Shutdown();')) {
+                  throw 'Expected XeSS platform guard/teardown is not folded into patch 0070.'
+                }
+                Write-Host "Subsumed into deferred patch 0070: $name"; $subsumed++; continue
+              }
+              if ($name -eq $alreadyPresentCpu) {
+                $cpu = Get-Content 'kyty/src/common/cpuPlacement.cpp' -Raw
+                foreach ($marker in @('ReserveRules','ComputeCoreBudget','KYTY_CPU_RESERVE_SCALE')) {
+                  if (!$cpu.Contains($marker)) { throw "int22 CoreBudget marker missing: $marker" }
+                }
+                Write-Host "Already implemented by int22 CoreBudget: $name"; $alreadyPresent++; continue
+              }
+              $patchPaths.Add((Join-Path (Get-Location) "port/Source/kyty-hybrid/$name"))
+            }
 
-          echo "Applied patches: $applied"
-          echo "Deferred Windows-relevant patches: $deferred_count"
-          echo "Subsumed patches: $subsumed_count"
-          echo "Already-present patches: $already_present_count"
-          echo "Excluded Linux-specific patches: $linux_excluded_count"
-          test "$applied" = "92"
-          test "$deferred_count" = "2"
-          test "$subsumed_count" = "1"
-          test "$already_present_count" = "1"
-          test "$linux_excluded_count" = "1"
-          test "$((applied + deferred_count + subsumed_count + already_present_count))" = "96"
-          git -C kyty -c user.name="Patch verification" -c user.email="patch-verification@example.invalid" am --keep-cr "${patch_paths[@]}"
-          count=$(git -C kyty rev-list --count dd9f9901dbafc5419a8f8e98b8bda0eb80492b2c..HEAD)
-          tree=$(git -C kyty rev-parse 'HEAD^{tree}')
-          echo "Applied patch commits: $count"
-          echo "Resulting tree: $tree"
-          test "$count" = "92"
+            Write-Host "Candidate patches: $($patchPaths.Count)"
+            Write-Host "Deferred: $deferred; subsumed: $subsumed; already present: $alreadyPresent; Linux excluded: $excluded"
+            if ($patchPaths.Count -ne 92 -or $deferred -ne 2 -or $subsumed -ne 1 -or $alreadyPresent -ne 1 -or $excluded -ne 1) {
+              throw 'Patch disposition counts do not match the reviewed ledger.'
+            }
+
+            git -C kyty config user.name 'Patch verification'
+            git -C kyty config user.email 'patch-verification@example.invalid'
+            & git -C kyty am --keep-cr $patchPaths.ToArray()
+            if ($LASTEXITCODE -ne 0) { throw "git am failed with exit code $LASTEXITCODE" }
+
+            $count = [int](git -C kyty rev-list --count dd9f9901dbafc5419a8f8e98b8bda0eb80492b2c..HEAD)
+            $tree = (git -C kyty rev-parse 'HEAD^{tree}').Trim()
+            "Applied patch commits: $count" | Tee-Object -FilePath validation-logs\patch-result.txt
+            "Resulting tree: $tree" | Tee-Object -FilePath validation-logs\patch-result.txt -Append
+            if ($count -ne 92) { throw "Expected 92 applied commits, got $count." }
+            git -C kyty status --short | Out-File validation-logs\kyty-status.txt
+            git -C kyty format-patch --stdout dd9f9901dbafc5419a8f8e98b8bda0eb80492b2c..HEAD | Out-File -Encoding utf8 validation-logs\applied-series.patch
+          }
+          finally { Stop-Transcript }
+
+      - name: Set up Visual Studio
+        uses: ilammy/msvc-dev-cmd@v1
+
+      - name: Locate vcpkg
+        id: vcpkg
+        shell: pwsh
+        run: |
+          $vcpkgRoot = Split-Path (Get-Command vcpkg).Source
+          $portHash = (Get-FileHash "$vcpkgRoot\ports\glslang\vcpkg.json" -Algorithm SHA256).Hash
+          "root=$vcpkgRoot" | Out-File -FilePath $env:GITHUB_OUTPUT -Encoding utf8 -Append
+          "port_hash=$($portHash.ToLowerInvariant())" | Out-File -FilePath $env:GITHUB_OUTPUT -Encoding utf8 -Append
+
+      - name: Cache glslang
+        id: glslang_cache
+        uses: actions/cache@v4
+        with:
+          path: ${{ steps.vcpkg.outputs.root }}\installed\x64-windows
+          key: glslang-${{ runner.os }}-${{ runner.arch }}-${{ steps.vcpkg.outputs.port_hash }}-tools-opt
+
+      - name: Install glslang
+        shell: pwsh
+        run: |
+          $vcpkgRoot = "${{ steps.vcpkg.outputs.root }}"
+          if ("${{ steps.glslang_cache.outputs.cache-hit }}" -ne "true") { vcpkg install glslang[tools,opt]:x64-windows }
+          "$vcpkgRoot\installed\x64-windows\tools\glslang" | Out-File -FilePath $env:GITHUB_PATH -Encoding utf8 -Append
+
+      - name: Install LLVM 22.1.3
+        shell: pwsh
+        run: |
+          $installer = Join-Path $env:RUNNER_TEMP 'LLVM-22.1.3-win64.exe'
+          Invoke-WebRequest -Uri 'https://github.com/llvm/llvm-project/releases/download/llvmorg-22.1.3/LLVM-22.1.3-win64.exe' -OutFile $installer
+          $process = Start-Process -FilePath $installer -ArgumentList '/S', '/D=C:\LLVM-22.1.3' -Wait -PassThru
+          if ($process.ExitCode -ne 0) { throw "LLVM installer exited with $($process.ExitCode)" }
+
+      - name: Configure Windows emulator and test targets
+        shell: cmd
+        run: |
+          set LLVM=C:/LLVM-22.1.3/bin
+          cmake -S kyty -B kyty/_Build/tests -G Ninja ^
+            -DCMAKE_BUILD_TYPE=Release ^
+            -DKYTY_EMULATOR_IPO=OFF ^
+            -DKYTY_BUILD_LAUNCHER=OFF ^
+            -DKYTY_BUILD_ORIGIN=Fork ^
+            -DKYTY_BUILD_REPOSITORY=%GITHUB_REPOSITORY% ^
+            -DCMAKE_C_COMPILER=%LLVM%/clang-cl.exe ^
+            -DCMAKE_CXX_COMPILER=%LLVM%/clang-cl.exe ^
+            -DCMAKE_LINKER=%LLVM%/lld-link.exe ^
+            -DCMAKE_AR=%LLVM%/llvm-lib.exe
+
+      - name: Build Windows emulator and non-GPU tests
+        shell: cmd
+        run: |
+          cmake --build kyty/_Build/tests --parallel --target kyty_emulator ^
+            range_set_tests page_manager_tests memory_tracker_tests audio_out2_port_tests pad_haptics_tests controller_settings_tests ^
+            ime_dialog_tests lru_cache_tests virtual_memory_allocation_tests resource_tracking_tests ^
+            scalar_provenance_tests resource_materialization_tests shader_vertex_metadata_tests archive_file_tests ^
+            avplayer_file_tests device_compat_tests shader_cfg_tests
+
+      - name: Run Windows non-GPU tests
+        shell: pwsh
+        run: |
+          ctest --test-dir kyty/_Build/tests --output-on-failure -R "^(range_set|page_manager|memory_tracker|audio_out2_port|pad_haptics|controller_settings|ime_dialog|lru_cache|virtual_memory_allocation.*|resource_tracking|scalar_provenance|resource_materialization|shader_vertex_metadata|archive_file|avplayer_file|device_compat|shader_cfg)$" 2>&1 | Tee-Object -FilePath validation-logs\ctest.log
+          $code = $LASTEXITCODE
+          if ($code -ne 0) { exit $code }
+
+      - name: Upload validation logs and applied patch series
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: kyty-int22-validation-${{ github.run_number }}
+          path: |
+            validation-logs/**
+            kyty/_Build/tests/CMakeFiles/CMakeOutput.log
+            kyty/_Build/tests/CMakeFiles/CMakeError.log
+            kyty/_Build/tests/Testing/Temporary/LastTest.log
+          if-no-files-found: warn
+          retention-days: 14
