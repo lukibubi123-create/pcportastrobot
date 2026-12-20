@@ -15,21 +15,18 @@ Port the Windows-relevant AstroHybrid v1.2.33 Kyty patch stack onto KytyPS5 int2
 - Kyty int22 tag: `u59-windows-20261118-int22`
 - Kyty int22 commit: `dd9f9901dbafc5419a8f8e98b8bda0eb80492b2c`
 
-The user uploaded the Kyty int22 source ZIP earlier in this conversation. It is available in the working environment at:
-`/mnt/data/KytyPS5-ci-linux-release-u59-windows-20261118-int22.zip`
-
-ZIP SHA-256:
-`b2a7df79397cd0645f472e2f2658923380556b74bbc24b84ade321413fcfafa6`
-
-It is an archive/snapshot. Its embedded Git HEAD reports `c9ece9dc3faac2c1418d851c04e0655157050618`, not the pinned tag commit above. The target `textureBindingMemo.cpp` content was also fetched independently from the pinned int22 commit and matches the source file in the ZIP. Do not describe the ZIP's embedded HEAD as the pinned commit.
+Historical archive note: an earlier session recorded an uploaded int22 source ZIP with SHA-256 `b2a7df79397cd0645f472e2f2658923380556b74bbc24b84ade321413fcfafa6`; its embedded Git HEAD was `c9ece9dc3faac2c1418d851c04e0655157050618`, not the pinned tag commit above. **That ZIP is not present in the current execution workspace** (`/mnt/data` is empty), so do not rely on the historical path or claim it is currently available. Individual public GitHub files can still be inspected through the connected repository. A local `git clone` attempt in this runtime failed because GitHub DNS/network access is unavailable; no local cumulative `git apply` or build can currently be run.
 
 ## Patch manifest and scope
 
-The v1.2.33 `Source/kyty-hybrid/` directory contains 97 numbered patch files (0001–0097). There are **96 Windows-relevant patch dispositions**:
-- `0068-linux-throttle-the-idle-flush-GPU-timeline-query.patch` is the only explicitly Linux/RADV-specific patch and is excluded.
-- `0028-feat-hybrid-opt-in-DLSS-Super-Resolution-for-the-gam.patch` is Windows-relevant but currently **deferred/blocked**, not Linux-excluded. Its implementation conflicts with int22's existing DLSS API and its own diagnostic identifies a Vulkan device-creation/address-window blocker. See Patch 0028 below.
+The v1.2.33 `Source/kyty-hybrid/` directory contains 97 numbered patch files (0001–0097). There are **96 Windows-relevant patch dispositions**. Current static review has identified:
+- `0068-linux-throttle-the-idle-flush-GPU-timeline-query.patch`: Linux/RADV-specific; excluded.
+- `0028-feat-hybrid-opt-in-DLSS-Super-Resolution-for-the-gam.patch`: Windows-relevant but deferred/blocked because it conflicts with int22's existing NGX/DLSS/PSSR implementation.
+- `0070-feat-hybrid-opt-in-Intel-XeSS-Super-Resolution-for-t.patch`: deferred pending a semantic rewrite from AstroHybrid's old DLSS/FSR draw path to int22's PSSR request path.
+- `0072-fix-xess-guard-windows.h-and-XeSS-runtime-loader-wit.patch`: subsumed into the Windows/runtime guard folded into the adapted 0070 artifact; it is not a standalone patch.
+- `0097-perf-scale-small-cpu-reservation.patch`: already present in the pinned int22 base through `ReserveRules`/`ComputeCoreBudget` and `KYTY_CPU_RESERVE_SCALE`.
 
-The current candidate application set is therefore 95 patches, plus one explicitly deferred Windows-relevant patch. Keep all 97 original files in the fork for provenance, numeric order, and do not import post-v1.2.33 AstroHybrid changes. The workflow must report 95 applied, 1 deferred, and 1 Linux-specific exclusion (96 in-scope decisions).
+The **provisional** sequential application set is therefore 92 patches, with 2 deferred (0028, 0070), 1 subsumed (0072), 1 already present (0097), and 1 Linux-specific exclusion (0068). Keep all 97 original files for provenance and numeric order. This 92-count is a disposition update, not proof that the 92 patches apply; do not dispatch the workflow until local sequential validation is possible. Do not import post-v1.2.33 AstroHybrid changes.
 
 ## Mandatory per-patch procedure
 
@@ -44,7 +41,7 @@ For every in-scope patch, in numeric order:
 7. Record the result, rationale, touched paths and validation in the port log.
 8. Only after a meaningful verified batch should changes be committed/pushed and CI run. Never use repeated CI runs as a substitute for source comparison.
 
-CI must fail immediately if any selected patch fails. The only permitted non-applied dispositions are the explicitly counted Linux exclusion 0068 and deferred/blocked patch 0028; the workflow must verify and report both separately. Never silently skip a patch or use a misleading expected commit count.
+CI must fail immediately if any selected patch fails. The only permitted non-applied dispositions are the explicitly counted categories above: Linux exclusion 0068, deferred 0028/0070, subsumed 0072, and already-present 0097. The workflow must verify and report each separately. Never silently skip a patch or use a misleading expected commit count.
 
 ## Current verified progress
 
@@ -703,11 +700,13 @@ User's gaming performance control is AstroHybrid v1.2.33. They found v1.2.34 wor
 
 ## Immediate next action
 
-Resume the numeric sequence at patch 0045. Patch 0007 has received a static API review; patch 0008 has been reduced to its one remaining independent test guard. Patches 0001 and 0002 are locally apply-checked and re-applied sequentially against the uploaded int22 snapshot; patch 0002's corrected tree matches the previous local application. Patches 0003–0006 have been reviewed against int22 APIs and adapted where noted, but the cumulative bridge has not been locally applied or built. Do not jump ahead to patch 0029.
+Static review has now continued through patch 0097. The current continuation reviewed/adapted patches 0045–0097 and recorded the per-patch findings below; it did **not** apply the cumulative series to a local Kyty checkout. The previous historical local checks for 0001/0002 and selected early patches remain as recorded, but they do not validate the full stack.
 
-Patches 0026–0027 have adapted patch artifacts and local checks for the modified int22 source hunks, but patch 0026's two new low-latency files were not fully applied locally; neither patch has been built or runtime-tested. Patch 0028 is intentionally excluded as documented above. Patches 0003–0013 still need a local sequential apply/build, and bridge-dependent patches 0018, 0022 and 0023 still need to be tested against the cumulative adapted bridge.
+The ZIP mentioned in the historical notes is absent from the current runtime, and a local GitHub clone failed due unavailable DNS/network access. The GitHub connector can inspect individual public source files and patch artifacts, but this session cannot run local `git apply`, compile Kyty, or execute runtime tests. Do not trigger the manual workflow as a substitute.
 
-Full-series validation and a Windows build remain outstanding. Keep the ledger precise; do not claim the port complete until the active series applies sequentially, builds, and runtime tests are recorded.
+Next: use an environment with a real checkout of pinned commit `dd9f9901dbafc5419a8f8e98b8bda0eb80492b2c`, reconcile the provisional 92-patch manifest above, then apply sequentially with `git apply --check`/`git am`, inspect every cumulative diff, and run the Windows build/tests. Key dependency clusters are 0053/0058/0061/0065/0073/0093/0096 (VMA/VRAM), 0055/0071/0089 (FSR/FrameGen), and 0082/0091 (descriptor heap). Patch 0070 needs a separate PSSR renderer rewrite before it can join the active series.
+
+Full-series validation, Windows build and runtime testing remain outstanding. Do not claim the port complete until they are recorded.
 
 
 ### Patch 0007 — reviewed against int22 API; sequential apply still pending
@@ -1713,8 +1712,8 @@ File:
 File:
 `Source/kyty-hybrid/0072-fix-xess-guard-windows.h-and-XeSS-runtime-loader-wit.patch`
 
-- **Already implemented by the earlier patch-0070 adaptation.** The `xess.cpp` header/runtime branch now requires both `defined(_WIN32)` and the XeSS SDK headers; `windows.h` and all DLL-loader code are inside that branch, while Linux and unit-test builds use stubs.
-- Patch 0072's preimage hash refers to the original unguarded 0070 file and must not be applied again. Treat it as functionally satisfied/already present and skip it in the sequential apply list.
+- **Subsumed by the adapted 0070 artifact, not present in the int22 base.** The modified 0070 patch now requires both `defined(_WIN32)` and the XeSS SDK headers; `windows.h` and DLL-loader code are inside that branch, with non-Windows/unit-test stubs.
+- Because 0070 itself is deferred pending the PSSR rewrite, 0072 is also not independently applicable and must be skipped as `subsumed`, not counted as already present in the base. If 0070 is later rewritten and integrated, retain this guard in that combined change rather than applying 0072 separately.
 
 
 
