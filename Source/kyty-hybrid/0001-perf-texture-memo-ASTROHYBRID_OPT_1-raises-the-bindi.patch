@@ -11,14 +11,14 @@ KYTY_TEXTURE_MEMO_SLOTS still overrides. Default off: original behaviour.
 
 Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
 ---
- .../renderer/pipeline/textureBindingMemo.cpp  | 23 ++++++++++++++++---
- 1 file changed, 20 insertions(+), 3 deletions(-)
+ .../renderer/pipeline/textureBindingMemo.cpp  | 23 ++++++++++++++++++++-
+ 1 file changed, 22 insertions(+), 1 deletion(-)
 
 diff --git a/src/graphics/host_gpu/renderer/pipeline/textureBindingMemo.cpp b/src/graphics/host_gpu/renderer/pipeline/textureBindingMemo.cpp
 index 6058eb7a..34e04b54 100644
 --- a/src/graphics/host_gpu/renderer/pipeline/textureBindingMemo.cpp
 +++ b/src/graphics/host_gpu/renderer/pipeline/textureBindingMemo.cpp
-@@ -112,11 +112,28 @@ void TextureBindingMemo::ReportRevalidateMismatch() {
+@@ -237,11 +237,32 @@ void TextureBindingMemo::ReportRevalidateMismatch() {
  	}
  }
  
@@ -39,17 +39,14 @@ index 6058eb7a..34e04b54 100644
 +}
 +
  uint32_t TextureBindingMemo::SlotCount() {
- 	static const uint32_t slots = [] {
--		const auto* value = std::getenv("KYTY_TEXTURE_MEMO_SLOTS");
--		const auto  count = value != nullptr && value[0] != '\0' ? std::strtoul(value, nullptr, 10) : 0ul;
--		return count >= 64 && count <= (1ul << 22u) ? static_cast<uint32_t>(count) : 4096u;
+ 	static constexpr auto slots_init = [] {
 +		const uint32_t fallback = AstroHybridOpt1() ? 32768u : 4096u;
-+		const auto*    value    = std::getenv("KYTY_TEXTURE_MEMO_SLOTS");
-+		const auto     count = value != nullptr && value[0] != '\0' ? std::strtoul(value, nullptr, 10) : 0ul;
+ 		const auto* value = std::getenv("KYTY_TEXTURE_MEMO_SLOTS");
+ 		const auto  count = value != nullptr && value[0] != '\0' ? std::strtoul(value, nullptr, 10) : 0ul;
+-		return count >= 64 && count <= (1ul << 22u) ? static_cast<uint32_t>(count) : 4096u;
 +		return count >= 64 && count <= (1ul << 22u) ? static_cast<uint32_t>(count) : fallback;
- 	}();
- 	return slots;
- }
+ 	};
+ 	static constinit Common::StaticOnce<std::remove_cvref_t<decltype(slots_init())>> slots_once;
+ 	const uint32_t& slots = slots_once.Get(slots_init);
 -- 
 2.55.0.windows.5
-
