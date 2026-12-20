@@ -31,7 +31,7 @@ index b8628fcd..37408439 100644
 +		return value != nullptr && value[0] == '0';
 +	}();
 +	if (is_speaker != 0 && speaker_muted) {
-+		return std::max<uint64_t>(1, static_cast<uint64_t>(frames) * 1000000u / freq);
++		return std::max<uint64_t>(1, (static_cast<uint64_t>(frames) * 1000000u + freq - 1u) / freq);
 +	}
  	std::lock_guard lock(g_pad_audio_mutex);
  	const int controller = ResolvePadAudioController(is_speaker != 0);
