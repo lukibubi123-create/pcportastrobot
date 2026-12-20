@@ -138,6 +138,11 @@ jobs:
           }
           catch {
             Write-Host ("VALIDATION ERROR: " + ($_ | Out-String))
+            if (Test-Path 'kyty/src/hybrid/kytyGpuBridge.cpp') {
+              git -C kyty show HEAD:src/hybrid/kytyGpuBridge.cpp | Out-File -Encoding utf8 validation-logs\kytyGpuBridge-before-failed-patch.cpp
+            }
+            & git -C kyty am --show-current-patch=diff 2>&1 | Out-File -Encoding utf8 validation-logs\current-failed-patch.diff
+            git -C kyty log --oneline -8 | Out-File validation-logs\applied-commits.txt
             throw
           }
           finally { Stop-Transcript }
