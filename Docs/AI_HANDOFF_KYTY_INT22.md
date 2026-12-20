@@ -1522,3 +1522,15 @@ File:
 - The intended architecture is to keep frame generation separate from the FSR upscaler, but share the FFX runtime loader/device context and use int22's PSSR request for depth/motion inputs. Preserve int22's queue mutex, submission/present ordering, command-scheduler lifetimes, low-latency behavior, and existing swapchain recovery paths. The extra three graphics-family queues and additional VRAM reserve need capability and budget checks.
 - Patch 0055's CMake and renderer hunks depend on the 0050/0052 outputs; its Vulkan-window hunk follows patch 0047's output. No source changes or apply tests have been made. This remains an in-scope feature port, not an exclusion/defer decision.
 
+
+
+### Patch 0056 — fallback window icon
+
+File:
+`Source/kyty-hybrid/0056-fix-window-fall-back-to-ASTROHYBRID_WINDOW_ICON-or-a.patch`
+
+- Fork artifact is byte-for-byte identical to the immutable v1.2.33 original.
+- The `WindowContext::UpdateIcon` insertion context matches int22. Its translation unit already includes `<cstdlib>` and `<filesystem>`; no include or API adaptation is needed.
+- If the system-content icon is unavailable, the patch tries `ASTROHYBRID_WINDOW_ICON` first, then `app0/sce_sys/icon0.png`. It only replaces the icon when PNG loading produced a valid surface.
+- The patch blob preimage differs from the pristine int22 file, so the exact cumulative apply still needs checking. No local apply/build or runtime test; verify custom absolute/relative paths, missing/invalid PNGs, and the app0 fallback.
+
