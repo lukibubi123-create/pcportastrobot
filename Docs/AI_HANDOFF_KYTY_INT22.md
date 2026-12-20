@@ -1998,3 +1998,12 @@ File:
 - The existing int22 implementation also handles hybrid efficiency classes, logical/physical budgets, forced CPU selection and the minimum general-worker capacity. Replacing it with this simpler local count would regress those rules and conflict at the function signature.
 - Treat 0097 as functionally satisfied by int22 and exclude it from the sequential apply list. No source changes or tests required.
 
+
+
+### Workflow 52 — patch 0009 rebase (2026-12-20)
+
+- Run `50647214024` checked out the pinned int22 source and all submodules, verified the 97-file manifest and the current 92/2/1/1/1 dispositions, then applied patches 0001–0008 successfully. It stopped at patch 0009; no build was started.
+- Failure was a stale bridge context in `kytyGpuBridge.cpp`: milestone 2 changed the `KytyGpuLazyResolve` comment and int22's adapted bridge already had an `EnvironmentGiB` helper plus a 320-pixel minimum in `EnvironmentSize`. The original patch-0009 hunk incorrectly expected the older comment and older helper layout.
+- Downloaded the run artifact and inspected the exact post-0008 bridge source and failed diff. Rebased patch 0009 to preserve the existing `EnvironmentGiB`, insert the presentation/shader/vblank environment helpers after it, update the renderer options at their post-milestone line, and mark the lazy resolver `used` against the current lifecycle comment. Unified-diff hunk counts were checked after editing.
+- Patch 0009 is **not yet confirmed by a subsequent Actions run**. GitHub Actions workflow `460890359` is active, but the latest patch update did not produce a new run visible through the Actions API. Manually dispatch the workflow from the GitHub Actions UI to validate the rebased patch before proceeding.
+
