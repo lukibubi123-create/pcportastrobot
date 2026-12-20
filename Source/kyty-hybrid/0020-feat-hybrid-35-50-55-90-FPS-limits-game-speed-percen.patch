@@ -5,8 +5,8 @@ Subject: [PATCH] feat(hybrid): add expanded frame limits and game speed
  scaling
 
 ---
- src/graphics/presentation/videoOut.cpp | 26 +++++++++++++++-----------
- 1 file changed, 15 insertions(+), 11 deletions(-)
+ src/graphics/presentation/videoOut.cpp | 34 ++++++++++++++++++++++------------
+ 1 file changed, 22 insertions(+), 12 deletions(-)
 
 diff --git a/src/graphics/presentation/videoOut.cpp b/src/graphics/presentation/videoOut.cpp
 index a4be81c..92735cd 100644
