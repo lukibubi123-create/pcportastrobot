@@ -140,6 +140,24 @@ Classification: **no immediate int22 source adaptation identified; sequential pr
 
 No local sequential apply or Windows build has been run for 0003–0005. The lazy resolver assembly, event pump lifecycle and host callback integration are particularly important compile/runtime checks; do not treat static API presence as proof of correctness.
 
+
+### Patch 0006
+
+Original:
+`Source/kyty-hybrid/0006-feat-hybrid-Kyty-s-renderer-runs-Astro-Bot-inside-As.patch`
+
+**Int22 adaptation required** in `src/kernel/memoryAddressSpace.inc`. The original patch expected `m_owned` to be adjacent to `m_granularity`, but int22 has since added `m_mapped_generation` and `m_live_stacks` members between/around those fields. The adapted patch now inserts `m_adopted` immediately after `m_owned`, preserving both int22 members and updating the preimage/postimage blob IDs for the int22 versions of `memory.cpp`, `memory.h`, and `memoryAddressSpace.inc`.
+
+Patch artifact commit:
+`bb6f1bfddb78f872895de04a7b0228c01c2e2f61`
+
+Local source-level validation:
+- Recreated the three memory-source changes on a clean worktree based on the cumulative int22 snapshot with patches 0001–0002.
+- `git diff --check` passed.
+- A generated memory-only patch passed `git apply --check` and applied cleanly in a second clean worktree (`PATCH6_MEMORY_APPLY_CHECK=PASS`).
+- The int22 tree contains the required `AdoptHostPlaceholders` integration points, `HandleGpuFault`, `HostException::InstallFirstAccessHandler`, and the flexible/direct-memory `LIB_FUNC` registrations.
+- The adapted full patch file still depends on patches 0003–0005 having been applied first. Full-series apply and Windows build remain outstanding.
+
 ## Existing workflow history
 
 Workflow:
@@ -177,4 +195,4 @@ User's gaming performance control is AstroHybrid v1.2.33. They found v1.2.34 wor
 
 ## Immediate next action
 
-Continue with patch 0006 against the cumulative int22 source state. Patches 0003–0005 have only static compatibility reviews so far; materialize them together in a local worktree, run `git apply --check`/`git am`, and build with the intended Windows toolchain before treating them as validated. Maintain this progress ledger after each meaningful result. Do not mark the port complete until the full stack applies, the resulting source builds, and runtime tests are recorded.
+Continue with patch 0007 against the cumulative int22 source state. Patches 0003–0005 still need a local sequential apply/build; patch 0006's three memory-source hunks have been separately adapted and apply-checked, but the complete patch also depends on the bridge files from 0003–0005. Keep the port ledger precise and do not claim a full build. Maintain this progress ledger after each meaningful result. Do not mark the port complete until the full stack applies, the resulting source builds, and runtime tests are recorded.
