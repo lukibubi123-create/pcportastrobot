@@ -61,6 +61,7 @@ Updated: 2026-12-20
 - Re-ran the ABI C11/C++20 layout checks, GCC/Clang C++20 header smoke tests, both GCC/Clang PassTrace state-machine tests with `ASTROHYBRID_PASS_TRACE=1`, and Python syntax checks; all passed.
 - Static audit of the int22 `BufferCache` source found five `m_gpu_modified_ranges.Subtract` sites, each preceded by the fast-path invalidation-generation increment.
 - `lowLatency.cpp` passed GCC and Clang C++20 syntax checks against a local minimal Vulkan API stub. This checks C++ syntax and internal signatures only; it is not a substitute for compiling against the pinned Vulkan-Headers SDK.
+- Re-fetched the committed bridge, buffer-cache and Vulkan files and ran structural assertions for callback-table bounds checks, all three terminal donation-error paths, renderer-thread rollback paths, image preservation on both writable memo-hit variants, and low-latency semaphore destruction ordering; all assertions passed.
 - Direct GitHub archive download currently fails because the container cannot resolve GitHub hostnames. Individual files remain retrievable through the GitHub connector and can be transferred into the local workspace for targeted checks.
 
 ## Required next work
