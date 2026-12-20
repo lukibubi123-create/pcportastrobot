@@ -73,6 +73,43 @@ The corrected patch has been written to the user's branch:
 
 Important qualification: this validates patch 0001 against the source snapshot ZIP (whose file content matches the independently fetched int22 target file); it is not a full build and does not validate the remaining 95 patches. The full series has NOT yet been applied or validated on int22.
 
+
+### Patch 0002
+
+Original:
+`Source/kyty-hybrid/0002-perf-page-manager-ASTROHYBRID_OPT_1-skips-host_lock-.patch`
+
+Adapted for int22 and committed as `2a538361225bbfb8ca8041d97d5e00e4e40e274d`; a follow-up commit `cd772e8af5ea17f92fc531cf2f617f9c7e9e15b6` corrected double-escaped C newline sequences in the stored patch artifact.
+
+The int22 adaptation:
+- Adds `src/common/astroHybrid.h` with startup switches `ASTROHYBRID_OPT_1` and `ASTROHYBRID_OPT_2`.
+- Adds the conservative `SpanSettled()` fast-path check to int22's `PageManager::Impl::ApplySpan()`. It declines the fast path if any page in the region is pending and preserves the Verify-mode path.
+- Moves the texture memo capacity switch to `ASTROHYBRID_OPT_2`, leaving patch 0001's `ASTROHYBRID_OPT_1` for the PageManager optimization.
+- Preserves int22's `Common::StaticOnce` implementation and explicit `KYTY_TEXTURE_MEMO_SLOTS` override.
+
+Validation:
+- Local `git diff --check` passed.
+- A clean worktree at the patch-0002 parent accepted `git apply --check /tmp/0002-int22.patch`.
+- `git am --keep-cr /tmp/0002-int22.patch` succeeded in that clean worktree.
+- No full compile or runtime test has been performed yet.
+- The final patch artifact in the fork was fetched back and its C newline escapes were corrected.
+
+### Patch 0003
+
+Original:
+`Source/kyty-hybrid/0003-feat-hybrid-kyty_gpu.dll-bridge-for-AnyPS5-s-native-.patch`
+
+Classification: **appears cleanly applicable without source adaptation**. It adds seven new files only:
+- `src/hybrid/kytyGpuApi.h`
+- `src/hybrid/kytyGpuBridge.cpp`
+- `src/hybrid/kytyGpuNids.inc`
+- `src/hybrid/kyty_gpu.def`
+- `tests/hybrid/kytyGpuLoadTest.c`
+- `tools/hybrid/build_kyty_gpu.py`
+- `tools/hybrid/gen_kyty_gpu_exports.py`
+
+All seven target paths are absent from the int22 ZIP source tree. The int22 tree still contains the referenced `SymbolDatabase`, AGC, AGC-driver and VideoOut interfaces/initializers. The fork's patch-0003 artifact exactly matches the pinned original patch. This is a source-level compatibility review; the 49 KB patch has not yet been locally applied or compiled, so do not mark it fully validated.
+
 ## Existing workflow history
 
 Workflow:
@@ -110,4 +147,4 @@ User's gaming performance control is AstroHybrid v1.2.33. They found v1.2.34 wor
 
 ## Immediate next action
 
-Continue from the corrected patch 0001 in the branch, but first fetch it back and verify its exact contents. Then obtain the remaining original patches directly from the pinned v1.2.33 GitHub commit and work through all 96 in-scope patches against the uploaded int22 source in numeric order. Maintain a truthful progress ledger in this file as each patch is classified and validated. Do not mark the port complete until the full stack applies, the resulting source builds, and runtime tests are recorded.
+Continue with patch 0004 against the cumulative int22 source state. For patch 0003, retrieve the pinned original patch into the local source worktree if possible, run `git apply --check` and `git am`, then build the DLL/test harness using the intended Windows toolchain before calling it validated. Maintain this progress ledger after each meaningful result. Do not mark the port complete until the full stack applies, the resulting source builds, and runtime tests are recorded.
