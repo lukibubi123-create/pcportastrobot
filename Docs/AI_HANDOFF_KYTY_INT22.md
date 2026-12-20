@@ -1906,3 +1906,14 @@ File:
 - Added a reset of `capped_windows` when `game_fps < 1.0`; otherwise an invalid/no-frame sample could sit between two low-output windows and incorrectly count as consecutive. Unified-diff hunk counts checked.
 - Static review only; no local build or live Streamline runtime measurement. Validate noisy ratios, dropped presents, target changes and cap persistence before enabling.
 
+
+
+### Patch 0090 — independent DualSense speaker-volume scale
+
+File:
+`Source/kyty-hybrid/0090-feat-dualsense-speaker-volume.patch`
+
+- Adds startup-time `ASTROHYBRID_DS_SPEAKER_VOLUME` parsing as an integer percentage clamped to 0–100; unset/invalid values preserve the 100% default.
+- Applies the extra scale only when `is_speaker != 0`, on top of the existing SpeakerVolume setting. Vibration/haptics continue to use only `VibrationIntensity`; they are not attenuated by this variable.
+- The target bridge file is introduced by the earlier bridge scaffolding rather than present in the raw int22 branch. No local cumulative apply/build or physical DualSense speaker test.
+
