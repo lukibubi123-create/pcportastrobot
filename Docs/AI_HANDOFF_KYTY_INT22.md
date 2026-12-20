@@ -225,6 +225,19 @@ Classification: **no int22 source adaptation identified**.
 
 Static review only; scheduling impact is not runtime-tested on the user's target machine.
 
+
+### Patch 0012
+
+Original:
+`Source/kyty-hybrid/0012-perf-watchdog-lock-free-updates-of-known-events-ASTR.patch`
+
+Classification: **no int22 source adaptation identified**.
+- int22's `hangWatchdog.cpp` retains the `Event` record layout, `UpdateTimeline` anchor and mutex-protected `NoteEvent` implementation expected by the patch.
+- Adds a per-event writer flag and a thread-local cache for repeat event publications. The fast path is gated by `ASTROHYBRID_WATCHDOG_FAST_EVENTS=1`; default remains off.
+- Fork artifact exactly matches the pinned original.
+
+Static review only; the lock-free diagnostic update path has not been stress-tested. It should remain disabled by default until runtime verification.
+
 ## Existing workflow history
 
 Workflow:
@@ -262,4 +275,4 @@ User's gaming performance control is AstroHybrid v1.2.33. They found v1.2.34 wor
 
 ## Immediate next action
 
-Continue with patch 0012 against the cumulative int22 source state. Patches 0003–0011 still need a local sequential apply/build. Patch 0006's three memory-source hunks have been separately adapted and apply-checked; the bridge-dependent hunks await the earlier added files. Keep the port ledger precise and do not claim a full build. Maintain this progress ledger after each meaningful result. Do not mark the port complete until the full stack applies, the resulting source builds, and runtime tests are recorded.
+Continue with patch 0013 against the cumulative int22 source state. Patches 0003–0012 still need a local sequential apply/build. Patch 0006's three memory-source hunks have been separately adapted and apply-checked; the bridge-dependent hunks await the earlier added files. Keep the port ledger precise and do not claim a full build. Maintain this progress ledger after each meaningful result. Do not mark the port complete until the full stack applies, the resulting source builds, and runtime tests are recorded.
