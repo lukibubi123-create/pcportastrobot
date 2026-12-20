@@ -18,7 +18,7 @@ diff --git a/src/graphics/host_gpu/renderer/pipeline/textureBindingMemo.cpp b/sr
 index 6058eb7a..34e04b54 100644
 --- a/src/graphics/host_gpu/renderer/pipeline/textureBindingMemo.cpp
 +++ b/src/graphics/host_gpu/renderer/pipeline/textureBindingMemo.cpp
-@@ -240,10 +240,25 @@
+@@ -240,10 +240,26 @@
 +// ASTROHYBRID_OPT_1=1 (startup, default 0): the memo defaults to 32768 entries (~31 MiB host RAM,
 +// no VRAM) instead of 4096. Sky Garden binds more distinct textures per frame than 4096 entries
 +// hold, so run-start draws (~24% of draws, ~18 us each against ~5 us for a continuation) resolve
