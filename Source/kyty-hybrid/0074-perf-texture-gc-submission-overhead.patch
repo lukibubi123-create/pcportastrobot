@@ -13,7 +13,7 @@ diff --git a/src/graphics/host_gpu/renderer/cache/textureCache.cpp b/src/graphic
 index cdc9c19b..86ef8855 100644
 --- a/src/graphics/host_gpu/renderer/cache/textureCache.cpp
 +++ b/src/graphics/host_gpu/renderer/cache/textureCache.cpp
-@@ -6728,6 +6728,11 @@ void TextureCache::RunGarbageCollector() {
+@@ -6728,6 +6728,12 @@ void TextureCache::RunGarbageCollector() {
  	RetireIdlePartialImages();
 -	const uint64_t   tick = m_gc_tick++;
 -	if (m_graphics.CanReportMemoryUsage()) {
