@@ -116,7 +116,7 @@ index a1bd8541..d4004bb8 100644
  	}
  	VkMemoryRequirements requirements {};
  	requirements.size           = bytes;
-@@ -497,9 +526,39 @@ void GraphicContext::BindSparseImageLevels(VulkanImage& image, uint32_t first_le
+@@ -497,9 +526,46 @@ void GraphicContext::BindSparseImageLevels(VulkanImage& image, uint32_t first_le
  	create.requiredFlags = VK_MEMORY_PROPERTY_DEVICE_LOCAL_BIT;
  	VmaAllocation     allocation = nullptr;
  	VmaAllocationInfo info {};
@@ -129,8 +129,15 @@ index a1bd8541..d4004bb8 100644
 +		}
 +		return static_cast<vk::Result>(vmaAllocateMemory(allocator, &requirements, &create, &allocation, &info));
 +	};
++	const auto memory_failure = [](vk::Result r) {
++		return r == vk::Result::eErrorOutOfDeviceMemory || r == vk::Result::eErrorOutOfHostMemory ||
++		       r == vk::Result::eErrorFragmentedPool || r == vk::Result::eErrorFragmentation;
++	};
 +	auto result = allocate();
-+	if (result != vk::Result::eSuccess) {
++	if (result != vk::Result::eSuccess && !memory_failure(result)) {
++		RequireVulkanSuccess(result, "allocate sparse image memory");
++	}
++	if (memory_failure(result)) {
 +		// Out of video memory (#107: "allocate sparse image memory failed: ErrorOutOfDeviceMemory"
 +		// ended the game). Same policy as CreateImage: drop retained images and retry, then accept
 +		// any memory type the image allows (system memory: slower to sample, but the game goes on).
@@ -159,7 +166,7 @@ index a1bd8541..d4004bb8 100644
  	EXIT_IF(info.offset % state.block_size != 0);
  	uint64_t offset = info.offset;
  	for (uint32_t level = first; level < std::min(end, tail_first); ++level) {
-@@ -568,6 +627,7 @@ void GraphicContext::BindSparseImageLevels(VulkanImage& image, uint32_t first_le
+@@ -568,6 +634,7 @@ void GraphicContext::BindSparseImageLevels(VulkanImage& image, uint32_t first_le
  	state.first_bound = first;
  	state.tail_bound |= need_tail;
  	VramStats::Note(VramStats::Kind::Image, true, static_cast<int64_t>(bytes));
@@ -167,7 +174,7 @@ index a1bd8541..d4004bb8 100644
  }
  
  void GraphicContext::ClearRetiredImages() {
-@@ -809,6 +869,9 @@ bool GraphicContext::CreateImage(const vk::ImageCreateInfo& image_info, VulkanIm
+@@ -809,6 +876,9 @@ bool GraphicContext::CreateImage(const vk::ImageCreateInfo& image_info, VulkanIm
  		VmaAllocationCreateInfo alloc_info {};
  		alloc_info.requiredFlags = VK_MEMORY_PROPERTY_DEVICE_LOCAL_BIT;
  		auto allocate = [&] {
@@ -177,29 +184,81 @@ index a1bd8541..d4004bb8 100644
  			Profiler::ScopedFrameWait timing(Profiler::FrameWait::NativeImageCreate);
  			vk::Image::CType native_image = VK_NULL_HANDLE;
  			VmaAllocation allocation = nullptr;
-@@ -821,13 +884,20 @@ bool GraphicContext::CreateImage(const vk::ImageCreateInfo& image_info, VulkanIm
- 			}
- 			return result;
- 		};
-+		// Every memory failure gets the retries, not only eErrorOutOfDeviceMemory: an AMD 8 GB card
-+		// ended at "failed to create image" without the out-of-video-memory message (#6), so the
-+		// driver reported the full heap another way.
+@@ -985,33 +1055,41 @@ bool GraphicContext::CreateImage(const vk::ImageCreateInfo& image_info, VulkanImage& image) {
+-		auto result = allocate();
+-		if (result == vk::Result::eErrorOutOfDeviceMemory && NativeImagePoolEnabled()) {
+-			// Retained objects are optional. Release them before one allocation retry.
+-			ClearRetiredImages();
+-			FlushImageGraveyard(); // KYTY_IMAGE_DESTROY_WORKER
+-			result = allocate();
+-		} else if (result == vk::Result::eErrorOutOfDeviceMemory && ImageDestroyWorkerEnabled()) {
+-			FlushImageGraveyard();
+-			result = allocate();
+-		}
+-		if (result == vk::Result::eErrorOutOfDeviceMemory && ImageSystemMemoryFallbackEnabled()) {
+-			// From chenxiao07/KytyPS5 86910c0d2: out of video memory, the image goes to any memory
+-			// type the driver allows for it (NVIDIA: system memory for optimal images). Slower to
+-			// sample, but the game goes on instead of ending at "failed to create image".
+-			alloc_info.requiredFlags  = 0;
+-			alloc_info.preferredFlags = VK_MEMORY_PROPERTY_DEVICE_LOCAL_BIT;
+-			result                    = allocate();
+-			static std::atomic<uint32_t> reported {0};
+-			if (reported.fetch_add(1, std::memory_order_relaxed) < 8) {
+-				std::fprintf(stderr, "Vulkan: video memory full, %s: %ux%ux%u format=%d layers=%u levels=%u "
+-				     "(KYTY_IMAGE_SYSMEM_FALLBACK)\n",
+-				     result == vk::Result::eSuccess ? "an image is in system memory"
+-				                                    : "an image could not be created",
+-				     image_info.extent.width, image_info.extent.height, image_info.extent.depth,
+-				     static_cast<int>(image_info.format), image_info.arrayLayers,
+-				     image_info.mipLevels);
+-				LogMemoryBudget();
+-			}
+-		}
+-		if (result != vk::Result::eSuccess) {
+-			LogMemoryBudget();
+-			return false;
+-		}
 +		const auto memory_failure = [](vk::Result r) {
 +			return r == vk::Result::eErrorOutOfDeviceMemory || r == vk::Result::eErrorOutOfHostMemory ||
 +			       r == vk::Result::eErrorFragmentedPool || r == vk::Result::eErrorFragmentation;
 +		};
- 		auto result = allocate();
--		if (result == vk::Result::eErrorOutOfDeviceMemory && NativeImagePoolEnabled()) {
++		auto result = allocate();
 +		if (memory_failure(result) && NativeImagePoolEnabled()) {
- 			// Retained objects are optional. Release them before one allocation retry.
- 			ClearRetiredImages();
- 			result = allocate();
- 		}
--		if (result == vk::Result::eErrorOutOfDeviceMemory && ImageSystemMemoryFallbackEnabled()) {
++			// Retained objects are optional. Release them before one allocation retry.
++			ClearRetiredImages();
++			FlushImageGraveyard(); // KYTY_IMAGE_DESTROY_WORKER
++			result = allocate();
++		} else if (memory_failure(result) && ImageDestroyWorkerEnabled()) {
++			FlushImageGraveyard();
++			result = allocate();
++		}
 +		if (memory_failure(result) && ImageSystemMemoryFallbackEnabled()) {
- 			// From chenxiao07/KytyPS5 86910c0d2: out of video memory, the image goes to any memory
- 			// type the driver allows for it (NVIDIA: system memory for optimal images). Slower to
- 			// sample, but the game goes on instead of ending at "failed to create image".
++			// From chenxiao07/KytyPS5 86910c0d2: out of video memory, the image goes to any memory
++			// type the driver allows for it (NVIDIA: system memory for optimal images). Slower to
++			// sample, but the game goes on instead of ending at "failed to create image".
++			alloc_info.requiredFlags  = 0;
++			alloc_info.preferredFlags = VK_MEMORY_PROPERTY_DEVICE_LOCAL_BIT;
++			result                    = allocate();
++			static std::atomic<uint32_t> reported {0};
++			if (reported.fetch_add(1, std::memory_order_relaxed) < 8) {
++				std::fprintf(stderr, "Vulkan: video memory full, %s: %ux%ux%u format=%d layers=%u levels=%u "
++				     "(KYTY_IMAGE_SYSMEM_FALLBACK)\n",
++				     result == vk::Result::eSuccess ? "an image is in system memory"
++				                                    : "an image could not be created",
++				     image_info.extent.width, image_info.extent.height, image_info.extent.depth,
++				     static_cast<int>(image_info.format), image_info.arrayLayers,
++				     image_info.mipLevels);
++				LogMemoryBudget();
++			}
++		}
++		if (result != vk::Result::eSuccess) {
++			std::fprintf(stderr, "Vulkan: image creation failed with %s: %ux%ux%u format=%d layers=%u levels=%u\n",
++			             vk::to_string(result).c_str(), image_info.extent.width, image_info.extent.height,
++			             image_info.extent.depth, static_cast<int>(image_info.format),
++			             image_info.arrayLayers, image_info.mipLevels);
++			LogMemoryBudget();
++			return false;
++		}
 @@ -847,6 +917,10 @@ bool GraphicContext::CreateImage(const vk::ImageCreateInfo& image_info, VulkanIm
  			}
  		}
