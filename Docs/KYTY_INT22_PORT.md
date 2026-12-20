@@ -65,7 +65,7 @@ Record the exact applied manifest, final Kyty tree hash and DLL build provenance
 The original v1.2.33 directory still contains 97 patch files. The previously documented candidate set is now stale after the later source review. The **provisional** int22 disposition is:
 
 - **78 candidate patches** for sequential application, pending cumulative apply/build validation.
-- **2 deferred:** 0028 (separate NGX/DLSS implementation conflicts with int22 PSSR) and 0070 (XeSS renderer hook requires a semantic rewrite against int22's PSSR request path).
+- **13 deferred:** 0028/0070 (DLSS/XeSS PSSR integration), 0029/0030/0031/0033/0040/0052/0055/0071/0089 (dependent DLSS/FrameGen stack), and 0076/0084 (draw-prep concurrency rewrite against int22's batched worker path).
 - **1 subsumed:** 0072's Windows/runtime guard is folded into the adapted 0070 artifact; it is not a standalone patch. Because 0070 is deferred, 0072 is also skipped as subsumed.
 - **4 already present:** 0011's draw-prep worker priority is superseded by int22's Common::HelperPriority implementation; 0094's eager write-readback switch and both read/write learning paths already exist in int22; 0095's BDA store-log overflow capacity/tail-download/fingerprint implementation already exists in int22; 0097's CPU reservation scaling is implemented through ReserveRules, ComputeCoreBudget and KYTY_CPU_RESERVE_SCALE.
 - **1 excluded:** 0068 is Linux/RADV-specific.
