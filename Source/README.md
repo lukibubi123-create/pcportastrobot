@@ -19,10 +19,11 @@ The game executable (`AstroBot*.exe`) is not in the download: the setup converts
 ## Kyty GPU runtime (`kyty_gpu.dll`)
 
 Base: https://github.com/Jetsku/KytyPS5, tag `u59-windows-20261024-int21`.
-`Source/kyty-hybrid` holds every commit between that tag and the source of the shipped DLL, including
-the bridge (`src/hybrid/kytyGpuBridge.cpp`, `kytyGpuApi.h`, `kyty_gpu.def`, `kytyGpuNids.inc`) and the
-DLL link script (`tools/hybrid/build_kyty_gpu.py`). The older `Source/hybrid/patches` folder is a subset
-of this series, kept for history.
+`Source/kyty-hybrid` holds the original release patch series against that tag plus subsequent
+AstroBot-first follow-up patches against the same pinned source base. It includes the bridge
+(`src/hybrid/kytyGpuBridge.cpp`, `kytyGpuApi.h`, `kyty_gpu.def`, `kytyGpuNids.inc`) and the DLL link
+script (`tools/hybrid/build_kyty_gpu.py`). The older `Source/hybrid/patches` folder is a historical
+subset of this series.
 
 ```
 git clone https://github.com/Jetsku/KytyPS5.git kyty
