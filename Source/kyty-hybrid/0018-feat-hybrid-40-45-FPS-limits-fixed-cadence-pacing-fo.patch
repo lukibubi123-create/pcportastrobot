@@ -5,11 +5,11 @@ Subject: [PATCH 18/35] feat(hybrid): 40/45 FPS limits, fixed cadence and fullscr
 
 ---
  src/graphics/presentation/videoOut.cpp | 15 +++++++++++----
- src/hybrid/kytyGpuBridge.cpp           |  6 ++++++
- 2 files changed, 17 insertions(+), 4 deletions(-)
+ src/hybrid/kytyGpuBridge.cpp           |  7 +++++++
+ 2 files changed, 18 insertions(+), 4 deletions(-)
 
 diff --git a/src/graphics/presentation/videoOut.cpp b/src/graphics/presentation/videoOut.cpp
-index bb13f46..67c673f 100644
+
 --- a/src/graphics/presentation/videoOut.cpp
 +++ b/src/graphics/presentation/videoOut.cpp
 @@ -829,18 +829,21 @@ static Live::Switch g_present_abs_vblank("KYTY_PRESENT_ABS_VBLANK", Live::ParseD
