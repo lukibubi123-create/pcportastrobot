@@ -1644,3 +1644,15 @@ File:
 - Safe adaptation plan: keep stale-GPU eviction disabled by default and gate it behind an explicit `KYTY_VRAM_EVICT_STALE_GPU=1` opt-in; preserve the bindless-pinned, depth, bound, active-target and presentation exclusions; only run it after clean eviction is insufficient. Prefer the strict system-memory retry before accepting loss of stale GPU contents.
 - No source changes or tests yet. Validate later-use of stale render/storage images, bindless references, depth/stencil associations, and OOM behavior with the opt-in both off and on.
 
+
+
+### Patch 0066 — make VK_EXT_image_view_min_lod optional
+
+File:
+`Source/kyty-hybrid/0066-fix-vulkan-make-VK_EXT_image_view_min_lod-optional-f.patch`
+
+- The `graphicContext.h` hunk follows patch 0053's output; the `vulkanWindow.cpp` hunk follows patch 0047's output. Both dependencies are consistent with the patch sequence.
+- int22 currently requires `VK_EXT_image_view_min_lod`, chains its feature struct unconditionally, and attaches `VkImageViewMinLodCreateInfoEXT` whenever a view has nonzero minLod. The patch makes the extension optional, queries/enables the feature only when supported, records `image_view_min_lod_enabled`, and omits the pNext struct on unsupported GPUs.
+- The feature chain also explicitly preserves `depth_clip_control` as the head of the device-create pNext chain. No semantic conflict identified; this is a compatibility fallback (views use minLod 0 when unsupported).
+- Static review only; no local apply/build or Intel Arc/older-GPU runtime test. Verify device creation both with and without the extension and ensure nonzero minLod views safely fall back.
+
