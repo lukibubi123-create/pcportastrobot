@@ -9,7 +9,6 @@ Subject: [PATCH] fix(physics): clamp minimum UpdateGameStep rate to 30Hz (max
  1 file changed, 3 insertions(+), 1 deletion(-)
 
 diff --git a/src/graphics/presentation/videoOut.cpp b/src/graphics/presentation/videoOut.cpp
-index e81c9da6..4298995a 100644
 --- a/src/graphics/presentation/videoOut.cpp
 +++ b/src/graphics/presentation/videoOut.cpp
 @@ -999,7 +999,9 @@ void UpdateGameStep(GameStep& step, uint64_t now, uint64_t frequency, uint32_t l
@@ -17,9 +16,9 @@ index e81c9da6..4298995a 100644
  		rate = limit;
  	}
 -	rate = std::clamp(rate, 20.0, 120.0) / step.scale;
-+	// Cap max physics/gameplay dt at 1/30 s (min rate 30 Hz) so heavy laptop/FG drops to 20-28 FPS
-+	// do not break spawners, disappearing bridges/scarecrows (#188, #227), or collision triggers.
-+	rate = std::clamp(rate, 30.0, 120.0) / step.scale;
++	// Clamp the final game-step rate to at least 30 Hz (dt <= 1/30 s), even after speed scaling,
++	// so heavy laptop/FG drops to 20-28 FPS do not break spawners, bridges/scarecrows, or collisions.
++	rate = std::max(30.0, std::clamp(rate, 30.0, 120.0) / step.scale);
  	if (std::abs(rate - *step.fps) < 0.75) {
  		return;
  	}
