@@ -4,9 +4,9 @@ Date: Sun, 20 Dec 2026 02:03:08 +0000
 Subject: [PATCH] perf: reuse clean read memo proof with commit epoch fast path
 
 ---
- .../host_gpu/renderer/cache/bufferCache.cpp   | 45 ++++++++++++++-----
+ .../host_gpu/renderer/cache/bufferCache.cpp   | 46 +++++++++++++++++++++++++++++++-----------
  .../host_gpu/renderer/cache/bufferCache.h     |  4 ++
- 2 files changed, 38 insertions(+), 11 deletions(-)
+ 2 files changed, 39 insertions(+), 11 deletions(-)
 
 diff --git a/src/graphics/host_gpu/renderer/cache/bufferCache.cpp b/src/graphics/host_gpu/renderer/cache/bufferCache.cpp
 index 44582ae..27479d6 100644
