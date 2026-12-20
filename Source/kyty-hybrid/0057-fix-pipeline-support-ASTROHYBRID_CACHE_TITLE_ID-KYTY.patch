@@ -7,6 +7,7 @@ Subject: [PATCH] fix(pipeline): support ASTROHYBRID_CACHE_TITLE_ID and app0/eboo
  src/graphics/host_gpu/renderer/pipeline/pipelineCache.cpp | 6 ++++--
  1 file changed, 4 insertions(+), 2 deletions(-)
 
+---
 diff --git a/src/graphics/host_gpu/renderer/pipeline/pipelineCache.cpp b/src/graphics/host_gpu/renderer/pipeline/pipelineCache.cpp
 @@ -8269,7 +8269,7 @@ void PipelineCache::InitializePipelineList() {
  	const bool  unset   = setting == nullptr || *setting == '\0';
