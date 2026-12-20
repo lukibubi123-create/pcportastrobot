@@ -1681,3 +1681,15 @@ File:
 - External sources are optional/dynamically loaded; the IGCL structures use fixed layout assertions and the patch author reports testing on Intel Arc B390. This has not been independently built or verified on Intel, AMD or NVIDIA here.
 - Static review only. Before accepting, Windows-build the new source and test with/without PDH, DXGI, ControlLib and D3DKMT availability; verify LUID selection on hybrid laptops, counter instance parsing, sampler teardown, and that unsupported telemetry remains unset rather than displaying stale values.
 
+
+
+### Patch 0070 — opt-in Intel XeSS Super Resolution
+
+File:
+`Source/kyty-hybrid/0070-feat-hybrid-opt-in-Intel-XeSS-Super-Resolution-for-t.patch`
+
+- Large new XeSS 3 Vulkan integration, with MIT headers under `3rdparty/xess`, runtime-loaded `libxess.dll`, optional instance/device extensions and feature-chain merging. The CMake include path is emulator-only; the common/renderer source globs include the new `xess.cpp`.
+- Fixed two independent lifecycle/build issues in the patch artifact: full XeSS code (and `windows.h`) is now compiled only on Windows when the SDK headers exist, leaving non-Windows/unit-test stubs; and `Xess::Shutdown()` now joins context workers and destroys XeSS contexts after `device.waitIdle()` but before the Vulkan allocator/device are destroyed. The patch's unified-diff hunk counts were checked and are consistent.
+- **Still not ready to apply to int22.** The integration hunks target AstroHybrid's old `TryDlssUpscale` / `TryFsrUpscale` / `NoteDlssTargets` renderer path and refer to `FrameGen::OnDeviceReady`. int22 instead routes temporal upscaling through `renderPssr.cpp` and `PssrState::Upscale`; those old symbols are absent. A semantic rewrite is required to feed XeSS the int22 PSSR request's colour, depth, motion-vector and jitter inputs, while preserving PSSR/DLSS fallback and the 0050/0055 FSR integrations.
+- The Vulkan extension/feature-merge and device lifecycle pieces are reusable after the renderer rewrite. The current patch remains unbuilt; no XeSS DLL, Intel/AMD/NVIDIA runtime or fallback test has been performed.
+
