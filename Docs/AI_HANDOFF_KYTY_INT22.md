@@ -497,6 +497,23 @@ Validation:
 - No build or runtime test has been performed; this read-side optimization is also gated by `ASTROHYBRID_COMMIT_EPOCH_FASTPATH`.
 
 
+
+### Patch 0002
+
+File:
+`Source/kyty-hybrid/0002-perf-page-manager-ASTROHYBRID_OPT_1-skips-host_lock-.patch`
+
+The fork's patch artifact had incorrect hunk metadata in the final `textureBindingMemo.cpp` hunk. The declared old/new counts were too small and a blank context line had accidentally been marked as a deletion. This caused `git am` to report `corrupt patch` at line 131.
+
+Correction commit:
+`b108b0a9eaf953878c9e103147206be16000bbcc`
+
+Validation:
+- Regenerated the reference patch from the previously applied local int22 commit and restored the correct `@@ -237,23 +238,13 @@` hunk plus blank context line.
+- `git apply --stat` parses the corrected patch.
+- `git apply --check` and `git am --keep-cr` pass in a clean worktree based on patch 0001.
+- Reapplied tree hash `b5fc0cb429aa8b9fab9a015769a461a0398e2590`, matching the previously applied local patch-0002 tree exactly.
+
 ### Patch 0026
 
 Original:
@@ -570,7 +587,7 @@ Historical failures:
 - Earlier int22 run #10 failed at patch 0001 because the first adaptation was malformed. Patch 0001 was subsequently corrected and locally checked.
 - Earlier int21 run applied 96/96 after excluding 0068; that does not prove int22 compatibility.
 
-A push to the workflow file accidentally queued run #34 (commit `40c898a3255d6c90871e8bbef462834a5ccbe9fb`) before push-triggering was disabled in commit `f3447aa062f06a85c20f9861a49a863cf6da064d`. Do not treat run #34 as full-series validation; no more CI runs until local sequential work is ready.
+A push to the workflow file accidentally queued run #34 (commit `40c898a3255d6c90871e8bbef462834a5ccbe9fb`) before push-triggering was disabled in commit `f3447aa062f06a85c20f9861a49a863cf6da064d`. Run #34 applied patch 0001, then failed at patch 0002 with the corrupt-hunk error described above. Patch 0002 was corrected and locally revalidated. Do not treat run #34 as full-series validation; no more CI runs until local sequential work is ready.
 
 ## Other context / risk notes
 
@@ -594,7 +611,7 @@ User's gaming performance control is AstroHybrid v1.2.33. They found v1.2.34 wor
 
 ## Immediate next action
 
-Resume the numeric sequence at patch 0002. Patch 0001 is locally validated against the uploaded int22 snapshot; patch 0002 still needs semantic adaptation and local apply validation. Do not jump ahead to patch 0029.
+Resume the numeric sequence at patch 0003. Patches 0001 and 0002 are locally apply-checked and re-applied sequentially against the uploaded int22 snapshot; patch 0002's corrected tree matches the previous local application. Do not jump ahead to patch 0029.
 
 Patches 0026–0027 have adapted patch artifacts and local checks for the modified int22 source hunks, but patch 0026's two new low-latency files were not fully applied locally; neither patch has been built or runtime-tested. Patch 0028 is intentionally excluded as documented above. Patches 0003–0013 still need a local sequential apply/build, and bridge-dependent patches 0018, 0022 and 0023 still need to be tested against the cumulative adapted bridge.
 
