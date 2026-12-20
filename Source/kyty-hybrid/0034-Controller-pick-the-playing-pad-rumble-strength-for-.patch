@@ -18,10 +18,10 @@ rumble.
 
 Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
 ---
- src/graphics/presentation/window/window.cpp |   3 +
- src/libs/controller.cpp                     | 160 +++++++++++++++++++-
- src/libs/controller.h                       |   2 +
- 3 files changed, 163 insertions(+), 2 deletions(-)
+ src/graphics/presentation/window/window.cpp | 3 +++
+ src/libs/controller.cpp                     | 180 ++++++++++++++++++++++++++++++++++++++++++++++++-
+ src/libs/controller.h                       | 2 ++
+ 3 files changed, 185 insertions(+), 3 deletions(-)
 
 diff --git a/src/graphics/presentation/window/window.cpp b/src/graphics/presentation/window/window.cpp
 --- a/src/graphics/presentation/window/window.cpp
