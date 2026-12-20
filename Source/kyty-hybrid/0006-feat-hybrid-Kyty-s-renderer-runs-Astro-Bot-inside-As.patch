@@ -115,7 +115,10 @@ diff --git a/src/hybrid/kytyGpuBridge.cpp b/src/hybrid/kytyGpuBridge.cpp
  uint32_t EnvironmentSize(const char* name, uint32_t fallback) {
  	const char* text = std::getenv(name);
  	const long  value = text != nullptr ? std::strtol(text, nullptr, 10) : 0;
-@@ -385,6 +415,29 @@ int ApiStartGraphics() {
+@@ -385,9 +415,32 @@ int ApiStartGraphics() {
+ 		return KYTY_GPU_E_STATE;
+ 	}
+ 	if (g_renderer_thread.joinable()) {
  		return KYTY_GPU_E_STATE;
  	}
  	if (g_host.donate_guest_range != nullptr) {
