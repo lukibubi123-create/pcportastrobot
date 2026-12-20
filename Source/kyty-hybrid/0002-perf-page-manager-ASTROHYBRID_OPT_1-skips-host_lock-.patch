@@ -7,7 +7,7 @@ Subject: [PATCH] perf(page manager): skip host lock for settled spans
  src/common/astroHybrid.h                      | 34 +++++++++++++++++++
  src/graphics/host_gpu/pageManager.cpp         | 26 ++++++++++++++
  .../renderer/pipeline/textureBindingMemo.cpp  | 15 ++------
- 3 files changed, 63 insertions(+), 13 deletions(-)
+ 3 files changed, 63 insertions(+), 12 deletions(-)
  create mode 100644 src/common/astroHybrid.h
 
 diff --git a/src/common/astroHybrid.h b/src/common/astroHybrid.h
@@ -107,7 +107,7 @@ index 0363635..d86c52b 100644
  #include "common/assert.h"
  #include "common/onceValue.h"
  #include "common/profiler.h"
-@@ -237,22 +238,11 @@ void TextureBindingMemo::ReportRevalidateMismatch() {
+@@ -237,23 +238,13 @@ void TextureBindingMemo::ReportRevalidateMismatch() {
  	}
  }
  
@@ -124,7 +124,7 @@ index 0363635..d86c52b 100644
 -	}();
 -	return enabled;
 -}
--
+ 
  uint32_t TextureBindingMemo::SlotCount() {
  	static constexpr auto slots_init = [] {
  		const auto* value = std::getenv("KYTY_TEXTURE_MEMO_SLOTS");
