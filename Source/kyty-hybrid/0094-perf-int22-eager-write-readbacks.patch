@@ -30,14 +30,8 @@ diff --git a/src/graphics/host_gpu/renderer/cache/bufferCache.cpp b/src/graphics
  			}
  			CpGaps::Note(is_write ? CpGaps::Event::DrainWrite : CpGaps::Event::DrainOther);
  			ReadMemoryDrain(vaddr, size, is_write, trace);
-@@ -2111,8 +2113,8 @@
- 	auto                          result    = SideIssueResult::Other;
- 	const auto                    sync_mark = diag ? ReadFaultDiag::NowNs() : 0;
+@@ -2111,3 +2113,3 @@
  	gpu.SendCommandSync([&, this, vaddr, size, is_write] {
 -		if (!is_write) {
--			NoteEagerRead(vaddr, size, false);
 +		if (!is_write || g_readback_eager_writes.On()) {
-+			NoteEagerRead(vaddr, size, false);
- 		}
- 		result = TryIssueSideReadback(vaddr, size, issued);
- 		if ((result == SideIssueResult::CurrentWriter || result == SideIssueResult::Unbounded) &&
+ 			NoteEagerRead(vaddr, size, false);
