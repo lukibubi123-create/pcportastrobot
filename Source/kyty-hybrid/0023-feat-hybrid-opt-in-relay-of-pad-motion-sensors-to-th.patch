@@ -70,10 +70,30 @@ diff --git a/src/hybrid/kytyGpuBridge.cpp b/src/hybrid/kytyGpuBridge.cpp
  	uint8_t output_connected_count = 0;
  	bool output_connected = false;
  	while (!g_relay_stop.load(std::memory_order_acquire)) {
-@@ -309,6 +315,24 @@ void Relay() {
- 				state.touch[i].y      = data.touch_data.touch[i].y;
- 				state.touch[i].id     = data.touch_data.touch[i].id;
- 			}
+@@ -316,19 +322,37 @@ void Relay() {
+-				state.touch[i].x      = data.touch_data.touch[i].x;
+-				state.touch[i].y      = data.touch_data.touch[i].y;
+-				state.touch[i].id     = data.touch_data.touch[i].id;
+-			}
+-			g_host.publish_pad(g_host.user, 0, &state);
+-			if (data.connected) {
+-				if (!output_connected || output_connected_count != data.connected_count) {
+-					output_connected = true;
+-					output_connected_count = data.connected_count;
+-					output_seen = 0;
+-					output_applied = {};
+-				}
+-				ApplyPadOutput(handle, output_seen, output_applied);
+-			} else {
+-				output_connected = false;
+-				output_seen = 0;
+-				output_applied = {};
+-			}
+-		}
++				state.touch[i].x      = data.touch_data.touch[i].x;
++				state.touch[i].y      = data.touch_data.touch[i].y;
++				state.touch[i].id     = data.touch_data.touch[i].id;
++			}
 +			if (motion) {
 +				constexpr float  gravity = 9.80665f;
 +				KytyGpuPadMotion sensors {};
@@ -92,9 +112,21 @@ diff --git a/src/hybrid/kytyGpuBridge.cpp b/src/hybrid/kytyGpuBridge.cpp
 +				}
 +				g_host.publish_pad_motion(g_host.user, 0, &sensors);
 +			}
- 			g_host.publish_pad(g_host.user, 0, &state);
- 		}
- 		ApplyPadOutput(handle, output_seen, output_applied);
++			g_host.publish_pad(g_host.user, 0, &state);
++			if (data.connected) {
++				if (!output_connected || output_connected_count != data.connected_count) {
++					output_connected = true;
++					output_connected_count = data.connected_count;
++					output_seen = 0;
++					output_applied = {};
++				}
++				ApplyPadOutput(handle, output_seen, output_applied);
++			} else {
++				output_connected = false;
++				output_seen = 0;
++				output_applied = {};
++			}
++		}
 -- 
 2.55.0.windows.5
 
