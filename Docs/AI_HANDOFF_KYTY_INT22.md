@@ -701,7 +701,7 @@ User's gaming performance control is AstroHybrid v1.2.33. They found v1.2.34 wor
 
 ## Immediate next action
 
-Resume the numeric sequence at patch 0012. Patch 0007 has received a static API review; patch 0008 has been reduced to its one remaining independent test guard. Patches 0001 and 0002 are locally apply-checked and re-applied sequentially against the uploaded int22 snapshot; patch 0002's corrected tree matches the previous local application. Patches 0003–0006 have been reviewed against int22 APIs and adapted where noted, but the cumulative bridge has not been locally applied or built. Do not jump ahead to patch 0029.
+Resume the numeric sequence at patch 0013. Patch 0007 has received a static API review; patch 0008 has been reduced to its one remaining independent test guard. Patches 0001 and 0002 are locally apply-checked and re-applied sequentially against the uploaded int22 snapshot; patch 0002's corrected tree matches the previous local application. Patches 0003–0006 have been reviewed against int22 APIs and adapted where noted, but the cumulative bridge has not been locally applied or built. Do not jump ahead to patch 0029.
 
 Patches 0026–0027 have adapted patch artifacts and local checks for the modified int22 source hunks, but patch 0026's two new low-latency files were not fully applied locally; neither patch has been built or runtime-tested. Patch 0028 is intentionally excluded as documented above. Patches 0003–0013 still need a local sequential apply/build, and bridge-dependent patches 0018, 0022 and 0023 still need to be tested against the cumulative adapted bridge.
 
@@ -773,3 +773,16 @@ Original:
 - The new setting defaults to 0, so no priority or EcoQoS change occurs unless `KYTY_DRAW_PREP_PRIORITY` is explicitly set.
 
 Classification: **no int22 source adaptation identified; static review only**. Scheduling effects are not tested on the target hardware; keep disabled by default until measured.
+
+
+### Patch 0012 — static watchdog review; diagnostic race to investigate
+
+Original:
+`Source/kyty-hybrid/0012-perf-watchdog-lock-free-updates-of-known-events-ASTR.patch`
+
+- int22's `Event` record, `UpdateTimeline()` and `NoteEvent()` retain the expected structural anchors. Required `<cstdlib>` and `<cstring>` headers are already included.
+- The new fast path is opt-in (`ASTROHYBRID_WATCHDOG_FAST_EVENTS=1`) and defaults off. It only changes watchdog diagnostic records, not GPU/game execution state.
+- Code-review concern: the fast path checks cached event identity before acquiring the per-record `writing` flag. A concurrent delete/reuse can potentially occur between that check and the later flag acquisition; revalidate `kind` and the queue/ident/filter tuple after acquiring the flag, or otherwise prove the cache entry cannot be stale, before writing. Otherwise a stale cached publisher could overwrite a deletion in the diagnostic table. The locked delete path can also fail to record deletion if the flag is busy, incrementing overflow instead.
+- This is not established as a game-state correctness bug because the table is diagnostic, but it can make watchdog output inaccurate. Keep disabled until the race is resolved or stress-tested.
+
+Classification: **int22 source anchors appear compatible; static review only, with a concurrency concern**. No apply/build/stress test has been performed.
