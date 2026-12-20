@@ -701,7 +701,7 @@ User's gaming performance control is AstroHybrid v1.2.33. They found v1.2.34 wor
 
 ## Immediate next action
 
-Resume the numeric sequence at patch 0036. Patch 0007 has received a static API review; patch 0008 has been reduced to its one remaining independent test guard. Patches 0001 and 0002 are locally apply-checked and re-applied sequentially against the uploaded int22 snapshot; patch 0002's corrected tree matches the previous local application. Patches 0003–0006 have been reviewed against int22 APIs and adapted where noted, but the cumulative bridge has not been locally applied or built. Do not jump ahead to patch 0029.
+Resume the numeric sequence at patch 0037. Patch 0007 has received a static API review; patch 0008 has been reduced to its one remaining independent test guard. Patches 0001 and 0002 are locally apply-checked and re-applied sequentially against the uploaded int22 snapshot; patch 0002's corrected tree matches the previous local application. Patches 0003–0006 have been reviewed against int22 APIs and adapted where noted, but the cumulative bridge has not been locally applied or built. Do not jump ahead to patch 0029.
 
 Patches 0026–0027 have adapted patch artifacts and local checks for the modified int22 source hunks, but patch 0026's two new low-latency files were not fully applied locally; neither patch has been built or runtime-tested. Patch 0028 is intentionally excluded as documented above. Patches 0003–0013 still need a local sequential apply/build, and bridge-dependent patches 0018, 0022 and 0023 still need to be tested against the cumulative adapted bridge.
 
@@ -1180,3 +1180,25 @@ Fix commits:
 `41c78aea1430fd9888103bb48fdde164a7086b24`
 
 Test with `ASTROHYBRID_PAD_MOTION=1`: a gyro-less virtual/keyboard-emulated pad at rest, slow tilt, rapid tilt, orientation reset, invalid/disconnected sensor samples, and a physical gyro pad (must preserve native gyro values).
+
+
+### Patch 0036 — Bluetooth DualSense speaker/haptics and transferring-save mount
+
+File:
+`Source/kyty-hybrid/0036-feat-hybrid-Bluetooth-DualSense-speaker-haptics-brid.patch`
+
+- Rebased review against pinned int22 source. The three existing Kyty files changed by this patch (`dualSenseBluetooth.cpp`, `dualSenseHaptics.cpp`, `libSaveData.cpp`) all passed in-memory hunk application against the exact pinned int22 file contents.
+- Bluetooth HID fallback was tightened: when SDL provides a controller address, a serial-less HID endpoint is no longer accepted merely because its serial is missing. It must match the address in its path. If SDL has no address, the fallback still requires a unique candidate. This avoids routing speaker/haptics to a different DualSense when multiple pads are paired.
+- Fixed a save-mount status bug in the original patch: it previously returned status 1 even when mounting an existing save directory. A `created` flag now returns status 1 only for a newly-created save and 0 for an existing one.
+- New-save bootstrap creates `sce_sys/blocks.bin` (256 blocks, within int22's 48–16384 bounds) and a zero-initialized `SaveDataParam`; on failure it removes the newly-created directory. The status distinction now matches `mount_save_data`'s status parameter.
+- Bluetooth speaker/haptics are enabled by default for wireless DualSense; `ASTROHYBRID_DS_WIRELESS_SPEAKER=0` and `ASTROHYBRID_DS_WIRELESS_HAPTICS=0` disable them separately. Speaker routing/mute report changes and actual Bluetooth HID path selection remain hardware-sensitive and need testing.
+- `ASTROHYBRID_RUMBLE_SCALE` also seeds Kyty's vibration intensity, clamped to 0–100; patch 0034's separate host-rumble scaling supports 0–200. Values above 100 therefore boost the non-DualSense host rumble path but do not boost DualSense audio haptics.
+- Hunk parser: zero errors; 203 insertions / 17 deletions. The three Kyty source files above passed in-memory exact-context apply. The bridge-file portion depends on the accumulated hybrid patches 0003–0035, and the build-script portion depends on the earlier hybrid tooling patch; neither was independently applied to a materialized cumulative checkout here.
+
+Fix commits:
+`e0ffbed055f0305f86725a4506e07f501a641009`
+`9b0f2efe5517537b1a25ce2c1f68e118141e27eb`
+`18cd5215d7fd213e2defc845576d81adbfad9ff1`
+`c943c4ad43d29549fb8600897ffc8b603c66d1bb`
+
+Runtime tests required: existing vs newly-created save mount status and data persistence; single/multiple Bluetooth DualSense pairing; SDL serial/address unavailable; speaker route and headphone mute restore; wireless speaker/haptics toggles; wired DualSense and non-DualSense fallback; rumble scaling 0, 100, 150, 200.
