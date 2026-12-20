@@ -1976,3 +1976,15 @@ File:
 - Critical ordering invariant: `CollectBdaWrites()` is called synchronously from the BDA settle path after pending settles are processed, and no next guest dispatch may write the shared log between its count reset and `FetchBdaStoreLogTail()`. Preserve this serialization if the settle path is refactored.
 - The fault buffer grows by roughly 4 MiB; the additional tail staging buffer is allocated lazily and uses download memory. No local apply/build or >4096/overflow stress test.
 
+
+
+### Patch 0096 — account for pending native-image retirement in budget GC
+
+File:
+`Source/kyty-hybrid/0096-perf-budget-pending-retirement.patch`
+
+- Counts bytes for every deferred image destruction whenever driver memory usage is reportable, independent of the legacy pressure-GC switch. The deferred operation already decrements the same counter after the image slot is erased, so live-switch transitions do not leak the counter.
+- `PlanImagesWithRetirements` subtracts `min(usage, pending_bytes)` only below the critical-pressure threshold. This avoids evicting additional textures while deferred destruction is expected to lower reported usage, but critical pressure continues planning from actual driver usage.
+- The helper is constexpr and leaves the existing `PlanImages` policy intact. Tests cover fully covered excess, partial remaining excess, pending bytes larger than usage (no underflow), critical pressure and zero budget.
+- Static review only; no local unit-test run or runtime test with delayed GPU retirement/native-image pooling.
+
