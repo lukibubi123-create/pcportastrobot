@@ -196,7 +196,7 @@ index ad393f7e..84f1ad62 100644
  		    pad != nullptr) {
 -			if (const auto& color = Config::GetControllerColor()) {
 +			if (const auto& color = Config::GetControllerColor(); color && SupportsRgbLed(pad)) {
- 				(void)SetHostPadLED(pad, (*color)[0], (*color)[1], (*color)[2]);
+ 				SetHostPadLED(pad, (*color)[0], (*color)[1], (*color)[2]);
  			}
 -			for (auto sensor: {SDL_SENSOR_ACCEL, SDL_SENSOR_GYRO}) {
 -				if (SDL_GamepadHasSensor(pad, sensor) &&
@@ -232,9 +232,9 @@ index ad393f7e..84f1ad62 100644
  		(void)SDL_SendGamepadEffect(pad, &effect, sizeof(effect));
  	}
  	(void)SDL_RumbleGamepad(pad, 0, 0, 0);
--	(void)SetHostPadLED(pad, 0, 0, 0);
+-	SetHostPadLED(pad, 0, 0, 0);
 +	if (SupportsRgbLed(pad)) {
-+		(void)SetHostPadLED(pad, 0, 0, 0);
++		SetHostPadLED(pad, 0, 0, 0);
 +	}
  }
  
@@ -347,7 +347,7 @@ index ad393f7e..84f1ad62 100644
 +	SDL_LockJoysticks();
 +	if (auto* pad = SDL_GetGamepadFromID(static_cast<SDL_JoystickID>(active_id));
 +	    SupportsRgbLed(pad)) {
- 		(void)SetHostPadLED(pad, r, g, b);
+ 		SetHostPadLED(pad, r, g, b);
  	}
 +	SDL_UnlockJoysticks();
  }
