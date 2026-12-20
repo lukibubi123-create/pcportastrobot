@@ -1761,3 +1761,14 @@ File:
 - `ReadyHead()` avoids the second `HeadDone()` load when the combined operation already observed `Done`; pending work still waits through the existing completion predicate. Single-thread and concurrent ring-window tests cover all three results.
 - No race or sequence-wrap issue identified in static review: state values encode the head sequence, and the slot count is a power-of-two ring. No local apply/build or contention benchmark yet.
 
+
+
+### Patch 0077 — single-region memory-tracker signature fast path
+
+File:
+`Source/kyty-hybrid/0077-perf-memory-tracker-single-region-signature.patch`
+
+- Hoists the first region's acquire load and signature contribution out of the loop. Single-region ranges return directly; multi-region ranges continue in ascending order with the same acquire loads and missing-region invalidation.
+- The existing bounds check (`size == 0`, address limit and subtraction-based overflow guard) runs before computing the last region, so the new `vaddr + size - 1` remains safe.
+- Added tests cover one-byte ranges at both sides of a region boundary, a two-region sum, zero length and out-of-range spans for both ordinary and dirtied signatures. No semantic change identified; no local test run.
+
