@@ -453,6 +453,28 @@ Classification: **no int22 source adaptation identified; ABI and bridge preimage
 
 Static review only. The bridge file is created by patch 0003 and has not yet been materialized locally, so the patch has not been applied or built. No real controller motion-sensor test has been performed.
 
+
+### Patch 0024
+
+Original:
+`Source/kyty-hybrid/0024-feat-hybrid-opt-in-generation-fast-path-for-writable.patch`
+
+**Int22 adaptation required** because int22's writable-buffer path contains additional image-preservation and watch-range behavior:
+- Added a generation-validated writable-binding memo keyed by guest address, size, narrowed written-range hash and caller buffer ID.
+- A hit requires matching BDA structure epoch, GPU-range-removal epoch, tracker range signature, a valid cached buffer and no image-writeback mode.
+- Added invalidation accounting at all three int22 GPU-range removal paths: normal download, side readback and eager readback.
+- Split int22's `ObtainWrittenBuffer` into the validating public entry and `ObtainWrittenBufferNow`; the fast path preserves int22's `WatchRange::NoteWriter` calls. Image-preservation mode disables the memo, so its side effects are not bypassed.
+- Modes: `ASTROHYBRID_COMMIT_EPOCH_FASTPATH=0` off (default), unset/other nonzero on, `verify` executes the full path and compares, `exit` exits on a non-racing mismatch. Allocation is also gated by int22's `m_written_sync_skip`.
+
+Patch artifact commit:
+`3e79a533027690e8e97444be3d24cf26a6e83b6f`
+
+Validation:
+- Local `git diff --check` passed.
+- On a clean worktree based on the int22 source after patch 0021, the adapted patch passed `git apply --check` and `git am --keep-cr`.
+- CMake configuration was attempted, but could not complete because the environment cannot reach GitHub to fetch the Opus dependency. No compile or runtime test has been performed.
+- This is a high-risk synchronization/cache fast path. Keep it off by default; first test with `ASTROHYBRID_COMMIT_EPOCH_FASTPATH=verify` before considering mode 1. The 64-bit narrowed-range key is a hash, so verification remains important.
+
 ## Existing workflow history
 
 Workflow:
@@ -490,4 +512,4 @@ User's gaming performance control is AstroHybrid v1.2.33. They found v1.2.34 wor
 
 ## Immediate next action
 
-Continue with patch 0024 against the cumulative int22 source state. Patches 0003–0013 still need a local sequential apply/build. Patches 0006 and 0014–0023 have int22-specific adaptations or reviews; bridge-dependent patches 0018, 0022 and 0023 are statically matched but not locally applied. Full-series validation and Windows build remain outstanding. Full-series validation and Windows build remain outstanding. Keep the port ledger precise and do not claim a full build. Maintain this progress ledger after each meaningful result. Do not mark the port complete until the full stack applies, the resulting source builds, and runtime tests are recorded.
+Continue with patch 0025 against the cumulative int22 source state. Patches 0003–0013 still need a local sequential apply/build. Patches 0006 and 0014–0024 have int22-specific adaptations or reviews; bridge-dependent patches 0018, 0022 and 0023 are statically matched but not locally applied. Patch 0024 is locally apply-checked but unbuilt. Full-series validation and Windows build remain outstanding. Full-series validation and Windows build remain outstanding. Keep the port ledger precise and do not claim a full build. Maintain this progress ledger after each meaningful result. Do not mark the port complete until the full stack applies, the resulting source builds, and runtime tests are recorded.
