@@ -1400,3 +1400,16 @@ File:
 - Static review only: no cumulative local `git apply --check`/`git am`, Windows build, or controller runtime test has been performed. Test 25/100/200% tilt, invalid/out-of-range values, speaker mute over wired and Bluetooth connections, and confirm haptics remain active.
 - This isolated review does not close the earlier outstanding full-file/cumulative checks for patches 0003–0012.
 
+
+
+### Patch 0046 — pass the launcher's Vulkan adapter selection
+
+File:
+`Source/kyty-hybrid/0046-feat-hybrid-select-the-Vulkan-adapter-from-KYTY_GPU_.patch`
+
+- Fork artifact is byte-for-byte identical to the immutable AstroHybrid v1.2.33 patch.
+- The bridge hunk's preimage `37408439` is patch 0045's output, so its sequential context is consistent.
+- int22 already defines `ConfigOptions::gpu_index` as `int32_t` defaulting to `-1`; `Config::Load` copies the complete options struct. `Config::GetGpuIndex()` is consumed by `VulkanFindPhysicalDevice`, which selects the requested enumerated device and logs/keeps automatic selection when the index is unavailable.
+- The bridge translation unit already includes `<cstdlib>`; `getenv`/`strtol` require no new include. No int22 source adaptation identified.
+- Static compatibility review only. No cumulative local apply/build or launcher runtime test. Verify unset/empty, valid index, negative/malformed input, out-of-range index, and a selected device that fails Vulkan capability checks.
+
