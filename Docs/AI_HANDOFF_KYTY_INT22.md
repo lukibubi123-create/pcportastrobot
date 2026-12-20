@@ -2,9 +2,24 @@
 
 This file is an operational handoff for continuing the port in a later ChatGPT context. Treat it as the source of truth for current task state; do not assume earlier chat summaries are complete.
 
-## Goal
+> **Current operational state — 2026-12-20 (supersedes the historical patch-port plan below):**
+>
+> The active task is no longer to port/replay the AstroHybrid numbered patch series onto an int22 checkout. The selected AstroBot-facing changes are implemented directly in the separate `lukibubi123-create/KytyInt22` fork, branch `ci/linux-release/u59-windows-20261118-int22`. That fork is the source of truth for the current `kyty_gpu.dll`.
+>
+> **Do not apply `Source/kyty-hybrid/*.patch` (0001–0100) as a build prerequisite.** Those files remain in this repository as historical provenance and for understanding individual changes; they are not the operational build input. The earlier 76-candidate / 15-deferred patch accounting, sequential `git am` plan, patch-apply CI and its failure records describe the abandoned migration approach. They are not current blockers and must not be presented as the current next step.
+>
+> The KytyInt22 branch contains the bridge, int22 adaptations and the build helper. Its Windows workflow builds `kyty_emulator`, then runs `tools/hybrid/build_kyty_gpu.py` to link `kyty_gpu.dll`. The workflow was added in commit `545293eb24a5cc52c10113c9d843bf298b0225fa`; the build helper was added in commits `2a62dc64eb43174cd1afd6044cab1e387735d8db` and `a2b4eca425d0c4dd539df60a8431286bf2f83f2`.
+>
+> **Feature freeze:** no more feature work, patch imports, rebases or optional nice-to-haves until the current Windows build finishes and its result is reviewed. Next steps are: inspect the existing workflow run; if successful, inspect/download the DLL artifact; run the existing Kyty regression tests; then perform an AstroBot launch/smoke test. A successful compile or unit-test run is not proof of game compatibility or stable 60 FPS.
+>
+> Keep the repositories separate: pcportastrobot remains the game integration/documentation repository; KytyInt22 is the implementation/build repository. Do not switch back to the old int21 worktree for this build.
+>
+> Current direct-build documentation: [KytyInt22 integration guide](https://github.com/lukibubi123-create/KytyInt22/blob/docs/astrobot-direct-kyty-integration/docs/ASTROBOT-INT22-INTEGRATION.md). Historical source/patch provenance remains below for reference only.
 
-Port the Windows-relevant AstroHybrid v1.2.33 Kyty patch stack onto KytyPS5 int22. Preserve the v1.2.33 baseline and its behaviour. Do not silently skip failed patches, force-apply hunks, or trigger Actions after unverified edits. Resolve conflicts semantically against the actual int22 source.
+
+## Historical goal (superseded)
+
+Historical goal: port the Windows-relevant AstroHybrid v1.2.33 Kyty patch stack onto KytyPS5 int22. This patch-replay objective has been superseded by direct development in the KytyInt22 fork as described above.
 
 ## Current state — 2026-12-20
 
