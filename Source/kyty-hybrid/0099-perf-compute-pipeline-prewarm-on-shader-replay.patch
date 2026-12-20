@@ -14,7 +14,7 @@ KYTY_PIPELINE_PREWARM_COMPUTE=0 remains an opt-out.
 diff --git a/src/graphics/host_gpu/renderer/pipeline/pipelineCache.cpp b/src/graphics/host_gpu/renderer/pipeline/pipelineCache.cpp
 --- a/src/graphics/host_gpu/renderer/pipeline/pipelineCache.cpp
 +++ b/src/graphics/host_gpu/renderer/pipeline/pipelineCache.cpp
-@@ -9396,7 +9396,10 @@ void PipelineCache::InitializeShaderPrecompile() {
+@@ -9396,6 +9396,9 @@ void PipelineCache::InitializeShaderPrecompile() {
  	replay.priority_source = [](const ShaderJournal::Source& source) {
  		return source.kind == ShaderJournal::Kind::Compute && MayContainBvhIntersect(source.code);
  	};
