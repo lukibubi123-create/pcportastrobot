@@ -701,7 +701,7 @@ User's gaming performance control is AstroHybrid v1.2.33. They found v1.2.34 wor
 
 ## Immediate next action
 
-Resume the numeric sequence at patch 0034. Patch 0007 has received a static API review; patch 0008 has been reduced to its one remaining independent test guard. Patches 0001 and 0002 are locally apply-checked and re-applied sequentially against the uploaded int22 snapshot; patch 0002's corrected tree matches the previous local application. Patches 0003–0006 have been reviewed against int22 APIs and adapted where noted, but the cumulative bridge has not been locally applied or built. Do not jump ahead to patch 0029.
+Resume the numeric sequence at patch 0035. Patch 0007 has received a static API review; patch 0008 has been reduced to its one remaining independent test guard. Patches 0001 and 0002 are locally apply-checked and re-applied sequentially against the uploaded int22 snapshot; patch 0002's corrected tree matches the previous local application. Patches 0003–0006 have been reviewed against int22 APIs and adapted where noted, but the cumulative bridge has not been locally applied or built. Do not jump ahead to patch 0029.
 
 Patches 0026–0027 have adapted patch artifacts and local checks for the modified int22 source hunks, but patch 0026's two new low-latency files were not fully applied locally; neither patch has been built or runtime-tested. Patch 0028 is intentionally excluded as documented above. Patches 0003–0013 still need a local sequential apply/build, and bridge-dependent patches 0018, 0022 and 0023 still need to be tested against the cumulative adapted bridge.
 
@@ -1136,3 +1136,28 @@ This patch extends `FrameGen::State` and `ApplyOptions` in the files introduced 
 Additional algorithm note if revived: `wanted` is clamped to at least 1 generated frame, so the adaptive multiplier can never return to native 1x even when the game's measured FPS already exceeds the target. The comment says it chooses the smallest multiplier meeting the target; that should permit 0 generated frames and explicitly set Streamline mode off, or the documented behaviour must be changed. The target/max parser and hysteresis otherwise use bounded values (target 0–400, max 1–5, up after one half-second window, down after four).
 
 Classification: **dependent on excluded patch 0030; excluded from active stack**. Active candidate count is now 91 (excluding 0068 and DLSS/Streamline chain 0028–0033).
+
+
+### Patch 0034 — controller preference and host rumble
+
+File:
+`Source/kyty-hybrid/0034-Controller-pick-the-playing-pad-rumble-strength-for-.patch`
+
+- Rebased the stop-pad context from the original `SDL_SetGamepadLED` to int22's `SetHostPadLED`; removed stale blob indexes. All three file patches apply in-memory to pinned int22: `controller.cpp`, `controller.h`, and `window.cpp`.
+- Host rumble scaling now bypasses PS5 DualSense devices, and Switch floor detection uses explicit SDL gamepad-type comparisons rather than enum numeric ranges. The rumble floor does not turn a zero motor on.
+- `ASTROHYBRID_PAD_PREFER=auto|ps|xbox|switch|generic`: explicit `auto` is parsed as mode 0; unset/invalid remains off. The `ps5` alias was removed because the family selection is PlayStation (PS3/PS4/PS5), not DualSense-only.
+- int22 already has `ClaimPlayerOneIfSilent`. To avoid fighting the new preference policy, `SetButton` calls it only when the preference feature is off. When enabled, `PadPressed`/Connect use `FollowPad`.
+- Added fallback after preferred-family disconnect: choose a remaining real pad (not `HOST_INPUT_CONTROLLER_ID`) if no pad of the preferred family remains. `PreferredPadConnected` also ignores the host-input pseudo-pad, so it cannot masquerade as a generic controller.
+- Connected pads are logged even when preference mode is unset. Non-DualSense devices get the short selection buzz; DualSense is identified by the PS5 SDL type.
+- Corrected hunk ranges after the int22-specific additions. Current patch parser: zero hunk-count errors; 185 insertions / 3 deletions.
+
+Fix commits:
+`c7b759304f712188fc69a48e0acc6a80598619a1`
+`dcbd48bde898ed8cd237286d2153cf46008a372d`
+`a2048b5cce701a9ed74f42caf7072b392befe216`
+`a663972803e0b4fa09585f46580583ebdd028c05`
+`9902a323d14595e3c8f9f47ae151b5a95afd4435`
+`cee8ecf8f07c544f1beb28078a13ff242c1ddf4d`
+`94b2698ad7c54ef32d68420a3c61046f42851dff`
+
+No local Git apply, Windows build, or physical controller test has been performed. Test default assignment, `auto`, each family preference, preferred-pad disconnect/reconnect, keyboard player 1, DualSense passthrough, and Switch rumble floor.
