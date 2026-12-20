@@ -6,7 +6,7 @@ Updated: 2026-12-20
 
 - Repository: `lukibubi123-create/KytyInt22`
 - Branch: `ci/linux-release/u59-windows-20261118-int22`
-- Current head: `fd989dfdedc0e4ae38453c4c4aba9cd3b72a52bb`
+- Current head: `3ed8e73d629237fb6091c56ae43816d513a084a3`
 - Starting base: `85594a563b4c35b3d4f4cb05ceb828b7801d2732`
 - Patch source: `lukibubi123-create/pcportastrobot:Source/kyty-hybrid/`
 
@@ -36,9 +36,16 @@ Updated: 2026-12-20
 
 - Writable-binding memo fast-path hit now calls `PreserveImagesForGpuWrite` for the whole binding or each narrowed written range. The normal writable path already did this; omitting it on a memo hit could leave overlapping image-cache content stale. Commit: `eacc3a8d5c273935d1533545643cf34503b8c47f`.
 - NVIDIA low-latency integration now destroys its timeline semaphore during renderer teardown, after device idle and before `vkDestroyDevice`. Commit: `fd989dfdedc0e4ae38453c4c4aba9cd3b72a52bb`.
+- Hybrid startup now rolls back the renderer/event-pump/controller threads if renderer initialization, event proxy startup, first-chance handler installation, or thread creation fails. The renderer thread checks the shutdown request before entering the SDL window loop. Commits: `5e98762ba42418abb4deed3452287d20d498a674`, `96da2d254dfda1c3c5776384ddacfa20b4838a64`.
+- `ApiInit` now requires `donate_guest_range`, but only reads that ABI 1.3 field after validating the callback-table version and size. Commits: `96160bddbdb58dce2ccc19985c1f5931fe1bb665`, `7fc0b9d681755c284b9bda806e4d21d92d01a270`, `3ed8e73d629237fb6091c56ae43816d513a084a3`.
 - Audited every `m_gpu_modified_ranges.Subtract` in `bufferCache.cpp`: all five removal sites increment the fast-path invalidation generation before subtracting.
 - Confirmed `VK_KHR_present_id` is enabled through `VkPhysicalDevicePresentIdFeaturesKHR` in the device-create pNext chain when the optional low-latency extension is selected.
 - Both experimental features remain opt-in; low latency is off unless `ASTROHYBRID_LOW_LATENCY=1|measure`, and the writable binding memo is off unless `ASTROHYBRID_COMMIT_EPOCH_FASTPATH` is set.
+
+## Explicit hybrid milestone limitations
+
+- The ABI's `register_memory`, `unregister_memory`, and `invalidate_memory` entry points are present but currently return `KYTY_GPU_E_NOT_IMPLEMENTED` (the bridge source labels these as milestone 2). The current integration therefore must not be described as having the complete host memory-notification adapter.
+- `query_memory` is part of the host callback ABI but is not currently consumed by `kytyGpuBridge.cpp`; its intended integration remains to be verified before milestone 2.
 
 ## Validation still outstanding
 
