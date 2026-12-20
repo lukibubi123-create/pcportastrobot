@@ -25,11 +25,11 @@ It is an archive/snapshot. Its embedded Git HEAD reports `c9ece9dc3faac2c1418d85
 
 ## Patch manifest and scope
 
-The v1.2.33 `Source/kyty-hybrid/` directory contains 97 numbered patch files (0001–0097). Port scope agreed with the user is all 96 patches except Linux-specific patch 0068:
+The v1.2.33 `Source/kyty-hybrid/` directory contains 97 numbered patch files (0001–0097). The active int22 patch series currently contains 95 patches:
+- Exclude `0068-linux-throttle-the-idle-flush-GPU-timeline-query.patch` (explicitly Linux/RADV-specific).
+- Exclude `0028-feat-hybrid-opt-in-DLSS-Super-Resolution-for-the-gam.patch` (not Linux-specific, but superseded/conflicting and known blocked; see Patch 0028 below).
 
-`0068-linux-throttle-the-idle-flush-GPU-timeline-query.patch`
-
-Do not confuse the count of files in the original directory (97) with the in-scope patch count (96). Keep patch order numeric and preserve original source provenance. Do not import post-v1.2.33 AstroHybrid changes.
+Keep all 97 original patch files in the fork for provenance, but do not apply those two excluded files. Keep the remaining patch order numeric and do not import post-v1.2.33 AstroHybrid changes.
 
 ## Mandatory per-patch procedure
 
@@ -542,20 +542,35 @@ Validation:
 - The adapted patch passed `git apply --check` and `git am --keep-cr` in a clean worktree based on the adapted patch 0026 source changes.
 - No build or runtime test has been performed. Buffer-word reads are opt-in and should only be enabled for a known shader hash.
 
+
+### Patch 0028 — intentionally excluded from the active series
+
+Original:
+`Source/kyty-hybrid/0028-feat-hybrid-opt-in-DLSS-Super-Resolution-for-the-gam.patch`
+
+Classification: **superseded/conflicting and blocked**, not Linux-specific.
+- int22 already has `src/graphics/host_gpu/renderer/dlss.cpp/.h`, `Dlss::Load`, `AppendExtensions`, `Init`, `CreateFeature`, `Evaluate`, and `renderPssr.cpp`'s PSSR-to-DLSS path.
+- Patch 0028 tries to add a second `dlss.cpp/.h` at those same paths and a separate direct-NGX loader, so it cannot be applied as-is.
+- Its own description reports a `VK_NVX_binary_import` device-creation/address-window blocker. The patch also hooks a game-specific shader pass; reusing int22's existing NGX wrapper for that hook would be a separate semantic rewrite requiring its own validation.
+- No source changes from patch 0028 were applied. The original patch file remains in the fork for reference and the workflow explicitly excludes it. Do not silently re-enable it.
+
 ## Existing workflow history
 
 Workflow:
 `.github/workflows/verify-v1233-kyty-patches.yml`
 
-It was changed to target int22 commit `dd9f9901dbafc5419a8f8e98b8bda0eb80492b2c`, excluding 0068 and expecting 96 in-scope patches.
+Current workflow behaviour:
+- Checks out the adapted patch files from the fork branch `kyty-int22-port`.
+- Checks the patch filenames against the immutable AstroHybrid v1.2.33 manifest.
+- Applies the patches to pinned int22 commit `dd9f9901dbafc5419a8f8e98b8bda0eb80492b2c`.
+- Excludes 0068 and 0028; expected active count is 95.
+- It is **manual-dispatch only** until the full adapted series has passed local sequential validation. Do not trigger it yet.
 
-A prior int22 Actions run failed at patch 0001:
-- Run ID: `50563804498`
-- URL: https://github.com/lukibubi123-create/pcportastrobot/actions/runs/50563804498
+Historical failures:
+- Earlier int22 run #10 failed at patch 0001 because the first adaptation was malformed. Patch 0001 was subsequently corrected and locally checked.
+- Earlier int21 run applied 96/96 after excluding 0068; that does not prove int22 compatibility.
 
-Earlier repeated CI attempts were made before adequate source verification. Do not repeat that mistake.
-
-An earlier int21 run applied 96/96 patches after excluding 0068, but that does not prove compatibility with int22.
+A push to the workflow file accidentally queued run #34 (commit `40c898a3255d6c90871e8bbef462834a5ccbe9fb`) before push-triggering was disabled in commit `f3447aa062f06a85c20f9861a49a863cf6da064d`. Do not treat run #34 as full-series validation; no more CI runs until local sequential work is ready.
 
 ## Other context / risk notes
 
@@ -579,4 +594,8 @@ User's gaming performance control is AstroHybrid v1.2.33. They found v1.2.34 wor
 
 ## Immediate next action
 
-Continue with patch 0028 against the cumulative int22 source state. Patches 0003–0013 still need a local sequential apply/build. Patches 0006 and 0014–0027 have int22-specific adaptations or reviews; bridge-dependent patches 0018, 0022, 0023 and 0026 are not fully locally applied. Patches 0024–0027 are unbuilt. Full-series validation and Windows build remain outstanding. Full-series validation and Windows build remain outstanding. Keep the port ledger precise and do not claim a full build. Maintain this progress ledger after each meaningful result. Do not mark the port complete until the full stack applies, the resulting source builds, and runtime tests are recorded.
+Resume the numeric sequence at patch 0002. Patch 0001 is locally validated against the uploaded int22 snapshot; patch 0002 still needs semantic adaptation and local apply validation. Do not jump ahead to patch 0029.
+
+Patches 0026–0027 have adapted patch artifacts and local checks for the modified int22 source hunks, but patch 0026's two new low-latency files were not fully applied locally; neither patch has been built or runtime-tested. Patch 0028 is intentionally excluded as documented above. Patches 0003–0013 still need a local sequential apply/build, and bridge-dependent patches 0018, 0022 and 0023 still need to be tested against the cumulative adapted bridge.
+
+Full-series validation and a Windows build remain outstanding. Keep the ledger precise; do not claim the port complete until the active series applies sequentially, builds, and runtime tests are recorded.
