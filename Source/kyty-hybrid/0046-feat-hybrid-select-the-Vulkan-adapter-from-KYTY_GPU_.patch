@@ -40,4 +40,3 @@ index 37408439..8a77c88f 100644
  		if (const char* fullscreen = std::getenv("KYTY_GPU_FULLSCREEN"); fullscreen != nullptr && fullscreen[0] == '1') {
 -- 
 2.55.0.windows.5
-
