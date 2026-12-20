@@ -6,7 +6,7 @@ Updated: 2026-12-20
 
 - Repository: `lukibubi123-create/KytyInt22`
 - Branch: `ci/linux-release/u59-windows-20261118-int22`
-- Current head: `3ba48ce6009d0664d85abf409cc4cdd56afa158f`
+- Current head: `4cf729e7b5205d6c3b8afb629c8112befbbac92f`
 - Starting base: `85594a563b4c35b3d4f4cb05ceb828b7801d2732`
 - Patch source: `lukibubi123-create/pcportastrobot:Source/kyty-hybrid/`
 
@@ -140,7 +140,15 @@ The 97-patch inventory remains a bookkeeping baseline, not a final acceptance de
 - Follow-up audit found that image creation reaches VMA from `TextureCache::FindImage` while the same thread already owns `m_lock`; the original nonblocking pressure callback therefore returned without evicting anything on that path. Added `TrackingSpinLock::IsOwnedByCurrentThread()` and let `RelieveMemoryPressure` reuse existing ownership, while retaining nonblocking acquisition for other threads. Also replaced `RetireUnusedImages`' dynamic candidate vector with a bounded 4096-entry stack array, removing a heap allocation from regular GC as well as OOM recovery. Commit: `3ba48ce6009d0664d85abf409cc4cdd56afa158f`. Re-fetched both changed files and verified ownership reuse, conditional unlock, fixed-capacity collection and bounded iteration structurally; no full build or runtime test was available.
 
 
-### Remaining feature-patch decisions
+#
+### Wait-path / worker audit (follow-up)
+- `DrawPrep::PrepareClaimed` runs shader preparation, repeat/run-key work and `PlanBindings` on the same worker before publishing `Done`. The six-worker pool parallelizes across draws, not within the head draw. `Engine::ReadyHead` must wait for that one head if a worker claimed it; later unclaimed slots can only be stolen after the configured delay, and stealing is disabled by default because earlier measurements found little wall-time gain and possible commit-order delay. This remains a primary candidate for frame-time investigation; do not change scheduling blindly without AstroBot phase/wait data.
+- Graphics pipeline creation was a larger serial-path candidate: `KYTY_PIPELINE_PREFETCH` was default-off, so no prefetch pool was constructed and `GetGraphicsPipelineImpl` built a cache miss synchronously on the command/commit thread. DrawPrep already calls `PrefetchBindingPipeline` from the preparing worker when prefetch is enabled; the existing queue compiles on two cold-priority workers and the draw still waits for its exact pipeline if it is not ready. Changed the switch default to on while preserving explicit `KYTY_PIPELINE_PREFETCH=0` opt-out. Commit: `4cf729e7b5205d6c3b8afb629c8112befbbac92f`. This moves work off the commit critical path and overlaps it with subsequent draw preparation; it does not guarantee a wait-free pipeline miss.
+- `StagePrepWorker` is a single detached helper and `Join` busy-spins. Its parallel PS/VS materialization is only used by the non-speculative `TryGetParallel` path; the DrawPrep speculative path instead materializes the draw on its assigned DrawPrep worker. A multi-helper redesign is therefore not automatically a gain for the normal parallel DrawPrep path and is deferred pending evidence that the fallback path matters for AstroBot.
+- `EncodeOffload` is another single-worker ordered queue; `Settle` waits for every posted job before the command stream/shadow is touched. It is an opt-in encoding path, and the jobs are bounded command encoding rather than whole draw preparation. Keep as a secondary candidate; inspect wait/splice counters before adding workers because ordering and shadow ownership are deliberate.
+- No full build or AstroBot runtime test was available for the pipeline-prefetch default change. Verify startup logs show `Pipeline prefetch: 2 compile workers`, then compare `GraphicsPipelineCreate`, pipeline prefetch wait totals, and draw-prep head waits on the same AstroBot scene before changing worker counts.
+
+## Remaining feature-patch decisions
 
 - **0028 / 0052 – DLSS SR and per-output feature reuse: already present for AstroBot's PSSR path.** int22's `vulkanWindow.cpp` loads NGX, appends its reported instance/device extensions, initializes and shuts it down. `renderPssr.cpp` calls `Dlss::Accepts/Takes/Choose/CreateFeature/Evaluate` for the guest PSSR request and keeps a bounded context/feature cache keyed by guest context and creation/output dimensions. No duplicate draw-interception port is needed. Runtime availability can still depend on the NVIDIA NGX/Vulkan extension path; the game's PSSR fallback remains.
 - **0029:** documentation for the DLSS/CUDA address-window limitation; no code change needed.
