@@ -41,16 +41,12 @@ diff --git a/src/graphics/host_gpu/renderer/pipeline/descriptorHeap.h b/src/grap
 index 2fb83ae5..7b6ec924 100644
 --- a/src/graphics/host_gpu/renderer/pipeline/descriptorHeap.h
 +++ b/src/graphics/host_gpu/renderer/pipeline/descriptorHeap.h
-@@ -38,6 +38,9 @@ private:
- 	vk::DescriptorPool                                  m_current_pool = nullptr;
- 	std::deque<std::pair<vk::DescriptorPool, uint64_t>> m_pending_pools;
+@@ -38,1 +38,4 @@
  	std::unordered_map<vk::DescriptorSetLayout, Batch>  m_sets;
 +	// Node references survive unordered_map rehash; invalidate before clear.
 +	vk::DescriptorSetLayout m_last_layout = nullptr;
 +	Batch* m_last_batch = nullptr;
- };
- 
- } // namespace Libs::Graphics
+
 -- 
 2.55.0.windows.5
 
