@@ -62,10 +62,11 @@ index 5d8208f6..e55a6dcd 100644
  		subsystems.Initialize<Config::Lifecycle>();
  		Config::Load(options);
  		subsystems.Initialize<Log::Lifecycle>();
-@@ -641,7 +668,7 @@ const KytyGpuApi g_api = {
+@@ -688,7 +715,7 @@ const KytyGpuApi g_api = {
  
- // Game code reached an export no host has bound yet: AstroBot.exe loads the shims and calls
- // straight in. Find the host module, bind the exports and start the renderer, once.
+ // Game code reached an export no host has bound yet: load the host, initialize Kyty, and start
+ // the renderer before jumping to the export. An explicit ApiInit without ApiStartGraphics is also
+ // completed here.
 -extern "C" void* KytyGpuLazyResolve(uint32_t index) {
 +extern "C" __attribute__((used)) void* KytyGpuLazyResolve(uint32_t index) {
  	if (index >= g_row_count) {
