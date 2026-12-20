@@ -475,6 +475,27 @@ Validation:
 - CMake configuration was attempted, but could not complete because the environment cannot reach GitHub to fetch the Opus dependency. No compile or runtime test has been performed.
 - This is a high-risk synchronization/cache fast path. Keep it off by default; first test with `ASTROHYBRID_COMMIT_EPOCH_FASTPATH=verify` before considering mode 1. The 64-bit narrowed-range key is a hash, so verification remains important.
 
+
+### Patch 0025
+
+Original:
+`Source/kyty-hybrid/0025-feat-hybrid-carry-the-read-memo-s-cross-epoch-proof-.patch`
+
+**Int22 adaptation required** because int22 already has the equivalent proof bit as `BindingMemo::settled` (rather than the original patch's new `clean` field):
+- Reuses the existing settled proof, which is recorded after the locked cross-epoch check and unchanged range signature.
+- `ASTROHYBRID_COMMIT_EPOCH_FASTPATH` now also enables the settled read-memo fast path. The effective mode is the maximum of the existing `KYTY_BINDING_CROSS_SETTLED` mode and the AstroHybrid mode, so verify/exit takes precedence over fast mode.
+- Verify runs the locked query, counts mismatches separately from signature races, and mode `exit` exits only for a mismatch with unchanged signature.
+- Extends the written-epoch summary with read fast/verify counters. No duplicate `BindingMemo::clean` field was added.
+
+Patch artifact commit:
+`43588f89157071d8c6959759205c0151c4fa4454`
+
+Validation:
+- Local `git diff --check` passed.
+- On a clean worktree based on adapted patch 0024, the patch passed `git apply --check` and `git am --keep-cr`.
+- The stored patch was fetched back and confirmed to contain actual tabs and the intended C string newline escapes.
+- No build or runtime test has been performed; this read-side optimization is also gated by `ASTROHYBRID_COMMIT_EPOCH_FASTPATH`.
+
 ## Existing workflow history
 
 Workflow:
@@ -512,4 +533,4 @@ User's gaming performance control is AstroHybrid v1.2.33. They found v1.2.34 wor
 
 ## Immediate next action
 
-Continue with patch 0025 against the cumulative int22 source state. Patches 0003–0013 still need a local sequential apply/build. Patches 0006 and 0014–0024 have int22-specific adaptations or reviews; bridge-dependent patches 0018, 0022 and 0023 are statically matched but not locally applied. Patch 0024 is locally apply-checked but unbuilt. Full-series validation and Windows build remain outstanding. Full-series validation and Windows build remain outstanding. Keep the port ledger precise and do not claim a full build. Maintain this progress ledger after each meaningful result. Do not mark the port complete until the full stack applies, the resulting source builds, and runtime tests are recorded.
+Continue with patch 0026 against the cumulative int22 source state. Patches 0003–0013 still need a local sequential apply/build. Patches 0006 and 0014–0025 have int22-specific adaptations or reviews; bridge-dependent patches 0018, 0022 and 0023 are statically matched but not locally applied. Patches 0024–0025 are locally apply-checked but unbuilt. Full-series validation and Windows build remain outstanding. Full-series validation and Windows build remain outstanding. Keep the port ledger precise and do not claim a full build. Maintain this progress ledger after each meaningful result. Do not mark the port complete until the full stack applies, the resulting source builds, and runtime tests are recorded.
