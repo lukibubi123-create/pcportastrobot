@@ -1,40 +1,52 @@
 # KytyPS5 int22 port
 
-Status: clean port branch based on AstroHybrid v1.2.33. Only the AstroHybrid runtime integration used by the v1.2.33 DLL is in scope. All AstroHybrid changes after v1.2.33 are excluded.
+Status: port work is pinned to the AstroHybrid v1.2.33 source state. Do not import any AstroHybrid source changes made after v1.2.33.
 
 ## Pinned bases
 
 - AstroHybrid source: tag `v1.2.33`, commit `aea611db3bab1c52f15cef29f432860979b4bdd1`
-- Original Kyty base used by v1.2.33: `u59-windows-20261024-int21`, commit `744705ee1df4b0acb1af382ff5c32ca4a20aa5f7`
+- Original Kyty base documented by AstroHybrid: `u59-windows-20261024-int21`, commit `744705ee1df4b0acb1af382ff5c32ca4a20aa5f7`
 - Target Kyty base: `u59-windows-20261118-int22`, commit `dd9f9901dbafc5419a8f8e98b8bda0eb80492b2c`
 
-## Intended v1.2.33 patch manifest
+## Patch-count investigation: README is internally contradictory
 
-The v1.2.33 `Source/README.md` says the shipped DLL contains 64 patches and explicitly excludes patch 0062. The directory has 97 files, numbered 0001 through 0097. The count resolves cleanly as:
+At the immutable AstroHybrid v1.2.33 tag:
 
-- Include `0001–0061` (61 patches).
-- Exclude `0062` (explicitly not in the release line).
-- Include `0063–0065` (3 patches).
-- Exclude `0066–0097` (32 files present in the directory, but outside the 64-patch release series).
+- `Source/kyty-hybrid/` contains 97 patch files, numbered 0001–0097.
+- The same tag's `Source/README.md` table says “64 patches; 0062 is not in this release line”.
+- But its reproducible command is literally:
+  `git am --keep-cr <this repo>/Source/kyty-hybrid/*.patch`
+- Immediately after that command, it claims the resulting tree hash is:
+  `766ea2d05fe7a907e7e649ee9db83ed83e4d4b6e`
 
-Thus the README's 64-patch count is internally consistent: 61 + 3 = 64. The 97-file directory is a superset, not evidence that all 97 were linked into the shipped DLL. Patch 0094's filename references int22, which is another warning not to equate directory membership with inclusion in the v1.2.33 runtime.
+Those instructions select all 97 files, not 64. The README's prose count/exclusion and its actual wildcard build recipe therefore conflict. My earlier interpretation that 0001–0061 plus 0063–0065 were the shipped 64 is **not established and should not be used**.
 
-Before calling the manifest byte-for-byte proven, apply the 64 selected patches to the exact int21 base and verify the resulting tree hash against the provenance hash recorded in the historical README: `766ea2d05fe7a907e7e649ee9db83ed83e4d4b6e`. If the hash does not match, stop and investigate rather than adding later patches to force a match.
+Additional evidence that directory membership matters: patch 0094 is present at the v1.2.33 tag and is explicitly an adapted backport of two Kyty int22 commits for eager write readbacks. So it is not safe to dismiss 0066–0097 as post-v1.2.33 additions merely from their numbers or names.
 
-## Scope rule
+Patch 0062 itself is a real, non-empty 9-line change to `systemOverlay.cpp`. Therefore the statement that it is “not in this release line” is also incompatible with blindly applying the wildcard, unless the historical build used a different, unrecorded patch selection.
 
-Port only the 64-patch v1.2.33 release series identified above. Do not use any AstroHybrid source or patch added after patch 0065. In particular, exclude later cheats/F10, trophy notifications, scheduler/draw-binding candidates, pipeline/stutter experiments and all other post-v1.2.33 changes.
+## What is and is not proven
 
-## Port and validation steps
+**Proven from the tagged source:**
+1. There are 97 patch files.
+2. The README says 64 in its summary.
+3. The README's exact application command expands to all 97 files.
+4. The README associates that command with tree hash `766ea2d05fe7a907e7e649ee9db83ed83e4d4b6e`.
 
-1. Start from the exact KytyPS5 int22 commit above and initialize its submodules.
-2. Verify the 64-patch v1.2.33 manifest against the int21 provenance tree hash.
-3. Port those 64 changes onto int22, preserving the AstroHybrid bridge, exports, NID routing and required host/runtime integration.
-4. Resolve conflicts in favor of int22's newer Kyty implementation except where v1.2.33 requires AstroHybrid-specific behavior.
-5. Audit compiler, PGO, CPU-target and build options for int22; do not assume int21 settings remain correct.
-6. Record the applied patch list, final Kyty tree hash and build provenance.
-7. Build `kyty_gpu.dll`, run native regression tests, then game smoke tests.
+**Not yet independently verified:** running `git am` on a clean int21 checkout and checking whether the resulting `HEAD^{tree}` equals that hash. The GitHub API does not expose that unpushed resulting tree object, and this workspace cannot clone GitHub directly; I have therefore not claimed a successful reproduction.
 
-## Performance experiment
+The next decisive test must run the README's exact command on a clean clone of the pinned int21 commit, then record:
+- whether all 97 patches apply cleanly;
+- the resulting commit count;
+- `git rev-parse HEAD^{tree}`;
+- whether it equals `766ea2d05fe7a907e7e649ee9db83ed83e4d4b6e`.
 
-Keep the known-good v1.2.33 DLL as the control. Compare it with the int22-based build using identical game build, scene, settings and shader-cache state. Record native/game FPS and frame-time lows separately from generated-frame FPS.
+If it matches, the shipped-source recipe is the 97-patch series and the “64 / 0062 excluded” prose is stale or wrong. If it does not, test the explicitly stated 64-patch selection and any documented historical alternative; do not guess a subset.
+
+## Port scope and rules
+
+Port the exact v1.2.33 source state once its manifest is resolved. Do not bring in AstroHybrid changes committed after v1.2.33 (for example the v1.2.35 cheat/F10 and trophy integration). Note that int22-related backports already present in the v1.2.33 patch directory, such as 0094, belong to the v1.2.33 source state and must be considered.
+
+Start the port from KytyPS5 int22 commit `dd9f9901dbafc5419a8f8e98b8bda0eb80492b2c`. Preserve the v1.2.33 AstroHybrid bridge, exports, NID routing and build integration while preferring int22's newer upstream implementations where conflicts occur. Audit compiler, PGO, CPU-target and build options rather than assuming int21 settings remain correct.
+
+Record the exact applied manifest, final Kyty tree hash and DLL build provenance. Keep the known-good v1.2.33 DLL as the performance control; compare native/game FPS and frame-time lows separately from generated-frame FPS.
