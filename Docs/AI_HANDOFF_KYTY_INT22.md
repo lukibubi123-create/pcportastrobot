@@ -1572,3 +1572,15 @@ File:
 - `vulkanCommon.cpp` already includes `SpirvEmitter.h` and `ShrinkFunctionArrays` already validates the rewritten module with the same option.
 - Applying the patch as written would duplicate existing code and its recorded preimage is not the current int22 state. Treat 0059 as functionally satisfied/already present and skip it in the sequential apply list; count it as applied in the disposition ledger. No build was run.
 
+
+
+### Patch 0060 — keep the window hidden during pipeline-list preparation
+
+File:
+`Source/kyty-hybrid/0060-fix-window-keep-SDL-window-hidden-during-KYTY_PIPELI.patch`
+
+- The `WindowCreate` insertion context matches int22; patch 0056's icon fallback is later in the file and does not disturb this hunk. The window translation unit already has the required C runtime declarations.
+- The window is hidden and fullscreen is cleared only while `KYTY_PIPELINE_LIST_PREPARE` is numerically nonzero. `RunListPrepare()` waits for shader/pipeline/compute/ray-tracing work, saves caches, then terminates the process, so the hidden window is intentional.
+- Hardened the original condition: it used “non-empty and not exactly 0”, which hid the window for invalid text even though `EnvU64` would not start preparation. It now uses `strtoull`, matching int22's numeric environment parsing.
+- No local apply/build or launcher test. Verify preparation hides the window, normal launch remains visible, and invalid/empty/zero values do not hide it.
+
