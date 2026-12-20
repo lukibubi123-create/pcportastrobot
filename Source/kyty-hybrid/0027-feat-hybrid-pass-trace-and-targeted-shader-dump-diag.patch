@@ -17,7 +17,7 @@ new file mode 100644
 index 0000000..fee8fff
 --- /dev/null
 +++ b/src/graphics/host_gpu/renderer/passTrace.h
-@@ -0,0 +1,88 @@
+@@ -0,0 +1,98 @@
 +#ifndef EMULATOR_SRC_GRAPHICS_HOST_GPU_RENDERER_PASSTRACE_H_
 +#define EMULATOR_SRC_GRAPHICS_HOST_GPU_RENDERER_PASSTRACE_H_
 +
@@ -128,7 +128,7 @@ index 14c9fae..829a3d1 100644
  #include "graphics/host_gpu/renderer/cache/bufferLookupStats.h"
  #include "graphics/host_gpu/renderer/cpCommit.h"
  #include "graphics/host_gpu/renderer/debug.h"
-@@ -5491,6 +5492,72 @@ void Note(State& s) {
+@@ -5491,6 +5492,80 @@ void Note(State& s) {
  
  static Live::Switch g_rebind_lean("KYTY_REBIND_LEAN", Live::ParseDefaultOff);
  
@@ -223,7 +223,7 @@ diff --git a/src/graphics/host_gpu/renderer/pipeline/descriptors.h b/src/graphic
 index 51e43a4..754c66a 100644
 --- a/src/graphics/host_gpu/renderer/pipeline/descriptors.h
 +++ b/src/graphics/host_gpu/renderer/pipeline/descriptors.h
-@@ -170,6 +170,11 @@ bool ValidateStorageTexture(const ShaderRecompiler::IR::ImageResource& resource,
+@@ -170,4 +170,9 @@ bool ValidateStorageTexture(const ShaderRecompiler::IR::ImageResource& resource,
                              const ShaderTextureResource& descriptor, uint64_t size,
                              bool fatal = true);
  
