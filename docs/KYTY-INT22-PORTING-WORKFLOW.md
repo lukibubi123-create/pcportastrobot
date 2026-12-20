@@ -1,38 +1,40 @@
-# Kyty int22 patch-porting workflow
+# Kyty int22 workflow: direct-source build and validation
 
-This document records the agreed working method for porting the AstroHybrid v1.2.33 patch series to KytyPS5 int22.
+This document describes the current operational workflow. It supersedes the former numbered-patch replay procedure.
 
-## Working principles
+## Source of truth
 
-- Work against the exact target branch and commit being ported to. Record the branch name and base SHA before testing.
-- Retrieve only the source files, patch files, and supporting files needed for the current task from GitHub.
-- Save the retrieved file contents into a local working directory. For files retrieved through the GitHub connector, transfer the exact returned text into local files; verify the transfer (for example with byte comparison or checksums) whenever practical.
-- Perform real patch operations locally against the retrieved target contents. Use `git apply --check` before applying a patch, then apply it and inspect the resulting diff. For mail-format patches, test `git am --keep-cr` where appropriate.
-- Preserve the original target files and patch files. Work in a disposable test copy or a dedicated local Git branch so failed experiments can be discarded safely.
-- Validate patch syntax, context applicability, dependencies, and semantic compatibility separately. A patch parsing successfully does not prove it applies; applying does not prove it builds; building does not prove runtime correctness.
-- When a patch depends on earlier bridge/API changes, identify and port those prerequisites first. Do not treat a large series as independent patches.
-- Classify each patch explicitly: applicable as-is, needs adaptation, already present, superseded, deferred, or not applicable to this target. Record the reason and evidence.
-- Keep changes small and traceable. After each meaningful group, inspect the diff and run the narrowest relevant local checks.
+- AstroBot integration and game-side files: `lukibubi123-create/pcportastrobot`, branch `kyty-int22-port`.
+- Kyty implementation and `kyty_gpu.dll` build: `lukibubi123-create/KytyInt22`, branch `ci/linux-release/u59-windows-20261118-int22`.
+- Upstream int21 tag and the numbered `Source/kyty-hybrid/*.patch` files are historical reference material, not the current build base/input.
 
-## Evidence and reporting
+## Patch-series policy
 
-- State exactly what was tested and against which base SHA.
-- Never claim a local apply, build, or runtime test succeeded unless that operation was actually performed and its result inspected.
-- Distinguish syntax validation, clean application, conflict resolution, compilation, and runtime validation.
-- Report blockers with the concrete file, hunk, dependency, compiler output, or missing prerequisite.
-- Do not use GitHub Actions as the primary debugging loop. Prefer local file-based retrieval, patch application, and targeted tests. Use CI only after local work has reached a meaningful validation point or when CI itself is the subject of the test.
-- Do not ask the user to upload an archive merely because a full checkout is unavailable. First retrieve the required files individually and transfer them into the local workspace. If a particular file or binary truly cannot be obtained this way, explain that specific limitation.
+The 0001–0100 files in `Source/kyty-hybrid/` are retained for provenance and audit history. **Do not apply them to an int21 checkout to create the current int22 build.** Selected changes have already been implemented or adapted directly in the KytyInt22 source branch. This does not assert that every historical patch was merged; incompatible, superseded, platform-specific and optional changes were not necessarily carried over.
 
-## Current target
+The previous 76-candidate patch replay plan and its per-patch apply/CI validation rules are historical. They are no longer the current engineering task.
 
-- Repository: `lukibubi123-create/KytyInt22`
-- Target branch: `ci/linux-release/u59-windows-20261118-int22`
-- Target base SHA recorded for this port: `85594a563b4c35b3d4f4cb05ceb828b7801d2732`
-- Patch source repository: `lukibubi123-create/pcportastrobot`
-- Patch directory: `Source/kyty-hybrid/`
+## Current build procedure
 
-Re-check the target branch head before starting a new batch; the recorded SHA is the known starting point, not a guarantee that the branch has not advanced.
+Use the KytyInt22 branch's workflow:
 
-## Port progress
+1. Check the existing Windows Actions run before starting another run.
+2. Workflow checks out submodules and configures the Windows x64 MSVC environment, Python, LLVM/clang-cl, Ninja, glslang and Qt.
+3. CMake configures Release with IPO and clang-cl.
+4. Build `kyty_emulator`.
+5. Run `python tools/hybrid/build_kyty_gpu.py _Build/windows _Build/hybrid`.
+6. Verify `kyty_gpu.dll` and inspect the uploaded `KytyInt22-AstroBot-Windows-x64` artifact.
 
-See [KYTY-INT22-PORT-STATUS.md](KYTY-INT22-PORT-STATUS.md) for the current applied-patch inventory, target head, adaptations, and outstanding validation.
+The helper reuses compile/link metadata from the configured Ninja build, compiles the hybrid bridge and hybrid memory object with the matching flags, and links the DLL from the emulator objects. The workflow definition and helper are maintained in KytyInt22, not copied into this repository as a second build system.
+
+## Validation after compilation
+
+- Run the existing Kyty regression tests with the configured CTest build. Record the exact test list and result; do not imply tests passed merely because the DLL linked.
+- Perform an AstroBot launch/smoke test using the produced DLL and inspect logs.
+- A successful build or unit-test suite does not establish complete game compatibility, long-session stability or 60 FPS.
+
+## Current working rule
+
+**Feature freeze. Build and validate the existing source state first.** No more feature patches, patch imports or optional enhancements until the Windows build result and first runtime smoke test have been reviewed.
+
+For current status and handoff, see [KYTY-INT22-PORT-STATUS.md](KYTY-INT22-PORT-STATUS.md) and [AI_HANDOFF_KYTY_INT22.md](../Docs/AI_HANDOFF_KYTY_INT22.md).
