@@ -142,7 +142,7 @@ index 8f4a8b97..b8628fcd 100644
 +                                                         const void* data, uint32_t frames,
 +                                                         uint32_t channels, int is_float,
 +                                                         float gain) {
-+	if (data == nullptr || frames == 0 || channels == 0 || channels > 8 || freq == 0 || freq > 192000) {
++	if (data == nullptr || frames == 0 || channels == 0 || channels > 8 || freq < 8000 || freq > 192000) {
 +		return 0;
 +	}
 +	std::lock_guard lock(g_pad_audio_mutex);
