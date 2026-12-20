@@ -1,0 +1,91 @@
+name: Analyze v1.2.33 Kyty source provenance
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  compare-source:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out AstroHybrid v1.2.33
+        uses: actions/checkout@v4
+        with:
+          repository: imnotsharingmyname/pcportastrobot
+          ref: aea611db3bab1c52f15cef29f432860979b4bdd1
+          path: astro
+
+      - name: Check out Kyty int21 and int22
+        shell: bash
+        run: |
+          set -euo pipefail
+          git clone --quiet https://github.com/Jetsku/KytyPS5.git kyty
+          git -C kyty fetch --quiet --tags
+          git -C kyty cat-file -e 744705ee1df4b0acb1af382ff5c32ca4a20aa5f7^{commit}
+          git -C kyty cat-file -e dd9f9901dbafc5419a8f8e98b8bda0eb80492b2c^{commit}
+
+      - name: Apply AstroHybrid patch series to int21
+        shell: bash
+        run: |
+          set -euo pipefail
+          git -C kyty checkout --quiet 744705ee1df4b0acb1af382ff5c32ca4a20aa5f7
+          mapfile -t patches < <(find "$GITHUB_WORKSPACE/astro/Source/kyty-hybrid" -maxdepth 1 -type f -name '*.patch' | sort)
+          printf 'patches=%s\n' "${#patches[@]}"
+          test "${#patches[@]}" -eq 97
+          git -C kyty -c user.name=Analyzer -c user.email=analyzer@example.invalid am --keep-cr "${patches[@]}"
+          echo "INT21_PLUS_ASTRO_TREE=$(git -C kyty rev-parse 'HEAD^{tree}')" | tee "$GITHUB_WORKSPACE/source-trees.txt"
+          echo "INT21_PLUS_ASTRO_COMMIT=$(git -C kyty rev-parse HEAD)" | tee -a "$GITHUB_WORKSPACE/source-trees.txt"
+
+      - name: Compare patch hunks with int22 source
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "$GITHUB_WORKSPACE/report"
+          git -C kyty diff --name-status 744705ee1df4b0acb1af382ff5c32ca4a20aa5f7 dd9f9901dbafc5419a8f8e98b8bda0eb80492b2c > "$GITHUB_WORKSPACE/report/int21-int22-files.txt"
+          git -C kyty diff --name-status dd9f9901dbafc5419a8f8e98b8bda0eb80492b2c HEAD > "$GITHUB_WORKSPACE/report/astrohybrid-vs-int22-files.txt"
+          python3 - <<'PY'
+          import pathlib, re, subprocess
+          root = pathlib.Path("astro/Source/kyty-hybrid")
+          patches = sorted(root.glob("*.patch"))
+          int22 = "dd9f9901dbafc5419a8f8e98b8bda0eb80492b2c"
+          report = []
+          touched = set()
+          for patch in patches:
+              text = patch.read_text(errors="replace")
+              paths = sorted(set(re.findall(r"^diff --git a/(.*?) b/", text, re.M)))
+              touched.update(paths)
+              checks = []
+              for path in paths:
+                  # A reverse-check succeeding means the exact patch hunk is already present in int22.
+                  proc = subprocess.run(
+                      ["git", "-C", "kyty", "show", f"{int22}:{path}"],
+                      stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+                  if proc.returncode:
+                      checks.append((path, "FILE_ABSENT_IN_INT22"))
+                      continue
+                  # Check this file's patch in isolation against a temporary int22 worktree.
+                  wt = pathlib.Path("report/check-worktree")
+                  if not wt.exists():
+                      subprocess.run(["git", "-C", "kyty", "worktree", "add", "--detach", str(wt), int22],
+                                     check=True, stdout=subprocess.DEVNULL)
+                  target = wt / path
+                  target.parent.mkdir(parents=True, exist_ok=True)
+                  chk = subprocess.run(["git", "-C", str(wt), "apply", "--reverse", "--check", str(pathlib.Path.cwd()/patch)],
+                                       stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
+                  checks.append((path, "PATCH_PRESENT" if chk.returncode == 0 else "NOT_EXACTLY_PRESENT"))
+              status = "ALL_HUNKS_ALREADY_IN_INT22" if checks and all(s == "PATCH_PRESENT" for _,s in checks) else "MIXED_OR_NOT_PRESENT"
+              report.append(f"{patch.name}\t{status}\t" + "; ".join(f"{p}={s}" for p,s in checks))
+          pathlib.Path("report/patch-vs-int22.tsv").write_text("\n".join(report)+"\n")
+          pathlib.Path("report/astro-patch-touched-paths.txt").write_text("\n".join(sorted(touched))+"\n")
+          PY
+          cat "$GITHUB_WORKSPACE/report/patch-vs-int22.tsv"
+
+      - name: Upload source comparison reports
+        uses: actions/upload-artifact@v4
+        with:
+          name: v1233-kyty-source-comparison
+          path: |
+            report/
+            source-trees.txt
