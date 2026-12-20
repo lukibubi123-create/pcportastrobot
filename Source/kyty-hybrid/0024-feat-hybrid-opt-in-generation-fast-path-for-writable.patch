@@ -300,11 +300,18 @@ index ba770b9..44582ae 100644
  	auto& buffer = m_slot_buffers[id];
  	TouchBuffer(buffer);
  	// Bytes the shader cannot write only need the upload a read binding gets. Each written range
+@@ -5977,5 +6203,6 @@ void BufferCache::WriteDataBuffer(Buffer& buffer, uint64_t vaddr, const void* data, uint64_t size) {
+ 			if (Libs::LibKernel::Memory::TryWriteBacking(vaddr, data, size)) {
+ 				CleanVerdict::Invalidate(vaddr, size, Coherence::Source::BufferDirtySubtract);
++				m_gpu_range_removals.fetch_add(1, std::memory_order_acq_rel);
+ 				m_gpu_modified_ranges.Subtract(vaddr, size);
+ 				Coherence::NoteContentWrite(vaddr, size, Coherence::Source::CpWrite);
+ 				Profiler::CountFrameEvent(Profiler::FrameEvent::WriteDataGpuReleased);
 diff --git a/src/graphics/host_gpu/renderer/cache/bufferCache.h b/src/graphics/host_gpu/renderer/cache/bufferCache.h
 index cdffa03..9e3aff5 100644
 --- a/src/graphics/host_gpu/renderer/cache/bufferCache.h
 +++ b/src/graphics/host_gpu/renderer/cache/bufferCache.h
-@@ -1347,7 +1347,47 @@ private:
+@@ -1347,6 +1347,47 @@ private:
  		uint64_t verify_mismatches = 0;
  	};
  	WrittenSyncTotals m_written_sync_totals;
@@ -352,12 +359,5 @@ index cdffa03..9e3aff5 100644
  	// KYTY_FALSE_SHARING_WRITES (TryFalseSharingWrite): switch, verify mode, the releases whose
  	// publication has not been seen landed yet (GPU thread), and the outcomes (tests read them;
  	// the verify counts are updated by the publications).
-@@ -5977,5 +6203,6 @@ void BufferCache::WriteDataBuffer(Buffer& buffer, uint64_t vaddr, const void* data, uint64_t size) {
- 			if (Libs::LibKernel::Memory::TryWriteBacking(vaddr, data, size)) {
- 				CleanVerdict::Invalidate(vaddr, size, Coherence::Source::BufferDirtySubtract);
-+				m_gpu_range_removals.fetch_add(1, std::memory_order_acq_rel);
- 				m_gpu_modified_ranges.Subtract(vaddr, size);
- 				Coherence::NoteContentWrite(vaddr, size, Coherence::Source::CpWrite);
- 				Profiler::CountFrameEvent(Profiler::FrameEvent::WriteDataGpuReleased);
 -- 
 2.47.3
