@@ -89,7 +89,7 @@ index 8f4a8b97..b8628fcd 100644
 +	}
 +	g_state.store(State::Stopped);
 +}
-@@ -853,3 +879,82 @@ extern "C" __attribute__((used)) void* KytyGpuLazyResolve(uint32_t index) {
+@@ -853,3 +879,85 @@ extern "C" __attribute__((used)) void* KytyGpuLazyResolve(uint32_t index) {
  extern "C" KYTY_GPU_EXPORT const KytyGpuApi* KytyGpuGetApi(uint32_t abi_version) {
  	return (abi_version >> 16u) == KYTY_GPU_ABI_VERSION_MAJOR ? &g_api : nullptr;
  }
@@ -146,6 +146,9 @@ index 8f4a8b97..b8628fcd 100644
 +		return 0;
 +	}
 +	std::lock_guard lock(g_pad_audio_mutex);
++	if (g_shutdown_requested.load(std::memory_order_acquire)) {
++		return 0;
++	}
 +	const int controller = ResolvePadAudioController(is_speaker != 0);
 +	if (controller <= 0) {
 +		return 0;
@@ -172,13 +175,6 @@ index 8f4a8b97..b8628fcd 100644
 +	    stream_slot, controller, data, frames, channels, is_float != 0, kUnityVolume,
 +	    gain * setting_scale, nullptr);
 +}
-@@ -804,2 +804,3 @@ extern "C" KYTY_GPU_EXPORT uint64_t KytyGpuQueuePadAudio(
- 	std::lock_guard lock(g_pad_audio_mutex);
-+	if (g_shutdown_requested.load(std::memory_order_acquire)) {
-+		return 0;
-+	}
- 	const int controller = ResolvePadAudioController(is_speaker != 0);
-
 diff --git a/src/hybrid/kyty_gpu.def b/src/hybrid/kyty_gpu.def
 index e1004665..45dc881a 100644
 --- a/src/hybrid/kyty_gpu.def
