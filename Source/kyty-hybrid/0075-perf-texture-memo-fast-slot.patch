@@ -68,15 +68,9 @@ index 06e738e9..4b910118 100644
  		auto&      entry = m_entries[slot];
  		if (tags[hits] == 0 || entry.tag != tags[hits]) {
  			break;
-@@ -321,7 +334,7 @@ bool TextureBindingMemo::TryResolve(TextureCache& cache, const Key& key, uint64_
- 		Profiler::CountFrameEvent(Profiler::FrameEvent::TextureBindingMemoMisses);
- 		return false;
- 	}
+@@ -321,1 +334,1 @@
 -	const auto slot  = static_cast<uint32_t>(hash % SlotCount());
 +	const auto slot  = SlotIndex(hash);
- 	auto&      entry = m_entries[slot];
- 	// A hint naming this entry's tag proves the key (FindHint); otherwise compare it.
- 	const bool hinted = tag_hint != 0 && entry.tag == tag_hint;
 @@ -451,1 +464,1 @@
 -	const auto slot  = static_cast<uint32_t>(hash % SlotCount());
 +	const auto slot  = SlotIndex(hash);
