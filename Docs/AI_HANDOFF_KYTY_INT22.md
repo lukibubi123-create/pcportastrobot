@@ -1534,3 +1534,16 @@ File:
 - If the system-content icon is unavailable, the patch tries `ASTROHYBRID_WINDOW_ICON` first, then `app0/sce_sys/icon0.png`. It only replaces the icon when PNG loading produced a valid surface.
 - The patch blob preimage differs from the pristine int22 file, so the exact cumulative apply still needs checking. No local apply/build or runtime test; verify custom absolute/relative paths, missing/invalid PNGs, and the app0 fallback.
 
+
+
+### Patch 0057 — pipeline-list title ID and app0 executable fallback
+
+File:
+`Source/kyty-hybrid/0057-fix-pipeline-support-ASTROHYBRID_CACHE_TITLE_ID-KYTY.patch`
+
+- Adapted to the actual int22 pipeline-cache layout after patches 0016 and 0027. The original blob/line context was from a different, shorter pipeline-cache revision; the new patch uses minimal hunks at the post-0027 offsets.
+- Uses `PipelineCacheFileTitleId()` for pipeline-list selection and shader-preparation gating. That helper is introduced by patch 0016 and validates the `ASTROHYBRID_CACHE_TITLE_ID` override.
+- Adds `app0/eboot.bin` only when `PipelineListExecutable()` returns an empty path.
+- **Removed a regression in the original hunk:** it made title-ID equality mandatory even with `KYTY_PIPELINE_LIST_CROSS=1`. int22 already implements cross-version/SKU best-effort loading with shader hashes as the safety check; that existing behavior is preserved unchanged.
+- The adapted patch has no blob-index line because its exact postimage blob ID was not reconstructed. Hunk contexts and line offsets were checked against the source plus the known 0016/0027 insertions, but no local `git apply --check`, build, or shader-preparation run has been performed.
+
