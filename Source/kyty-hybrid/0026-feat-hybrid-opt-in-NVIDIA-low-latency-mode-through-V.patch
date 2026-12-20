@@ -5,8 +5,8 @@ Subject: [PATCH] feat(hybrid): wire NVIDIA low latency into int22 presentation
 
 ---
  src/graphics/presentation/videoOut.cpp        | 15 +++++++++--
- .../presentation/window/lowLatency.cpp        | 395 +++++++++++++++++++++++++
- .../presentation/window/lowLatency.h          |  63 ++++
+ .../presentation/window/lowLatency.cpp        | 394 +++++++++++++++++++++++++
+ .../presentation/window/lowLatency.h          |  64 ++++
  .../presentation/window/swapchain.cpp         | 14 +++++++++++
  .../presentation/window/vulkanWindow.cpp      | 25 +++++++++++++++++++
  src/libs/agc.cpp                              |  4 ++++
@@ -78,7 +78,7 @@ new file mode 100644
 index 00000000..fe23dea6
 --- /dev/null
 +++ b/src/graphics/presentation/window/lowLatency.cpp
-@@ -0,0 +1,395 @@
+@@ -0,0 +1,394 @@
 +#include "graphics/presentation/window/lowLatency.h"
 +
 +#include "graphics/host_gpu/vulkanCommon.h"
@@ -478,7 +478,7 @@ new file mode 100644
 index 00000000..c30fd2b8
 --- /dev/null
 +++ b/src/graphics/presentation/window/lowLatency.h
-@@ -0,0 +1,63 @@
+@@ -0,0 +1,64 @@
 +#ifndef EMULATOR_SRC_GRAPHICS_PRESENTATION_WINDOW_LOWLATENCY_H_
 +#define EMULATOR_SRC_GRAPHICS_PRESENTATION_WINDOW_LOWLATENCY_H_
 +
