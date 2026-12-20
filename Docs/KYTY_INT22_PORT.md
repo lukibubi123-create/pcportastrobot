@@ -58,3 +58,18 @@ Port the exact v1.2.33 source state once its manifest is resolved. Do not bring 
 Start the port from KytyPS5 int22 commit `dd9f9901dbafc5419a8f8e98b8bda0eb80492b2c`. Preserve the v1.2.33 AstroHybrid bridge, exports, NID routing and build integration while preferring int22's newer upstream implementations where conflicts occur. Audit compiler, PGO, CPU-target and build options rather than assuming int21 settings remain correct.
 
 Record the exact applied manifest, final Kyty tree hash and DLL build provenance. Keep the known-good v1.2.33 DLL as the performance control; compare native/game FPS and frame-time lows separately from generated-frame FPS.
+
+
+## Current active int22 patch series (2026-12-20)
+
+The original v1.2.33 directory still contains 97 patch files. The active int22 series is **95 patches**:
+- `0068-linux-throttle-the-idle-flush-GPU-timeline-query.patch` is excluded as Linux/RADV-specific.
+- `0028-feat-hybrid-opt-in-DLSS-Super-Resolution-for-the-gam.patch` is retained in the fork for provenance but excluded from the active series. It is not Linux-specific; it is superseded/conflicting because int22 already has `renderer/dlss.cpp/.h`, NGX loading/extension handling, and a PSSR-to-DLSS path in `renderPssr.cpp`. Patch 0028 adds a second implementation at the same paths and its own notes identify a `VK_NVX_binary_import` device-creation/address-window blocker. Reworking its game-specific shader hook against int22's existing NGX wrapper would be a separate feature port and is not safe to treat as a mechanical patch.
+
+The workflow `.github/workflows/verify-v1233-kyty-patches.yml` now:
+- checks out the adapted patch artifacts from this fork's `kyty-int22-port` branch;
+- compares filenames against the immutable v1.2.33 patch manifest;
+- applies the selected 95 patches to the pinned int22 commit;
+- is manual-dispatch only until all patches have been locally checked sequentially.
+
+The historical 97-patch/int21 experiments above are not validation of the current int22 port. Do not trigger the workflow yet. Patch 0002 and the rest of the numeric series still need to be adapted and checked locally.
