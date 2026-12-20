@@ -1,3 +1,5 @@
+> **Architecture record / partially superseded:** This document describes the original hybrid architecture and early int21 milestones. The active implementation is now maintained directly in [KytyInt22](https://github.com/lukibubi123-create/KytyInt22), branch `ci/linux-release/u59-windows-20261118-int22`, with its own Windows build workflow and helper. Do not treat the early milestones or the former patch-copy procedure below as current build instructions. See [current int22 status](../docs/KYTY-INT22-PORT-STATUS.md) and [AI handoff](AI_HANDOFF_KYTY_INT22.md).
+>
 # AstroHybrid: native AstroBot.exe with Kyty's GPU stack
 
 Written 2026-11-06 from measurements, not assumptions. Goal: 30 FPS, then 60, in Sky Garden and on the world map,
