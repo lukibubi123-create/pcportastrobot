@@ -1952,3 +1952,14 @@ File:
 - Error classification includes device/host OOM and Vulkan fragmentation results; unrelated errors are not treated as budget pressure. The last-resort unrestricted paths remain, avoiding a hard budget estimate becoming a permanent allocation limit.
 - Must be rebased together with patches 0058/0061/0065 and 0073, all of which touch `vma.cpp` allocation and budget logic. Static review only; no local apply/build or discrete/unified-memory OOM test.
 
+
+
+### Patch 0094 — opt-in eager readback learning for GPU-owned writes
+
+File:
+`Source/kyty-hybrid/0094-perf-int22-eager-write-readbacks.patch`
+
+- Adds live switch `KYTY_READBACK_EAGER_WRITES`, default off. When enabled, both non-side drain and side-readback paths call the existing `NoteEagerRead` for writes as well as reads, allowing repeatedly GPU-written pages to be learned for later eager readback.
+- The switch does not change readback execution/order, the existing 256-page cap, or default behavior. It only changes which page accesses feed the existing eager-read learning mechanism.
+- Based on upstream int22 commits; unrelated diagnostics/shader changes are intentionally omitted. No local build or runtime test; verify write-then-read byte visibility, writer ordering, page cap and live switch transitions before enabling.
+
