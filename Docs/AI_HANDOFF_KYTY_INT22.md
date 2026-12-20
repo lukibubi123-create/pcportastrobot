@@ -425,6 +425,20 @@ Validation:
 - The stored GitHub patch was fetched back and confirmed to contain actual tabs and the correct `'\\0'` literal.
 - No build or UI runtime test has been performed.
 
+
+### Patch 0022
+
+Original:
+`Source/kyty-hybrid/0022-feat-hybrid-opt-in-guest-load-fault-context-for-read.patch`
+
+Classification: **no int22 source adaptation identified; bridge preimage matches patch 0018's output**.
+- Adds the missing native-context publication for optional guest read-fault emulation, restricted to read faults whose exception address belongs to the main game module.
+- int22 contains `GuestLoad::Register`, `GuestLoad::FaultScope`, `X64InstructionEmulator::DecodeGuestLoad/ApplyGuestLoad`, `FaultCost::MapEnabled/SetFaultInstruction`, and the `ExceptionInfo::exception_address/native_context` fields.
+- `GetModuleHandleExW` is used to distinguish the main executable from other modules; this is Windows-specific and belongs in the Windows hybrid bridge.
+- Fork artifact exactly matches the pinned original. Its expected bridge preimage `e68eb740` is patch 0018's output.
+
+Static review only. The bridge file is created by patch 0003 and has not yet been materialized in the local worktree, so this patch has not been locally applied or built. Keep `ASTROHYBRID_GUEST_LOAD_FAULTS` disabled until fault-path testing.
+
 ## Existing workflow history
 
 Workflow:
@@ -462,4 +476,4 @@ User's gaming performance control is AstroHybrid v1.2.33. They found v1.2.34 wor
 
 ## Immediate next action
 
-Continue with patch 0022 against the cumulative int22 source state. Patches 0003–0013 still need a local sequential apply/build. Patches 0006 and 0014–0021 have int22-specific adaptations or reviews and have passed their stated isolated/cumulative worktree checks; patch 0018's bridge hunk is statically matched but not locally applied. Full-series validation and Windows build remain outstanding. Keep the port ledger precise and do not claim a full build. Maintain this progress ledger after each meaningful result. Do not mark the port complete until the full stack applies, the resulting source builds, and runtime tests are recorded.
+Continue with patch 0023 against the cumulative int22 source state. Patches 0003–0013 still need a local sequential apply/build. Patches 0006 and 0014–0022 have int22-specific adaptations or reviews; the bridge-dependent patches 0018 and 0022 are statically matched but not locally applied. Full-series validation and Windows build remain outstanding. Full-series validation and Windows build remain outstanding. Keep the port ledger precise and do not claim a full build. Maintain this progress ledger after each meaningful result. Do not mark the port complete until the full stack applies, the resulting source builds, and runtime tests are recorded.
