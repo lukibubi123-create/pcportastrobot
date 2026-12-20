@@ -313,22 +313,13 @@ index 4c6914f5..e1004665 100644
 +    "rVjRvHJ0X6c"=kyty_gpu_nid_99
 +    "vSMAm3cxYTY"=kyty_gpu_nid_100
 diff --git a/src/kernel/memory.cpp b/src/kernel/memory.cpp
-index c42b6707..921b2fad 100644
 --- a/src/kernel/memory.cpp
 +++ b/src/kernel/memory.cpp
-@@ -235,6 +235,8 @@ static callback_func_t g_test_before_backing_map                   = nullptr;
- static callback_func_t g_test_backing_read                         = nullptr;
- #endif
- 
+@@ -317,1 +317,3 @@
 +static std::vector<std::pair<uint64_t, uint64_t>> g_host_placeholders;
 +
  #include "memoryAddressSpace.inc"
- 
- enum class VirtualRangeType {
-@@ -1848,6 +1850,12 @@ static bool SelfTestSub64SharedPlaceholderAlias() {
- 
- static bool ReplaceFixedRangeWithReserved(uint64_t start, uint64_t size);
- 
+@@ -2866,1 +2868,7 @@ void Initialize() {
 +void AdoptHostPlaceholders(uint64_t vaddr, uint64_t size) {
 +	EXIT_IF(g_guest_address_space != nullptr);
 +	EXIT_IF(size == 0);
@@ -336,8 +327,6 @@ index c42b6707..921b2fad 100644
 +}
 +
  void Initialize() {
- 	g_flexible_memory_size_frozen = true;
- 	VirtualMemory::Init();
 diff --git a/src/kernel/memory.h b/src/kernel/memory.h
 index b848bfec..bbc07611 100644
 --- a/src/kernel/memory.h
