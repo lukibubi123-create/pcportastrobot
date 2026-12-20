@@ -706,3 +706,21 @@ Resume the numeric sequence at patch 0007. Patches 0001 and 0002 are locally app
 Patches 0026–0027 have adapted patch artifacts and local checks for the modified int22 source hunks, but patch 0026's two new low-latency files were not fully applied locally; neither patch has been built or runtime-tested. Patch 0028 is intentionally excluded as documented above. Patches 0003–0013 still need a local sequential apply/build, and bridge-dependent patches 0018, 0022 and 0023 still need to be tested against the cumulative adapted bridge.
 
 Full-series validation and a Windows build remain outstanding. Keep the ledger precise; do not claim the port complete until the active series applies sequentially, builds, and runtime tests are recorded.
+
+
+### Patch 0007 — reviewed against int22 API; sequential apply still pending
+
+Original:
+`Source/kyty-hybrid/0007-feat-hybrid-relay-Kyty-s-window-input-to-the-host-pa.patch`
+
+Static review:
+- The patch adds ABI 1.2's optional `publish_pad` callback and a 28-byte `KytyGpuPadState`. The layout is consistent: 12 bytes of buttons/sticks/triggers/status plus two 8-byte touch records.
+- int22's `src/libs/padData.h` defines two touch records and the expected fields (`buttons`, four stick axes, L2/R2, touch coordinates/IDs, `connected`); `src/libs/controller.h` declares `PadInit`, `PadOpen`, `PadGetHandle` and `PadReadState`.
+- The bridge starts the relay only when `publish_pad` is non-null. Patch 0005's size-bounded, zero-initialized callback copy makes the appended ABI 1.2 callback null for older/smaller host structs, preserving backward compatibility.
+- Patch 0007's preimage blob IDs correspond to the expected cumulative outputs of patches 0005/0006: API header `a1a8d609`, bridge `68eb5862`, and test host `7c3a2e42`. The patch modifies the separate `kytyGpuTestHost.c` added by patch 0005; it does not conflict with patch 0003's `kytyGpuLoadTest.c`.
+
+Review findings / remaining checks:
+- `PadReadState` is polled every 4 ms and only the two elements actually present in int22's touch array are copied.
+- The relay is started before `InstallFirstAccessHandler`. If handler installation fails, the API returns an error while the relay/proxy may already be running; verify the caller always invokes `ApiShutdown` on this failure path and that shutdown joins both threads.
+- Thread creation for `g_relay` is not caught; a thread-construction exception can escape `ApiStartGraphics`. Consider hardening this together with the failure cleanup after sequential application.
+- No local apply, cumulative preimage verification, Windows compile, or runtime input test has been performed for patch 0007. Classification is **static API-compatible, not applied/validated**. Do not mark complete based on this review.
