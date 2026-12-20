@@ -317,7 +317,7 @@ index 00000000..fe23dea6
 +		return;
 +	}
 +	s.create_info.sType             = VK_STRUCTURE_TYPE_SWAPCHAIN_LATENCY_CREATE_INFO_NV;
-+	s.create_info.latencyModeEnable = VK_TRUE;
++	s.create_info.latencyModeEnable = Mode() == 1 ? VK_TRUE : VK_FALSE;
 +	s.enabled.store(true, std::memory_order_release);
 +	std::printf("LowLatency: VK_NV_low_latency2 enabled on the device\n");
 +	std::fflush(stdout);
