@@ -381,14 +381,19 @@ index b1246a7f..7e828dbc 100644
 +	};
 +	std::vector<Attempt> attempts;
 +	if (s.frame_gen_version_ids.empty()) {
-+		attempts.push_back({-1, true});
-+	}
-+	for (size_t i = 0; i < s.frame_gen_version_ids.size(); i++) {
-+		attempts.push_back({static_cast<int>(i), true});
-+	}
-+	const size_t with_async = attempts.size();
-+	for (size_t i = 0; i < with_async; i++) {
-+		attempts.push_back({attempts[i].version, false});
++		if (s.async) {
++			attempts.push_back({-1, true});
++		}
++		attempts.push_back({-1, false});
++	} else {
++		if (s.async) {
++			for (size_t i = 0; i < s.frame_gen_version_ids.size(); i++) {
++				attempts.push_back({static_cast<int>(i), true});
++			}
++		}
++		for (size_t i = 0; i < s.frame_gen_version_ids.size(); i++) {
++			attempts.push_back({static_cast<int>(i), false});
++		}
 +	}
 +
 +	ffxReturnCode_t    result = FFX_API_RETURN_ERROR;
@@ -572,7 +577,6 @@ index 91fa2dd4..69cb5632 100644
  	QueueLock        queue_lock      = nullptr;
  };
 diff --git a/src/graphics/presentation/window/vulkanWindow.cpp b/src/graphics/presentation/window/vulkanWindow.cpp
-index c9d9f517..4542a7bd 100644
 --- a/src/graphics/presentation/window/vulkanWindow.cpp
 +++ b/src/graphics/presentation/window/vulkanWindow.cpp
 @@ -703,6 +703,33 @@ static void PrintGpuCapabilities(GraphicContext& graphics, const vk::PhysicalDev
