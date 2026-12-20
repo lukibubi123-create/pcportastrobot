@@ -701,7 +701,7 @@ User's gaming performance control is AstroHybrid v1.2.33. They found v1.2.34 wor
 
 ## Immediate next action
 
-Resume the numeric sequence at patch 0023. Patch 0007 has received a static API review; patch 0008 has been reduced to its one remaining independent test guard. Patches 0001 and 0002 are locally apply-checked and re-applied sequentially against the uploaded int22 snapshot; patch 0002's corrected tree matches the previous local application. Patches 0003–0006 have been reviewed against int22 APIs and adapted where noted, but the cumulative bridge has not been locally applied or built. Do not jump ahead to patch 0029.
+Resume the numeric sequence at patch 0024. Patch 0007 has received a static API review; patch 0008 has been reduced to its one remaining independent test guard. Patches 0001 and 0002 are locally apply-checked and re-applied sequentially against the uploaded int22 snapshot; patch 0002's corrected tree matches the previous local application. Patches 0003–0006 have been reviewed against int22 APIs and adapted where noted, but the cumulative bridge has not been locally applied or built. Do not jump ahead to patch 0029.
 
 Patches 0026–0027 have adapted patch artifacts and local checks for the modified int22 source hunks, but patch 0026's two new low-latency files were not fully applied locally; neither patch has been built or runtime-tested. Patch 0028 is intentionally excluded as documented above. Patches 0003–0013 still need a local sequential apply/build, and bridge-dependent patches 0018, 0022 and 0023 still need to be tested against the cumulative adapted bridge.
 
@@ -945,3 +945,17 @@ File:
 - Corrected the bridge hunk count (7 old lines, not 6). Fix commit: `b7cb6a43c5cec36b3c913714032eb1689696f25a`. Full patch hunk-count parse reports zero errors.
 
 Classification: **pinned int22 API compatibility verified statically; no local cumulative apply, Windows build, or read-fault runtime test**.
+
+
+### Patch 0023 — opt-in pad motion relay (ABI 1.5)
+
+File:
+`Source/kyty-hybrid/0023-feat-hybrid-opt-in-relay-of-pad-motion-sensors-to-th.patch`
+
+- API hunk is based on patch 0013's ABI 1.4 output (`a1e1c261`); bridge hunk is based on patch 0022's guest-load-fault output (`677582ba`).
+- int22's `PadData` carries acceleration in G (the controller converts SDL acceleration by dividing by standard gravity) and angular velocity in rad/s. The patch multiplies acceleration by 9.80665 to publish m/s² and passes gyro values through unchanged, matching its ABI comment.
+- The callback is appended after the ABI 1.4 table; the size-bounded zero-initialized copy keeps it null for older hosts. Motion relay remains opt-in.
+- The environment test was tightened from a first-character check to exact `ASTROHYBRID_PAD_MOTION=1`, so values such as `10` do not enable it accidentally.
+- Corrected the relay hunk count (7 old lines, not 6). Fix commits: `0bcbef20938ef9a2b92caf47497f2b34872acea4`, `6e0d5dc5426b62d10ffe070a23c6824108dfe1c3`. Current hunk-count parse reports zero errors.
+
+Classification: **int22 data units and callback layout statically verified; no local apply/build or physical controller motion test**.
