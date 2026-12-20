@@ -402,6 +402,29 @@ Validation:
 - The stored GitHub patch was fetched back and confirmed to use actual tabs.
 - No build or runtime test has been performed; leave `ASTROHYBRID_GAME_SPEED` disabled unless deliberately testing this game-specific timing modification.
 
+
+### Patch 0021
+
+Original:
+`Source/kyty-hybrid/0021-feat-hybrid-ASTROHYBRID_WINDOW_TITLE-and-ASTROHYBRID.patch`
+
+Classification: **no additional int22 adaptation beyond the current overlay/title state**:
+- Adds `ASTROHYBRID_OVERLAY=fps|compact|full` startup modes while preserving F2 and Shift+F2 behavior.
+- `fps` shows only the FPS line; `compact` starts the regular F2 panel; `full` starts the detailed Shift+F2 panel.
+- Adds `ASTROHYBRID_WINDOW_TITLE` to override the diagnostic window title, after the FPS-limit suffix has been composed.
+- Uses int22's existing `SetOverlayEnabled`, `g_details`, `VideoOut::FrameLimitLabel` and window-title code.
+
+Patch artifact commit:
+`6f3c2b9ce189b3eeacb6e6829f2d90b417d8e56a`
+
+A correction commit changed the stored null-terminator literal from a two-backslash character constant to the correct C `'\\0'`:
+`4464505e6cc3e4f1d427c8f1adff3abc955cfcc2`
+
+Validation:
+- Local `git diff --check`, `git apply --check` and `git am --keep-cr` passed on a clean worktree based on the adapted int22 patch-0020 state.
+- The stored GitHub patch was fetched back and confirmed to contain actual tabs and the correct `'\\0'` literal.
+- No build or UI runtime test has been performed.
+
 ## Existing workflow history
 
 Workflow:
@@ -439,4 +462,4 @@ User's gaming performance control is AstroHybrid v1.2.33. They found v1.2.34 wor
 
 ## Immediate next action
 
-Continue with patch 0021 against the cumulative int22 source state. Patches 0003–0013 still need a local sequential apply/build. Patches 0006 and 0014–0020 have int22-specific adaptations or reviews and have passed their stated isolated/cumulative worktree checks; patch 0018's bridge hunk is statically matched but not locally applied. Full-series validation and Windows build remain outstanding. Keep the port ledger precise and do not claim a full build. Maintain this progress ledger after each meaningful result. Do not mark the port complete until the full stack applies, the resulting source builds, and runtime tests are recorded.
+Continue with patch 0022 against the cumulative int22 source state. Patches 0003–0013 still need a local sequential apply/build. Patches 0006 and 0014–0021 have int22-specific adaptations or reviews and have passed their stated isolated/cumulative worktree checks; patch 0018's bridge hunk is statically matched but not locally applied. Full-series validation and Windows build remain outstanding. Keep the port ledger precise and do not claim a full build. Maintain this progress ledger after each meaningful result. Do not mark the port complete until the full stack applies, the resulting source builds, and runtime tests are recorded.
