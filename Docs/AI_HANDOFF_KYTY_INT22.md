@@ -701,7 +701,7 @@ User's gaming performance control is AstroHybrid v1.2.33. They found v1.2.34 wor
 
 ## Immediate next action
 
-Resume the numeric sequence at patch 0018. Patch 0007 has received a static API review; patch 0008 has been reduced to its one remaining independent test guard. Patches 0001 and 0002 are locally apply-checked and re-applied sequentially against the uploaded int22 snapshot; patch 0002's corrected tree matches the previous local application. Patches 0003–0006 have been reviewed against int22 APIs and adapted where noted, but the cumulative bridge has not been locally applied or built. Do not jump ahead to patch 0029.
+Resume the numeric sequence at patch 0019. Patch 0007 has received a static API review; patch 0008 has been reduced to its one remaining independent test guard. Patches 0001 and 0002 are locally apply-checked and re-applied sequentially against the uploaded int22 snapshot; patch 0002's corrected tree matches the previous local application. Patches 0003–0006 have been reviewed against int22 APIs and adapted where noted, but the cumulative bridge has not been locally applied or built. Do not jump ahead to patch 0029.
 
 Patches 0026–0027 have adapted patch artifacts and local checks for the modified int22 source hunks, but patch 0026's two new low-latency files were not fully applied locally; neither patch has been built or runtime-tested. Patch 0028 is intentionally excluded as documented above. Patches 0003–0013 still need a local sequential apply/build, and bridge-dependent patches 0018, 0022 and 0023 still need to be tested against the cumulative adapted bridge.
 
@@ -862,3 +862,18 @@ File:
 - A subsequent full hunk-count parse reports zero errors.
 
 Classification: **int22 source contexts match; hunk metadata corrected; no local apply/build/runtime timing test**. Test cadence and queue behaviour before enabling on the target.
+
+
+### Patch 0018 — extend frame limits and fixed-cadence pacing
+
+File:
+`Source/kyty-hybrid/0018-feat-hybrid-40-45-FPS-limits-fixed-cadence-pacing-fo.patch`
+
+- The `videoOut.cpp` hunk is based on patch 0017's output blob (`bb13f46`); the bridge hunk is based on patch 0013's ABI 1.4 output (`be1b565d`). The sequence dependencies are consistent.
+- Adds 40/45 FPS choices and updates the environment parser/labels; these remain opt-in through `ASTROHYBRID_FPS_LIMIT`.
+- Fixed-cadence mode carries forward overshoots up to 1 ms; larger lateness restarts the interval, preventing catch-up bursts. `ASTROHYBRID_FPS_PACING=0` disables the carry-forward behaviour.
+- Adds `KYTY_GPU_FULLSCREEN=1` to the hybrid renderer configuration. int22's `ConfigOptions` includes both `fullscreen_enabled` and `hide_cursor_enabled`.
+- Found and fixed a malformed bridge hunk count: old side was 7 lines, not 6. Fix commit: `302b7fd5658c2643d7fd551ac558054da645eef7`.
+- Re-parsing the full patch now reports zero hunk-count errors.
+
+Classification: **patch dependency chain reviewed and hunk metadata corrected; no local cumulative apply/build or frame-pacing runtime test**.
