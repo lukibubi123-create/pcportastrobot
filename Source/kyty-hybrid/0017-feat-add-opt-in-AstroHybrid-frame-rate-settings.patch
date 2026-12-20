@@ -35,7 +35,7 @@ diff --git a/src/graphics/presentation/videoOut.cpp b/src/graphics/presentation/
 index d6ad22f..bb13f46 100644
 --- a/src/graphics/presentation/videoOut.cpp
 +++ b/src/graphics/presentation/videoOut.cpp
-@@ -830,6 +830,41 @@ static Live::Switch g_present_abs_vblank("KYTY_PRESENT_ABS_VBLANK", Live::ParseD
+@@ -830,6 +830,45 @@ static Live::Switch g_present_abs_vblank("KYTY_PRESENT_ABS_VBLANK", Live::ParseD
  // vsync flip waits for the vblank; for titles that pace by flip completion.
  static Live::Switch g_present_ready_flips("KYTY_PRESENT_READY_FLIPS", Live::ParseDefaultOff);
  
@@ -54,10 +54,10 @@ index d6ad22f..bb13f46 100644
 +				if (std::strcmp(value, options[i]) == 0) {
 +					return i;
 +				}
-			}
-		}
-		return FRAME_LIMIT_DISABLED;
-	}()};
++			}
++		}
++		return FRAME_LIMIT_DISABLED;
++	}()};
 +	return choice;
 +}
 +
