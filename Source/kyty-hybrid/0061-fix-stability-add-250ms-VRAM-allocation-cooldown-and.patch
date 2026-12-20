@@ -136,7 +136,7 @@ index 5a20b176..78645f14 100644
  		auto result = allocate();
  		if (memory_failure(result) && NativeImagePoolEnabled()) {
  			// Retained objects are optional. Release them before one allocation retry.
-@@ -912,11 +960,7 @@ bool GraphicContext::CreateImage(const vk::ImageCreateInfo& image_info, VulkanIm
+@@ -912,13 +960,7 @@ bool GraphicContext::CreateImage(const vk::ImageCreateInfo& image_info, VulkanIm
  			result = allocate();
  		}
  		if (memory_failure(result) && relieve_memory_pressure) {
@@ -147,6 +147,8 @@ index 5a20b176..78645f14 100644
 -			        std::max<uint32_t>(1u, image_info.arrayLayers) * 4ull);
 +			const uint64_t approx_bytes = std::max<uint64_t>(64ull * 1024ull * 1024ull, est_image_bytes);
  			if (relieve_memory_pressure(approx_bytes) != 0) {
+-				ReleaseRetainedMemory();
+-				FlushImageGraveyard();
  				result = allocate();
  			}
 @@ -925,6 +969,7 @@ bool GraphicContext::CreateImage(const vk::ImageCreateInfo& image_info, VulkanIm
