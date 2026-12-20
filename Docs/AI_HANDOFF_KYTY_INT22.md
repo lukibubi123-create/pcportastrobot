@@ -1454,3 +1454,17 @@ File:
 - int22 also has `KYTY_TRIGGER_EFFECT_INTENSITY`; the two environment multipliers compose multiplicatively. A malformed non-empty `ASTROHYBRID_TRIGGER_STRENGTH` currently parses as zero (triggers off), whereas unset/empty defaults to 100. Supply a numeric value; consider hardening malformed-input handling if launcher values are not guaranteed numeric.
 - No int22 source adaptation identified. Static review only; no cumulative local apply/build or physical DualSense test. Verify 0/50/100%, hotkey cycling, and interaction with `KYTY_TRIGGER_EFFECT_INTENSITY`.
 
+
+
+### Patch 0050 — AMD FSR SDK upscaler (int22 semantic adaptation required)
+
+File:
+`Source/kyty-hybrid/0050-feat-upscale-AMD-FSR-through-the-AMD-FSR-SDK-2.4-run.patch`
+
+- Fork artifact is byte-for-byte identical to the immutable AstroHybrid v1.2.33 patch.
+- **Do not apply this patch mechanically.** Its expected preimages for `dlss.cpp`, `dlss.h`, `render.h`, `renderDraw.cpp` and `CMakeLists.txt` differ from the pinned int22 files.
+- More importantly, its renderer integration targets the older `RenderExecutor::TryDlssUpscale` / `NoteDlssTargets` / `PreparedBindings` architecture. Those hooks are absent in int22. int22 instead routes libPsml's `Pssr::Request` through `RenderExecutor::ProcessPssr` in `renderPssr.cpp`; DLSS is a separate NGX backend using `Dlss::Accepts/Choose/CreateFeature/Evaluate` and `Dlss::Inputs`.
+- The patch's CMake insertion point after `KYTY_NGX_SDK_DIR` is also absent: int22 loads NGX dynamically and does not use that SDK build option.
+- Correct adaptation direction: implement FSR as another backend for the int22 PSSR request path, using its validated descriptors/resources and preserving the existing DLSS-first policy, PSSR linear fallback, command-buffer barriers and deferred feature/resource lifetime. Add the optional FFX SDK include path at an appropriate int22 CMake location. Do not transplant the old `TryFsrUpscale` hook into `renderDraw.cpp`.
+- This remains an in-scope Windows patch requiring a semantic rewrite, **not an additional deferred/excluded disposition**. No source changes or apply tests have been made yet. Validate SDK 2.4 headers/runtime compatibility and test on supported AMD hardware before enabling it by default.
+
