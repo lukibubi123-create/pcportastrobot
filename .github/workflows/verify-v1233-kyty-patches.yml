@@ -73,8 +73,8 @@ jobs:
                 if (!(Test-Path 'kyty/src/graphics/host_gpu/renderer/dlss.cpp') -or
                     !(Test-Path 'kyty/src/graphics/host_gpu/renderer/dlss.h') -or
                     !(Test-Path 'kyty/src/graphics/host_gpu/renderer/renderPssr.cpp')) { throw 'Expected int22 DLSS/PSSR files are missing.' }
-                Select-String -Quiet -Path 'kyty/src/graphics/host_gpu/renderer/dlss.h' -Pattern 'void AppendExtensions'
-                if ($LASTEXITCODE -ne 0) { throw 'int22 DLSS AppendExtensions API marker missing.' }
+                $dlssHeader = Get-Content 'kyty/src/graphics/host_gpu/renderer/dlss.h' -Raw
+                if (!$dlssHeader.Contains('void AppendExtensions')) { throw 'int22 DLSS AppendExtensions API marker missing.' }
                 Write-Host "Deferred DLSS API conflict: $name"; $deferred++; continue
               }
               if ($name -eq $deferredXess) {
@@ -119,6 +119,10 @@ jobs:
             if ($count -ne 92) { throw "Expected 92 applied commits, got $count." }
             git -C kyty status --short | Out-File validation-logs\kyty-status.txt
             git -C kyty format-patch --stdout dd9f9901dbafc5419a8f8e98b8bda0eb80492b2c..HEAD | Out-File -Encoding utf8 validation-logs\applied-series.patch
+          }
+          catch {
+            Write-Host ("VALIDATION ERROR: " + ($_ | Out-String))
+            throw
           }
           finally { Stop-Transcript }
 
