@@ -1894,3 +1894,15 @@ File:
 - `JoinsPreviousRange` matches the previous overlap/adjacency condition exactly. If any pair overlaps or is contiguous within a page, the existing general merge/conflict-validation path still runs.
 - New tests cover fragmented tails, overlapping/contiguous reads, sorted disjoint ranges, byte identity and reuse after `Reset()`. Static review only; no local test run.
 
+
+
+### Patch 0089 — adapt DLSS frame-generation multiplier to observed runtime output
+
+File:
+`Source/kyty-hybrid/0089-perf-framegen-adaptive-multiplier-runtime-cap.patch`
+
+- Depends on patch 0055's `frameGen.cpp` (Streamline/DLSS-G frame generation), which still needs an int22/PSSR-aware integration. It is not independently applicable to the current renderer.
+- Uses the observed presented-frames/game-frame ratio to lower the maximum requested multiplier after two consecutive windows under-deliver. The ceiling is monotonic downward for the process lifetime; it does not automatically recover upward, so restarting resets the learned cap.
+- Added a reset of `capped_windows` when `game_fps < 1.0`; otherwise an invalid/no-frame sample could sit between two low-output windows and incorrectly count as consecutive. Unified-diff hunk counts checked.
+- Static review only; no local build or live Streamline runtime measurement. Validate noisy ratios, dropped presents, target changes and cap persistence before enabling.
+
