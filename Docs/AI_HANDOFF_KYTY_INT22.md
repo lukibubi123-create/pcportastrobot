@@ -45,7 +45,7 @@ The v1.2.33 `Source/kyty-hybrid/` directory contains 97 numbered patch files (00
 - `0072-fix-xess-guard-windows.h-and-XeSS-runtime-loader-wit.patch`: subsumed into the Windows/runtime guard folded into the adapted 0070 artifact; it is not a standalone patch.
 - `0097-perf-scale-small-cpu-reservation.patch`: already present in the pinned int22 base through `ReserveRules`/`ComputeCoreBudget` and `KYTY_CPU_RESERVE_SCALE`.
 
-The **provisional** sequential application set is therefore 78 patches, with 13 deferred (0028, 0029, 0030, 0031, 0033, 0040, 0052, 0055, 0070, 0071, 0076, 0084, 0089), 1 subsumed (0072), 4 already present (0011, 0094, 0095, 0097), and 1 Linux-specific exclusion (0068). Keep all 97 original files for provenance and numeric order. This 78-candidate count is a disposition update, not proof that the 92 patches apply; do not dispatch the workflow until local sequential validation is possible. Do not import post-v1.2.33 AstroHybrid changes.
+The **provisional** sequential application set is therefore 78 patches, with 13 deferred (0028, 0029, 0030, 0031, 0033, 0040, 0052, 0055, 0070, 0071, 0076, 0084, 0089), 1 subsumed (0072), 4 already present (0011, 0094, 0095, 0097), and 1 Linux-specific exclusion (0068). Keep all 97 original files for provenance and numeric order. This 78-candidate count is a disposition update, not proof that the 78 patches apply; do not dispatch the workflow until local sequential validation is possible. Do not import post-v1.2.33 AstroHybrid changes.
 
 ## Mandatory per-patch procedure
 
@@ -687,9 +687,9 @@ Current workflow behaviour:
 - Checks out the adapted patch files from the fork branch `kyty-int22-port`.
 - Checks the patch filenames against the immutable AstroHybrid v1.2.33 manifest.
 - Applies the selected patches to pinned int22 commit `dd9f9901dbafc5419a8f8e98b8bda0eb80492b2c`.
-- Uses the updated disposition ledger: 92 candidate patches, 2 deferred (0028/0070), 1 subsumed (0072), 1 already present (0097), and 1 Linux-specific exclusion (0068).
+- Uses the current disposition ledger: 78 candidate patches, 13 deferred (0028/0029/0030/0031/0033/0040/0052/0055/0070/0071/0076/0084/0089), 1 subsumed (0072), 4 already present (0011/0094/0095/0097), and 1 Linux-specific exclusion (0068).
 - Verifies int22's existing DLSS/PSSR implementation before deferring 0028/0070, and verifies the CoreBudget implementation before skipping 0097.
-- It is **manual-dispatch only** until the 92 candidate patches have passed local sequential validation. Do not trigger it yet.
+- It is **manual-dispatch only** until the 78 candidate patches have passed local sequential validation. Do not trigger it yet.
 
 Historical failures:
 - Earlier int22 run #10 failed at patch 0001 because the first adaptation was malformed. Patch 0001 was subsequently corrected and locally checked.
@@ -1403,7 +1403,7 @@ Commit `6b3fa17a23de908b63f5cf7a316a433f2cf96548` was the earlier 95-patch workf
 
 ### Immediate next work
 
-The static review continuation has reached patch 0097. The earlier full-file/cumulative checks for 0003–0013 and bridge-dependent patches 0018/0022/0023 are still outstanding, as are the sequential apply checks for the 92 candidate patches. The current runtime has no source ZIP and cannot clone GitHub due network/DNS restrictions; use a real local or cloud checkout before applying. Do not trigger the manual workflow yet. Keep the disposition ledger accurate, then record the applied commit count/tree hash, a successful Windows build, and targeted runtime tests before claiming completion.
+The static review continuation has reached patch 0097. Source-level replays now cover the bridge chain through 0090, the frame-limit sequence through 0032, descriptor/draw-prep support, stream-buffer alignment, buffer-cache GC, and the VMA fallback path. The full 78-patch cumulative git-am/build validation is still outstanding. The current runtime has no source ZIP and cannot clone GitHub due network/DNS restrictions; use a real local or cloud checkout before the single cumulative build run. Do not trigger the manual workflow yet. Keep the disposition ledger accurate, then record the applied commit count/tree hash, a successful Windows build, and targeted runtime tests before claiming completion.
 
 
 ### Patch 0045 — right-stick tilt strength and DualSense speaker mute
@@ -2030,7 +2030,7 @@ File:
 
 ## Current continuation update (2026-12-20)
 
-The current disposition ledger is **91 candidate patches**, 2 deferred (0028, 0070), 1 subsumed (0072), 2 already present (0011 via int22 `HelperPriority`, 0097 via `CoreBudget`), and 1 Linux-only exclusion (0068). This supersedes older 92-candidate statements above.
+The current disposition ledger is **78 candidate patches**, 13 deferred (0028/0029/0030/0031/0033/0040/0052/0055/0070/0071/0076/0084/0089), 1 subsumed (0072), 4 already present (0011/0094/0095/0097), and 1 Linux-only exclusion (0068). This supersedes older 91/92-candidate statements above.
 
 Run #56 (`50650545870`) checked out the pinned int22 base and all manifests, then failed while applying the ABI 1.4 pad-output patch `0013` (git-am sequence item 12). No build ran. Inspection of the failure artifact found two issues in the patch itself: unchanged trigger commands could be cleared on every poll, and the trigger loop was missing a closing brace. Both were corrected. The patch's ABI-size hunk was narrowed and all hunk line counts/offsets were reconciled; a programmatic hunk-count check now passes. These corrections are **not yet validated** by a successful apply/build.
 
