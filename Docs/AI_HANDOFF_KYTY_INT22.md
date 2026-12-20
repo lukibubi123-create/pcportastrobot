@@ -313,6 +313,30 @@ Validation:
 - On a clean worktree based on the int22 source after patch 0015, the adapted patch passed `git apply --check` and `git am --keep-cr`.
 - No build or persistent-cache runtime test has been performed.
 
+
+### Patch 0017
+
+Original:
+`Source/kyty-hybrid/0017-feat-add-opt-in-AstroHybrid-frame-rate-settings.patch`
+
+**Int22 adaptation required** because int22's `PresentThread` uses `Common::SteadyNs()` and `FlipQueue::Flip()` without the older argument, and already has a ready-flips/absolute-vblank path:
+- Added the same opt-in choices (`30`, `60`, `120`, `unlimited`) and Ctrl+F2 cycling.
+- Adapted the limiter to int22's steady-nanosecond clock and zero-argument `Flip()`; when the next flip is rate-limited, the present thread sleeps until the earlier of the next permitted flip and the vblank deadline.
+- Preserved int22's `KYTY_PRESENT_READY_FLIPS` and absolute-vblank logic.
+- Reused int22's existing `videoOut.h` include in `window.cpp`; no duplicate include was added. `videoOut.cpp` already had `cstdlib`/`cstring`.
+
+Patch artifact commit:
+`a66a53072d17483d307d492c25a23fabbe9974cd`
+
+A subsequent formatting correction normalized literal backslash-t/backslash-n sequences in the stored patch file:
+`3f89b829c885129aebd7b0d2637bb34d5726b886`
+
+Validation:
+- Local `git diff --check` passed.
+- On a clean worktree based on the int22 source after patch 0016, the adapted patch passed `git apply --check` and `git am --keep-cr`.
+- The stored GitHub patch artifact was fetched back and confirmed to contain actual tabs and line breaks (no literal backslash-t or backslash-n sequences).
+- No build or runtime test has been performed. The limiter is disabled by default unless `ASTROHYBRID_FPS_LIMIT` is set.
+
 ## Existing workflow history
 
 Workflow:
@@ -350,4 +374,4 @@ User's gaming performance control is AstroHybrid v1.2.33. They found v1.2.34 wor
 
 ## Immediate next action
 
-Continue with patch 0017 against the cumulative int22 source state. Patches 0003–0013 still need a local sequential apply/build. Patches 0006, 0014, 0015 and 0016 have int22-specific adaptations and have passed their stated isolated/cumulative worktree apply checks; full-series validation and Windows build remain outstanding. Keep the port ledger precise and do not claim a full build. Maintain this progress ledger after each meaningful result. Do not mark the port complete until the full stack applies, the resulting source builds, and runtime tests are recorded.
+Continue with patch 0018 against the cumulative int22 source state. Patches 0003–0013 still need a local sequential apply/build. Patches 0006, 0014, 0015, 0016 and 0017 have int22-specific adaptations and have passed their stated isolated/cumulative worktree apply checks; full-series validation and Windows build remain outstanding. Keep the port ledger precise and do not claim a full build. Maintain this progress ledger after each meaningful result. Do not mark the port complete until the full stack applies, the resulting source builds, and runtime tests are recorded.
