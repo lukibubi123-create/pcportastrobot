@@ -112,9 +112,7 @@ index 72f43b4a..ee300cdd 100644
  		bool over_budget    = false;
  		bool system_memory  = false;
  		if (result != vk::Result::eSuccess) {
-@@ -182,9 +203,9 @@ Buffer::Buffer(GraphicContext& graphics, CommandScheduler& scheduler, MemoryUsag
- 		static std::atomic<uint32_t> reported {0};
- 		if (reported.fetch_add(1, std::memory_order_relaxed) < 8) {
+@@ -182,4 +203,4 @@
  			Log::WriteToConsoleAndLog(fmt::format(
 -			    "Kyty VRAM: a {}-byte buffer did not fit the memory budget; released {} retained bytes "
 -			    "and retried: {}\n",
@@ -122,9 +120,6 @@ index 72f43b4a..ee300cdd 100644
 +			    "Kyty VRAM: a {}-byte buffer did not fit the memory budget; released {} retained bytes, "
 +			    "evicted {} bytes of unused images and retried: {}\n",
 +			    size, released, evicted,
- 			    result != vk::Result::eSuccess
- 			        ? vk::to_string(result)
- 			        : std::string(system_memory ? "created in system memory (slower)"
 diff --git a/src/graphics/host_gpu/renderer/cache/textureCache.cpp b/src/graphics/host_gpu/renderer/cache/textureCache.cpp
 index aa95affc..1f1c9601 100644
 --- a/src/graphics/host_gpu/renderer/cache/textureCache.cpp
