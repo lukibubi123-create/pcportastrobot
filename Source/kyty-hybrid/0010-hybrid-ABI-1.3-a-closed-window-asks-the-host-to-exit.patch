@@ -16,7 +16,7 @@ Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
  3 files changed, 21 insertions(+), 2 deletions(-)
 
 diff --git a/src/hybrid/kytyGpuApi.h b/src/hybrid/kytyGpuApi.h
-index 13db78a9..722904ef 100644
+
 --- a/src/hybrid/kytyGpuApi.h
 +++ b/src/hybrid/kytyGpuApi.h
 @@ -21,7 +21,7 @@ extern "C" {
@@ -42,10 +42,10 @@ index 13db78a9..722904ef 100644
  
  /* The host module kyty_gpu.dll looks for when game code reaches an export before any host called
 diff --git a/src/hybrid/kytyGpuBridge.cpp b/src/hybrid/kytyGpuBridge.cpp
-index e55a6dcd..90da1800 100644
+
 --- a/src/hybrid/kytyGpuBridge.cpp
 +++ b/src/hybrid/kytyGpuBridge.cpp
-@@ -405,6 +405,7 @@ int ApiInit(const KytyGpuHostCallbacks* host) {
+@@ -437,6 +437,7 @@ int ApiInit(const KytyGpuHostCallbacks* host) {
  // frames and pumps SDL events until shutdown posts SDL_EVENT_QUIT. The subsystems are destroyed on
  // the same thread, in reverse order, when the loop returns.
  std::thread             g_renderer_thread;
@@ -53,7 +53,7 @@ index e55a6dcd..90da1800 100644
  std::mutex              g_renderer_mutex;
  std::condition_variable g_renderer_ready;
  int                     g_renderer_result = 1;
-@@ -486,6 +487,17 @@ void RendererThread() {
+@@ -497,6 +498,17 @@ void RendererThread() {
  		}
  		g_renderer_ready.notify_all();
  		Libs::Graphics::WindowRun();
@@ -71,16 +71,19 @@ index e55a6dcd..90da1800 100644
  		Log(0, "renderer: window loop ended, shutting the subsystems down");
  	}
  	Log(0, "renderer: stopped");
-@@ -561,6 +573,7 @@ int ApiStartGraphics() {
- 
- void ApiShutdown() {
+@@ -507,4 +519,5 @@ int ApiStartGraphics() {
+ 	if (g_state.load() != State::Initialized) {
+ 		return KYTY_GPU_E_STATE;
+ 	}
++	g_shutdown_requested.store(false, std::memory_order_release);
+ 	if (g_renderer_thread.joinable()) {
+
+@@ -581,2 +594,3 @@ void ApiShutdown() {
  	std::lock_guard lock(g_lifecycle);
 +	g_shutdown_requested.store(true, std::memory_order_release);
- 	if (g_state.load() == State::Graphics) {
- 		SDL_Event quit {};
- 		quit.type = SDL_EVENT_QUIT;
+ 	StopRelay();
 diff --git a/tests/hybrid/kytyGpuTestHost.c b/tests/hybrid/kytyGpuTestHost.c
-index b715921a..1d492afc 100644
+
 --- a/tests/hybrid/kytyGpuTestHost.c
 +++ b/tests/hybrid/kytyGpuTestHost.c
 @@ -43,7 +43,7 @@ static void HostDeliver(void* user, uint32_t kind, int64_t ident, uint64_t data)
