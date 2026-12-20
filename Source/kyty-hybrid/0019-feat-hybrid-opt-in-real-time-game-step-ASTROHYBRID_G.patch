@@ -130,7 +130,7 @@ index 67c673f..a4be81c 100644
  		}
  		const auto now = now_ticks();
  		if (now < next_flip || !m_flip_queue.Flip()) {
-@@ -909,6 +997,9 @@ void VideoOutDriver::Impl::PresentThread(std::stop_token token) {
+@@ -909,7 +997,9 @@ void VideoOutDriver::Impl::PresentThread(std::stop_token token) {
  		const bool on_cadence = g_frame_limit_pacing.On() && next_flip != 0 &&
  		                        now - next_flip <= frequency / 1000;
  		next_flip = (on_cadence ? next_flip : now) + (frequency + limit - 1) / limit;
