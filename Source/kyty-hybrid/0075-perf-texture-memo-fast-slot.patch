@@ -59,15 +59,9 @@ index 06e738e9..4b910118 100644
  		return false;
  	}
  	tag = found;
-@@ -285,7 +298,7 @@ uint32_t TextureBindingMemo::TryResolveRun(TextureCache& cache, std::span<const
- 	std::scoped_lock lock {cache.m_lock};
- 	const auto       tick = cache.m_scheduler.CurrentTick();
- 	for (; hits < bindings.size(); hits++) {
--		const auto slot  = static_cast<uint32_t>(hashes[hits] % SlotCount());
-+		const auto slot  = SlotIndex(hashes[hits]);
- 		auto&      entry = m_entries[slot];
- 		if (tags[hits] == 0 || entry.tag != tags[hits]) {
- 			break;
+@@ -285,1 +298,1 @@
+-		auto   slot  = static_cast<uint32_t>(hashes[hits] % SlotCount());
++		auto   slot  = SlotIndex(hashes[hits]);
 @@ -321,1 +334,1 @@
 -	const auto slot       = static_cast<uint32_t>(hash % SlotCount());
 +	const auto slot       = SlotIndex(hash);
