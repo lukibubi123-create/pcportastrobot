@@ -1,17 +1,16 @@
-From a4c0be3ff16139071ced1d1e33f511a4b689c76d Mon Sep 17 00:00:00 2001
-From: faycal <faycalelhandi9@gmail.com>
-Date: Sun, 8 Nov 2026 21:13:08 +0000
-Subject: [PATCH 21/35] feat(hybrid): ASTROHYBRID_WINDOW_TITLE and
- ASTROHYBRID_OVERLAY start modes (fps/compact/full)
+From 367448f1fe448c55a30b8bd38a20b92eac55f8b5 Mon Sep 17 00:00:00 2001
+From: OpenAI <noreply@openai.com>
+Date: Sun, 20 Dec 2026 01:56:03 +0000
+Subject: [PATCH] feat(hybrid): add overlay start modes and window title
+ override
 
-Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
 ---
  .../presentation/performanceOverlay.cpp       | 38 ++++++++++++++++++-
  src/graphics/presentation/window/window.cpp   |  5 +++
  2 files changed, 41 insertions(+), 2 deletions(-)
 
 diff --git a/src/graphics/presentation/performanceOverlay.cpp b/src/graphics/presentation/performanceOverlay.cpp
-index 6f4f395d..622df922 100644
+index 3887dd1..6f70902 100644
 --- a/src/graphics/presentation/performanceOverlay.cpp
 +++ b/src/graphics/presentation/performanceOverlay.cpp
 @@ -15,6 +15,8 @@
@@ -22,8 +21,8 @@ index 6f4f395d..622df922 100644
 +#include <cstring>
  #include <mutex>
  #include <optional>
- #include <stop_token>
-@@ -85,6 +87,7 @@ std::mutex            g_frame_mutex;
+ #include <span>
+@@ -148,6 +150,7 @@ std::mutex            g_frame_mutex;
  FrameWindow           g_frames;
  std::atomic<uint64_t> g_generation {0};
  std::atomic<bool>     g_details {false};
@@ -31,7 +30,7 @@ index 6f4f395d..622df922 100644
  std::atomic<uint64_t> g_revision {0};
  
  std::mutex                  g_host_mutex;
-@@ -617,6 +620,24 @@ void PerformanceOverlayRecordFlip(uint32_t guest_width, uint32_t guest_height) n
+@@ -757,6 +760,24 @@ void PerformanceOverlayRecordFlip(uint32_t guest_width, uint32_t guest_height) noexcept {
  }
  
  bool PerformanceOverlayEnabled() noexcept {
@@ -56,7 +55,7 @@ index 6f4f395d..622df922 100644
  	return Common::DebugCounters::Enabled();
  }
  
-@@ -626,7 +647,9 @@ void TogglePerformanceOverlay() noexcept {
+@@ -766,7 +787,9 @@ void TogglePerformanceOverlay() noexcept {
  }
  
  void TogglePerformanceOverlayDetails() noexcept {
@@ -67,7 +66,7 @@ index 6f4f395d..622df922 100644
  		g_details.store(!g_details.load(std::memory_order_acquire), std::memory_order_release);
  	} else {
  		g_details.store(true, std::memory_order_release);
-@@ -709,7 +732,18 @@ float DrawPerformanceOverlay(const GraphicContext& graphics, vk::Extent2D extent
+@@ -853,7 +876,18 @@ float DrawPerformanceOverlay(const GraphicContext& graphics, vk::Extent2D extent
  	ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, {10.0f * scale, 8.0f * scale});
  	ImGui::PushStyleVar(ImGuiStyleVar_ItemSpacing, {8.0f * scale, 2.0f * scale});
  	ImGui::PushStyleVar(ImGuiStyleVar_CellPadding, {4.0f * scale, 1.0f * scale});
@@ -88,21 +87,20 @@ index 6f4f395d..622df922 100644
  			ImGui::TextColored(Color(FrameTimeColor(shown.frame_ms)), "%.1f FPS   %.1f ms",
  			                   shown.fps, shown.frame_ms);
 diff --git a/src/graphics/presentation/window/window.cpp b/src/graphics/presentation/window/window.cpp
-index 00c56f76..38ed15b3 100644
+index 9e724a2..0f0c6e1 100644
 --- a/src/graphics/presentation/window/window.cpp
 +++ b/src/graphics/presentation/window/window.cpp
-@@ -1035,6 +1035,11 @@ void WindowContext::UpdateTitle(uint64_t frame_num, double current_fps) {
+@@ -1052,6 +1052,11 @@ void WindowContext::UpdateTitle(uint64_t frame_num, double current_fps) {
  	if (const auto* limit = VideoOut::FrameLimitLabel()) {
  		text += fmt::format(" | FPS limit: {}", limit);
  	}
 +	// ASTROHYBRID_WINDOW_TITLE (default unset): a fixed window title instead of the diagnostic one.
 +	static const char* fixed_title = std::getenv("ASTROHYBRID_WINDOW_TITLE");
-+	if (fixed_title != nullptr && fixed_title[0] != '\0') {
++	if (fixed_title != nullptr && fixed_title[0] != '\\0') {
 +		text = fixed_title;
 +	}
  
  	SDL_SetWindowTitle(window, text.c_str());
  }
 -- 
-2.55.0.windows.5
-
+2.47.3
