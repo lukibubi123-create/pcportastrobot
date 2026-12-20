@@ -3,3 +3,4 @@ Retry validation after patch 0009 rebase.
 rerun after 0010 patch-format fix
 rerun after 0011 int22 equivalent disposition
 rerun after ABI 1.4 relay patch fix
+rerun after ABI 1.4 hunk recount
