@@ -70,7 +70,7 @@ diff --git a/src/hybrid/kytyGpuBridge.cpp b/src/hybrid/kytyGpuBridge.cpp
  	uint8_t output_connected_count = 0;
  	bool output_connected = false;
  	while (!g_relay_stop.load(std::memory_order_acquire)) {
-@@ -308,4 +314,21 @@ void Relay() {
+@@ -308,4 +314,22 @@ void Relay() {
  				state.touch[i].y      = data.touch_data.touch[i].y;
  				state.touch[i].id     = data.touch_data.touch[i].id;
  			}
