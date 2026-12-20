@@ -209,8 +209,7 @@ index fa21e965..0bc85692 100644
 +				}
 +				path = device->path;
 +			}
-+			if (address.empty() || dev_address.empty() ||
-+			    SDL_strcasestr(device->path, address.c_str()) != nullptr) {
++			if (address.empty() || SDL_strcasestr(device->path, address.c_str()) != nullptr) {
 +				if (!fallback_path.empty()) {
 +					fallback_ambiguous = true;
 +				} else {
