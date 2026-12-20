@@ -15,8 +15,8 @@ it from every reading. The first value learned is logged per controller.
 Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
 ---
  src/libs/controller.cpp |  15 +++++-
- src/libs/gyroBias.h     | 104 ++++++++++++++++++++++++++++++++++++++++
- 2 files changed, 118 insertions(+), 1 deletion(-)
+ src/libs/gyroBias.h     | 106 ++++++++++++++++++++++++++++++++++++++++++
+ 2 files changed, 120 insertions(+), 1 deletion(-)
  create mode 100644 src/libs/gyroBias.h
 
 diff --git a/src/libs/controller.cpp b/src/libs/controller.cpp
@@ -68,10 +68,10 @@ index 57d6f099..c24edd32 100644
  		const float magnitude = Length(m_state.accel);
 diff --git a/src/libs/gyroBias.h b/src/libs/gyroBias.h
 new file mode 100644
-index 00000000..b4e9396a
+index 00000000..955f92d1
 --- /dev/null
 +++ b/src/libs/gyroBias.h
-@@ -0,0 +1,104 @@
+@@ -0,0 +1,106 @@
 +#ifndef EMULATOR_INCLUDE_EMULATOR_GYRO_BIAS_H_
 +#define EMULATOR_INCLUDE_EMULATOR_GYRO_BIAS_H_
 +
@@ -87,8 +87,9 @@ index 00000000..b4e9396a
 +// after it does either. A genuine Pro Controller lying on a table read +5.0, -0.9, -1.9 deg/s (noise
 +// 0.05 deg/s), so the game saw a constant up/down rotation.
 +//
-+// A sample counts as still when every gyro axis stays within GYRO_SPREAD of the window's first sample
-+// and gravity stays within ACCEL_SPREAD of its first value. After WINDOW_US of still samples the window
++// A sample counts as still when every gyro axis is within GYRO_SPREAD of zero and stays within
++// GYRO_SPREAD of the window's first sample, and gravity stays within ACCEL_SPREAD of its first value.
++// After WINDOW_US of still samples the window
 +// mean becomes the offset, and it keeps being refreshed while the pad stays still (offsets drift with
 +// temperature).
 +//
@@ -118,7 +119,9 @@ index 00000000..b4e9396a
 +		// A window starts only once the smoothing has settled, so its gravity reference is not one noisy sample.
 +		const bool settled = m_accel_samples >= ACCEL_SETTLE;
 +		m_accel_samples += settled ? 0 : 1;
++		const float zero[3] {};
 +		const bool continues = settled && m_count != 0 && time_us >= m_last_us && time_us - m_last_us <= GAP_US &&
++		                       Near(gyro, zero, GYRO_SPREAD) &&
 +		                       Near(gyro, m_first_gyro.data(), GYRO_SPREAD) &&
 +		                       Near(m_accel.data(), m_first_accel.data(), ACCEL_SPREAD);
 +		if (!continues) {
