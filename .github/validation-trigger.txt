@@ -17,3 +17,4 @@ Repair malformed 0005 unified-diff hunk counts; rerun apply preflight.
 patch-0005-generator-hunk-count-14-17
 
 ledger-89-candidates-4-present
+Re-run patch validation after correcting final 0005 hunk counts.
