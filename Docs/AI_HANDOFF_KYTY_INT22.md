@@ -701,7 +701,7 @@ User's gaming performance control is AstroHybrid v1.2.33. They found v1.2.34 wor
 
 ## Immediate next action
 
-Resume the numeric sequence at patch 0027. Patch 0007 has received a static API review; patch 0008 has been reduced to its one remaining independent test guard. Patches 0001 and 0002 are locally apply-checked and re-applied sequentially against the uploaded int22 snapshot; patch 0002's corrected tree matches the previous local application. Patches 0003–0006 have been reviewed against int22 APIs and adapted where noted, but the cumulative bridge has not been locally applied or built. Do not jump ahead to patch 0029.
+Resume the numeric sequence at patch 0028. Patch 0007 has received a static API review; patch 0008 has been reduced to its one remaining independent test guard. Patches 0001 and 0002 are locally apply-checked and re-applied sequentially against the uploaded int22 snapshot; patch 0002's corrected tree matches the previous local application. Patches 0003–0006 have been reviewed against int22 APIs and adapted where noted, but the cumulative bridge has not been locally applied or built. Do not jump ahead to patch 0029.
 
 Patches 0026–0027 have adapted patch artifacts and local checks for the modified int22 source hunks, but patch 0026's two new low-latency files were not fully applied locally; neither patch has been built or runtime-tested. Patch 0028 is intentionally excluded as documented above. Patches 0003–0013 still need a local sequential apply/build, and bridge-dependent patches 0018, 0022 and 0023 still need to be tested against the cumulative adapted bridge.
 
@@ -1018,3 +1018,33 @@ Fix commits:
 `3842a3d6aeae81e9532a7fdbdec38ce557cfc29f`
 
 No local cumulative apply, Windows build, or NVIDIA runtime test has been performed.
+
+
+### Patch 0027 — pass tracing and targeted guest-shader dumps
+
+File:
+`Source/kyty-hybrid/0027-feat-hybrid-pass-trace-and-targeted-shader-dump-diag.patch`
+
+Sequential preimage verification:
+- `descriptors.cpp`: patch 0014 was applied in-memory to the pinned int22 file; patch 0027's insertion context matched that exact output.
+- `pipelineCache.cpp`: patch 0016 was applied in-memory to the pinned int22 file; all three patch 0027 contexts matched that output.
+- `videoOut.cpp`: patch 0026 was applied in-memory to the pinned int22 file; both patch 0027 contexts matched that output.
+- `descriptors.h` and `renderCompute.cpp` base blobs match pinned int22 exactly (`51e43a4c`, `027939e6`) and all old-side contexts match.
+- Top-level CMake globs include the new `passTrace.h` automatically (no source-list edit needed).
+
+Correctness fixes made during review:
+- Fixed malformed source text in the image binding call and normalized C++ string escapes.
+- Fixed a race in the lazy `g_state` initialization: one thread now claims the uninitialized state with CAS, publishes the deadline before the release-store, and other threads acquire-load the state.
+- Corrected the flip window: the trigger flip starts tracing; the **next three** flips are traced, rather than counting the trigger flip and only capturing two frames.
+- The targeted constant-buffer dump originally dereferenced `BufferSource::address` directly. That field is a guest virtual address, not guaranteed to be a readable host pointer. The dump now checks `HostMemoryQueryReadable`, limits reads to 24 dwords, and uses `memcpy` from a byte pointer to avoid unaligned access and skip unmapped ranges.
+- Fixed new-file and existing-file hunk counts and updated the diffstat. Current patch parser: zero hunk-count errors; 211 insertions.
+
+Fix commits:
+`a40402da7b7ce90af8ddf31796349649e359ee0a`
+`039ca7e189597f1683a7a2258873180267b1de76`
+`572f669aa6d1ed35c4a9720ec053e4c0f724a193`
+`3fbaa69f4715c288e1360602dd77b67f208794aa`
+`7727cc6ece3e0681ecf2c91f0e8837252385476b`
+`53df8548304244a9e73a31962a7d04c379db8085`
+
+Classification: **sequential old-side contexts verified in-memory against the cumulative int22 patch outputs; no local Git apply, build, or runtime trace has been performed**. Use only with `ASTROHYBRID_PASS_TRACE` explicitly set; targeted CB reads are now guarded, but pass tracing remains intentionally expensive.
