@@ -701,7 +701,7 @@ User's gaming performance control is AstroHybrid v1.2.33. They found v1.2.34 wor
 
 ## Immediate next action
 
-Resume the numeric sequence at patch 0016. Patch 0007 has received a static API review; patch 0008 has been reduced to its one remaining independent test guard. Patches 0001 and 0002 are locally apply-checked and re-applied sequentially against the uploaded int22 snapshot; patch 0002's corrected tree matches the previous local application. Patches 0003–0006 have been reviewed against int22 APIs and adapted where noted, but the cumulative bridge has not been locally applied or built. Do not jump ahead to patch 0029.
+Resume the numeric sequence at patch 0017. Patch 0007 has received a static API review; patch 0008 has been reduced to its one remaining independent test guard. Patches 0001 and 0002 are locally apply-checked and re-applied sequentially against the uploaded int22 snapshot; patch 0002's corrected tree matches the previous local application. Patches 0003–0006 have been reviewed against int22 APIs and adapted where noted, but the cumulative bridge has not been locally applied or built. Do not jump ahead to patch 0029.
 
 Patches 0026–0027 have adapted patch artifacts and local checks for the modified int22 source hunks, but patch 0026's two new low-latency files were not fully applied locally; neither patch has been built or runtime-tested. Patch 0028 is intentionally excluded as documented above. Patches 0003–0013 still need a local sequential apply/build, and bridge-dependent patches 0018, 0022 and 0023 still need to be tested against the cumulative adapted bridge.
 
@@ -834,3 +834,17 @@ Validation performed against pinned int22 source fetched by exact file/ref:
 Patch correction commits:
 `85a1bcaf6e9b1ece4fa70dc0441cbb11ecb3c3d8`
 `492eb69bad5b9c5a2ffdf1065f7133d98b28ea3a`
+
+
+### Patch 0016 — title-ID fallback for hybrid pipeline caches
+
+File:
+`Source/kyty-hybrid/0016-fix-hybrid-enable-persistent-graphics-caches-with-a-.patch`
+
+- The patch's base blob ID `06173e4` matches pinned int22's `pipelineCache.cpp` blob `06173e4d...` exactly.
+- Both old-side hunk contexts match at the expected source locations; declared hunk counts (12/28 and 7/7) are consistent.
+- int22 already includes `<cstdlib>`, `<string_view>`, `<algorithm>` and the C++20 ranges facilities used by the fallback.
+- The fallback is only used when loader metadata supplies no title ID. It accepts exactly `PPSA` plus five decimal digits and affects cache filenames only; the normal loader/title metadata and filesystem ownership remain untouched.
+- RenderDoc cache seeding uses the same resolved file title ID, so normal and RenderDoc cache naming remain consistent.
+
+Classification: **exact int22 base blob and hunk contexts verified; no adaptation identified**. No local `git apply --check`, build, or cache persistence runtime test has been performed.
