@@ -251,6 +251,26 @@ Classification: **no int22 source adaptation identified**.
 
 Static review only; rumble, light-bar and trigger-effect output have not been tested with a real controller. A host may omit `fetch_pad_output` and remain ABI 1.3 compatible.
 
+
+### Patch 0014
+
+Original:
+`Source/kyty-hybrid/0014-perf-diagnostics-log-descriptor-offset-reuse-by-bind.patch`
+
+**Int22 adaptation required** because int22 refactored descriptor commit/encode:
+- The original patch expected one audit call in `RenderExecutor::CommitBindings`; int22 moved it into `EncodeCommit` and also has a separate graphics-only offload path in `renderDraw.cpp`.
+- Adapted `DescriptorOffsetAudit::Note` to receive the graphics/compute bind point and keep separate tracks/counters for graphics vs compute and push vs set.
+- Updated the `RenderExecutor::NoteDescriptorOffsetAudit` declaration in `render.h`, the compute-capable call in `descriptors.cpp`, and the graphics-only call in `renderDraw.cpp`.
+- int22 already includes `<chrono>` and `<cstdio>`, so the adapted patch does not add duplicate includes.
+
+Patch artifact commit:
+`5f94c38f714b45756912b2d2953c18ae1ee53fd6`
+
+Validation:
+- `git diff --check` passed.
+- On a clean worktree based on the cumulative int22 snapshot with patches 0001–0002, the adapted patch passed `git apply --check` and `git am --keep-cr`.
+- No build or runtime test has been performed.
+
 ## Existing workflow history
 
 Workflow:
@@ -288,4 +308,4 @@ User's gaming performance control is AstroHybrid v1.2.33. They found v1.2.34 wor
 
 ## Immediate next action
 
-Continue with patch 0014 against the cumulative int22 source state. Patches 0003–0013 still need a local sequential apply/build. Patch 0006's three memory-source hunks have been separately adapted and apply-checked; the bridge-dependent hunks await the earlier added files. Keep the port ledger precise and do not claim a full build. Maintain this progress ledger after each meaningful result. Do not mark the port complete until the full stack applies, the resulting source builds, and runtime tests are recorded.
+Continue with patch 0015 against the cumulative int22 source state. Patches 0003–0013 still need a local sequential apply/build. Patches 0006 and 0014 have int22-specific source adaptations and have been apply-checked in isolation/cumulative snapshot worktrees; full-series validation remains outstanding. Keep the port ledger precise and do not claim a full build. Maintain this progress ledger after each meaningful result. Do not mark the port complete until the full stack applies, the resulting source builds, and runtime tests are recorded.
