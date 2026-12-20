@@ -77,15 +77,9 @@ index 06e738e9..4b910118 100644
  	auto&      entry = m_entries[slot];
  	// A hint naming this entry's tag proves the key (FindHint); otherwise compare it.
  	const bool hinted = tag_hint != 0 && entry.tag == tag_hint;
-@@ -451,7 +464,7 @@ void TextureBindingMemo::Record(TextureCache& cache, const Key& key, uint64_t ha
- 		std::printf("TextureBindingMemo: %u entries (%zu KiB)\n", SlotCount(),
- 		            static_cast<size_t>(SlotCount()) * sizeof(Entry) / 1024u);
- 	}
+@@ -451,1 +464,1 @@
 -	const auto slot  = static_cast<uint32_t>(hash % SlotCount());
 +	const auto slot  = SlotIndex(hash);
- 	auto&      entry = m_entries[slot];
- 	// FindHint's readers: odd while the key and tag change (the fence orders the odd value before
- 	// the new words), even again once both are stored (release).
 diff --git a/src/graphics/host_gpu/renderer/pipeline/textureBindingMemo.h b/src/graphics/host_gpu/renderer/pipeline/textureBindingMemo.h
 index 24eb5b16..081ac355 100644
 --- a/src/graphics/host_gpu/renderer/pipeline/textureBindingMemo.h
