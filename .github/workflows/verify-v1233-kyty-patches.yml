@@ -17,7 +17,7 @@ concurrency:
 
 jobs:
   apply-and-build-windows:
-    name: Apply 91 patches and build Windows tests
+    name: Apply 90 patches and build Windows tests
     runs-on: windows-2022
     timeout-minutes: 360
     steps:
@@ -80,6 +80,7 @@ jobs:
             $subsumedXess = '0072-fix-xess-guard-windows.h-and-XeSS-runtime-loader-wit.patch'
             $alreadyPresentCpu = '0097-perf-scale-small-cpu-reservation.patch'
             $alreadyPresentDrawPrep = '0011-perf-add-opt-in-draw-preparation-worker-priority.patch'
+            $alreadyPresentEagerReadbacks = '0094-perf-int22-eager-write-readbacks.patch'
             $patchPaths = [System.Collections.Generic.List[string]]::new()
             $deferred = 0; $subsumed = 0; $alreadyPresent = 0; $excluded = 0
 
@@ -122,12 +123,22 @@ jobs:
                 }
                 Write-Host "Already implemented by int22 CoreBudget: $name"; $alreadyPresent++; continue
               }
+              if ($name -eq $alreadyPresentEagerReadbacks) {
+                $bufferCache = Get-Content 'kyty/src/graphics/host_gpu/renderer/cache/bufferCache.cpp' -Raw
+                foreach ($marker in @('KYTY_READBACK_EAGER_WRITES',
+                                      'if (!is_write || g_readback_eager_writes.On())',
+                                      'NoteEagerRead(vaddr, size, gpu_thread)',
+                                      'NoteEagerRead(vaddr, size, false)')) {
+                  if (!$bufferCache.Contains($marker)) { throw "int22 eager-readback marker missing: $marker" }
+                }
+                Write-Host "Already implemented by int22 eager readbacks: $name"; $alreadyPresent++; continue
+              }
               $patchPaths.Add((Join-Path (Get-Location) "port/Source/kyty-hybrid/$name"))
             }
 
             Write-Host "Candidate patches: $($patchPaths.Count)"
             Write-Host "Deferred: $deferred; subsumed: $subsumed; already present: $alreadyPresent; Linux excluded: $excluded"
-            if ($patchPaths.Count -ne 91 -or $deferred -ne 2 -or $subsumed -ne 1 -or $alreadyPresent -ne 2 -or $excluded -ne 1) {
+            if ($patchPaths.Count -ne 90 -or $deferred -ne 2 -or $subsumed -ne 1 -or $alreadyPresent -ne 3 -or $excluded -ne 1) {
               throw 'Patch disposition counts do not match the reviewed ledger.'
             }
 
@@ -140,7 +151,7 @@ jobs:
             $tree = (git -C kyty rev-parse 'HEAD^{tree}').Trim()
             "Applied patch commits: $count" | Tee-Object -FilePath validation-logs\patch-result.txt
             "Resulting tree: $tree" | Tee-Object -FilePath validation-logs\patch-result.txt -Append
-            if ($count -ne 91) { throw "Expected 91 applied commits, got $count." }
+            if ($count -ne 90) { throw "Expected 90 applied commits, got $count." }
             git -C kyty status --short | Out-File validation-logs\kyty-status.txt
             git -C kyty format-patch --stdout dd9f9901dbafc5419a8f8e98b8bda0eb80492b2c..HEAD | Out-File -Encoding utf8 validation-logs\applied-series.patch
           }
