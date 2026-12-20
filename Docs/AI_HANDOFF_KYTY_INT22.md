@@ -271,6 +271,28 @@ Validation:
 - On a clean worktree based on the cumulative int22 snapshot with patches 0001–0002, the adapted patch passed `git apply --check` and `git am --keep-cr`.
 - No build or runtime test has been performed.
 
+
+### Patch 0015
+
+Original:
+`Source/kyty-hybrid/0015-perf-diagnostics-attribute-CP-draw-commit-to-render-.patch`
+
+**Int22 adaptation required** because the renderer's commit/encode path has been substantially refactored:
+- Adds `DrawCommitScope` and per-render-target pass totals to the int22 `CpGaps` ledger; emits `CpPass` summaries through int22's `Log::WriteToConsoleAndLog` path.
+- Replaces the two draw-commit `CpGaps::Scope` instances in `Engine::ExecuteIndirect` and `Engine::Commit`.
+- Times `RebindBuffers` and descriptor encoding at their current int22 locations. Descriptor timing is in `EncodeCommit`, filtered to graphics, rather than the old monolithic `CommitBindings`.
+- Attributes the inline graphics binding commit in `ExecutePreparedDraw`, and computes the push-constant budget / attachment signature there.
+- Preserves int22's CPU accounting fields in `CpGaps::ThreadState` and its log-routing implementation.
+
+Patch artifact commit:
+`7baa62592844f578329dc7811714db8f464616c9`
+
+Validation:
+- `git diff --check` passed.
+- On a clean worktree based on the int22 snapshot after adapted patch 0014, the patch passed `git apply --check` and `git am --keep-cr`.
+- Repeated `git apply --check` after simulating patch 0011's two `drawPrep.cpp` changes (new include and worker-priority call) also passed, confirming the patch 0015 hunks remain disjoint.
+- No build or runtime test has been performed.
+
 ## Existing workflow history
 
 Workflow:
@@ -308,4 +330,4 @@ User's gaming performance control is AstroHybrid v1.2.33. They found v1.2.34 wor
 
 ## Immediate next action
 
-Continue with patch 0015 against the cumulative int22 source state. Patches 0003–0013 still need a local sequential apply/build. Patches 0006 and 0014 have int22-specific source adaptations and have been apply-checked in isolation/cumulative snapshot worktrees; full-series validation remains outstanding. Keep the port ledger precise and do not claim a full build. Maintain this progress ledger after each meaningful result. Do not mark the port complete until the full stack applies, the resulting source builds, and runtime tests are recorded.
+Continue with patch 0016 against the cumulative int22 source state. Patches 0003–0013 still need a local sequential apply/build. Patches 0006, 0014 and 0015 have int22-specific adaptations and have passed their stated isolated/cumulative worktree apply checks; full-series validation and Windows build remain outstanding. Keep the port ledger precise and do not claim a full build. Maintain this progress ledger after each meaningful result. Do not mark the port complete until the full stack applies, the resulting source builds, and runtime tests are recorded.
