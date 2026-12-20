@@ -6,8 +6,8 @@ Subject: [PATCH] feat(hybrid): add overlay start modes and window title
 
 ---
  .../presentation/performanceOverlay.cpp       | 38 ++++++++++++++++++-
- src/graphics/presentation/window/window.cpp   |  5 +++
- 2 files changed, 41 insertions(+), 2 deletions(-)
+ src/graphics/presentation/window/window.cpp   |  6 +++++-
+ 2 files changed, 41 insertions(+), 3 deletions(-)
 
 diff --git a/src/graphics/presentation/performanceOverlay.cpp b/src/graphics/presentation/performanceOverlay.cpp
 index 3887dd1..6f70902 100644
