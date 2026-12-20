@@ -1,6 +1,6 @@
 # Kyty int22 port status
 
-Updated: 2026-12-20
+Updated: 2026-12-21
 
 ## Current status: direct-source build, not patch replay
 
