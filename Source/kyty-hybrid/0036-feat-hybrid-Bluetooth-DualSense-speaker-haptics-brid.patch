@@ -172,6 +172,13 @@ index 8f4a8b97..b8628fcd 100644
 +	    stream_slot, controller, data, frames, channels, is_float != 0, kUnityVolume,
 +	    gain * setting_scale, nullptr);
 +}
+@@ -804,2 +804,3 @@ extern "C" KYTY_GPU_EXPORT uint64_t KytyGpuQueuePadAudio(
+ 	std::lock_guard lock(g_pad_audio_mutex);
++	if (g_shutdown_requested.load(std::memory_order_acquire)) {
++		return 0;
++	}
+ 	const int controller = ResolvePadAudioController(is_speaker != 0);
+
 diff --git a/src/hybrid/kyty_gpu.def b/src/hybrid/kyty_gpu.def
 index e1004665..45dc881a 100644
 --- a/src/hybrid/kyty_gpu.def
