@@ -668,9 +668,9 @@ Current workflow behaviour:
 - Checks out the adapted patch files from the fork branch `kyty-int22-port`.
 - Checks the patch filenames against the immutable AstroHybrid v1.2.33 manifest.
 - Applies the selected patches to pinned int22 commit `dd9f9901dbafc5419a8f8e98b8bda0eb80492b2c`.
-- Excludes only Linux-specific 0068; defers Windows-relevant/blocked 0028 after verifying int22's existing DLSS/PSSR implementation.
-- Expected dispositions: 95 applied, 1 deferred, 1 Linux-specific exclusion.
-- It is **manual-dispatch only** until the full adapted series has passed local sequential validation. Do not trigger it yet.
+- Uses the updated disposition ledger: 92 candidate patches, 2 deferred (0028/0070), 1 subsumed (0072), 1 already present (0097), and 1 Linux-specific exclusion (0068).
+- Verifies int22's existing DLSS/PSSR implementation before deferring 0028/0070, and verifies the CoreBudget implementation before skipping 0097.
+- It is **manual-dispatch only** until the 92 candidate patches have passed local sequential validation. Do not trigger it yet.
 
 Historical failures:
 - Earlier int22 run #10 failed at patch 0001 because the first adaptation was malformed. Patch 0001 was subsequently corrected and locally checked.
@@ -1380,11 +1380,11 @@ These are source-level sequential hunk-context checks, not a complete local `git
 
 ### Workflow correction
 
-Commit `6b3fa17a23de908b63f5cf7a316a433f2cf96548` changes the manual workflow to report 95 applied, 1 deferred (0028), and 1 Linux-specific exclusion (0068). It verifies int22's existing DLSS/PSSR files and API before deferring 0028. The workflow remains manual-only; do not trigger it until all remaining patches have been checked cumulatively.
+Commit `6b3fa17a23de908b63f5cf7a316a433f2cf96548` was the earlier 95-patch workflow revision. It is superseded by workflow commits `a5564c186f65041bbb2ffed9d34b0162973c2e6f` and `f000c59e8e094a585a773c6e0ffa4a38557f1a2f`, which now encode 92 candidate patches and verify the added 0070/0072/0097 dispositions. The workflow remains manual-only and has not been run.
 
 ### Immediate next work
 
-Continue through every patch in numeric order and verify every file section, not just the Bridge/API files. In particular, complete the full-file checks for 0003–0012 (including memory, test and build-script files), then continue in order. Keep the cumulative int22 state and disposition ledger accurate. Do not claim completion until all 96 Windows-relevant dispositions are resolved, the 95 selected patches apply sequentially, the build succeeds, and runtime testing is performed.
+The static review continuation has reached patch 0097. The earlier full-file/cumulative checks for 0003–0013 and bridge-dependent patches 0018/0022/0023 are still outstanding, as are the sequential apply checks for the 92 candidate patches. The current runtime has no source ZIP and cannot clone GitHub due network/DNS restrictions; use a real local or cloud checkout before applying. Do not trigger the manual workflow yet. Keep the disposition ledger accurate, then record the applied commit count/tree hash, a successful Windows build, and targeted runtime tests before claiming completion.
 
 
 ### Patch 0045 — right-stick tilt strength and DualSense speaker mute
