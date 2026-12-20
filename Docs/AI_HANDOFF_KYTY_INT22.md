@@ -701,7 +701,7 @@ User's gaming performance control is AstroHybrid v1.2.33. They found v1.2.34 wor
 
 ## Immediate next action
 
-Resume the numeric sequence at patch 0041. Patch 0007 has received a static API review; patch 0008 has been reduced to its one remaining independent test guard. Patches 0001 and 0002 are locally apply-checked and re-applied sequentially against the uploaded int22 snapshot; patch 0002's corrected tree matches the previous local application. Patches 0003–0006 have been reviewed against int22 APIs and adapted where noted, but the cumulative bridge has not been locally applied or built. Do not jump ahead to patch 0029.
+Resume the numeric sequence at patch 0042. Patch 0007 has received a static API review; patch 0008 has been reduced to its one remaining independent test guard. Patches 0001 and 0002 are locally apply-checked and re-applied sequentially against the uploaded int22 snapshot; patch 0002's corrected tree matches the previous local application. Patches 0003–0006 have been reviewed against int22 APIs and adapted where noted, but the cumulative bridge has not been locally applied or built. Do not jump ahead to patch 0029.
 
 Patches 0026–0027 have adapted patch artifacts and local checks for the modified int22 source hunks, but patch 0026's two new low-latency files were not fully applied locally; neither patch has been built or runtime-tested. Patch 0028 is intentionally excluded as documented above. Patches 0003–0013 still need a local sequential apply/build, and bridge-dependent patches 0018, 0022 and 0023 still need to be tested against the cumulative adapted bridge.
 
@@ -1267,3 +1267,23 @@ If patch 0030 is reconsidered later, also harden its proposed aspect check with 
 
 No source changes or patch commit made for 0040. Pinned int22 source blob:
 `4102a957740cc42f357292a50b0391c43c3e293e`.
+
+
+### Patch 0041 — Windows hybrid builder paths containing spaces
+
+File:
+`Source/kyty-hybrid/0041-build-hybrid-handle-paths-with-spaces-in-build_kyty_.patch`
+
+- This patch modifies the hybrid Windows build helper created by patch 0003 and updated by patch 0006/0036; it is not an upstream Kyty source file.
+- The int22-era builder uses uppercase `LLVM`, not the original patch's lowercase `llvm`. Adapted the patch context to preserve `LLVM`.
+- Ninja path tokenization now handles both quoted paths and unquoted Ninja-escaped spaces (`$ `), then unescapes `$:` and `$ `. The quoted/unquoted `-I` and `-imsvc` include forms are parsed; both include classes unescape spaces and colons. Link response-file `/OUT:`, `/IMPLIB:`, `/PDB:`, and `/DEF:` values are quoted.
+- In-memory sequential apply succeeded on the generated builder: patch 0003 creates it, patch 0006 changes the source list/LLVM variable, patch 0036 adds the DualSense sources while retaining uppercase `LLVM`, and patch 0041 applies all three hunks. Locations in the cumulative file: 50, 74, 92.
+- Hunk parser: zero errors; 9 insertions / 7 deletions. No Windows build was run. Verify with a build root and output directory containing spaces, plus paths with Ninja-escaped spaces and drive-letter colons.
+
+Fix commits:
+`37efa7273cb9defca8eda735a062d04cb8636078`
+`e11412f7e07e61b9f264acf6d3ce17df81cdc8b5`
+`ef2fc1475b9afe2164aca7bcd7562759d436a66e`
+`41926f81f864286d5da52291dc2647f43b82125e`
+`5ac11408e9032b9e5b0eefc181cf536fedfcdca2`
+`03a87db997712f7d24b570f3eeceb4699fea7c26`
