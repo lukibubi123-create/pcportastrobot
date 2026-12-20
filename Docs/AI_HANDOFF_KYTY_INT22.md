@@ -1619,3 +1619,15 @@ File:
 - Hardened the hotkey: F6 is Windows-only and now reports that the environment opt-in is required instead of logging “ON” while the game-step writer is disabled. This avoids swallowing F6 on non-Windows builds and avoids a misleading toggle state.
 - The fixed step intentionally overrides any configured game-speed percentage while active. Test at sub-60 rendering rates, toggle off/on, invalid/missing env values, and verify that the game's real-time step resumes when disabled. No local cumulative apply/build or runtime test yet.
 
+
+
+### Patch 0064 — 30-Hz minimum game-step rate
+
+File:
+`Source/kyty-hybrid/0064-fix-physics-clamp-min-game-step-rate-to-30hz.patch`
+
+- Depends on the earlier `UpdateGameStep` implementation (0017–0020/0032); its source hunk follows patch 0063's `videoOut.cpp` state.
+- Corrected the original clamp order. Clamping to 30 Hz *before* dividing by `step.scale` still allowed an effective 20-Hz step at the maximum 150% slowdown, contradicting the stated 1/30-s maximum delta. The adapted expression now applies a final 30-Hz floor after speed scaling while retaining the existing 120-Hz pre-scale ceiling.
+- `std::max` is available through the existing `<algorithm>` include. No other API changes.
+- Static only; no local apply/build or gameplay test. Verify 20–28 FPS input, speed scales 25/100/150%, and interaction with the F6 fixed-step override.
+
