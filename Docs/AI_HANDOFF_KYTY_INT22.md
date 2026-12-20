@@ -514,6 +514,21 @@ Validation:
 - `git apply --check` and `git am --keep-cr` pass in a clean worktree based on patch 0001.
 - Reapplied tree hash `b5fc0cb429aa8b9fab9a015769a461a0398e2590`, matching the previously applied local patch-0002 tree exactly.
 
+
+### Patch 0003
+
+File:
+`Source/kyty-hybrid/0003-feat-hybrid-kyty_gpu.dll-bridge-for-AnyPS5-s-native-.patch`
+
+**No int22 source adaptation required so far**: the patch adds seven new files only; none of those paths exist in the int22 snapshot. The bridge references were checked against int22:
+- `Libs::InitAgcDriver_1` and `Libs::LibGen5::InitVideoOut_1` registrations exist.
+- `Loader::SymbolDatabase::FindByNid` still returns a record with `vaddr`.
+- `Graphics::Gen5Driver::Packet`, `AgcDriverSubmitDcb` and `AgcDriverSubmitAcb` match the bridge's static layout/signatures.
+
+The seven new-file hunk counts were checked against their actual added-line counts. No local `git apply`/build was performed for this 49 KB patch.
+
+Important limitation: this is explicitly milestone 1 scaffolding, not a working game bridge yet. `ApiStartGraphics`, memory registration/invalidation and submit lifecycle are `NOT_IMPLEMENTED`; the bridge binds 82 NIDs and provides ABI/load tests. The build script is a separate manual Windows tool and assumes a Visual Studio 2022 Build Tools/LLVM installation. CMake's main source glob does not include `src/hybrid`, so these files do not enter the normal emulator target automatically.
+
 ### Patch 0026
 
 Original:
@@ -611,7 +626,7 @@ User's gaming performance control is AstroHybrid v1.2.33. They found v1.2.34 wor
 
 ## Immediate next action
 
-Resume the numeric sequence at patch 0003. Patches 0001 and 0002 are locally apply-checked and re-applied sequentially against the uploaded int22 snapshot; patch 0002's corrected tree matches the previous local application. Do not jump ahead to patch 0029.
+Resume the numeric sequence at patch 0004. Patches 0001 and 0002 are locally apply-checked and re-applied sequentially against the uploaded int22 snapshot; patch 0002's corrected tree matches the previous local application. Patch 0003 is a new-files-only bridge scaffold reviewed against int22's APIs; it is not locally applied or built. Do not jump ahead to patch 0029.
 
 Patches 0026–0027 have adapted patch artifacts and local checks for the modified int22 source hunks, but patch 0026's two new low-latency files were not fully applied locally; neither patch has been built or runtime-tested. Patch 0028 is intentionally excluded as documented above. Patches 0003–0013 still need a local sequential apply/build, and bridge-dependent patches 0018, 0022 and 0023 still need to be tested against the cumulative adapted bridge.
 
