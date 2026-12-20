@@ -44,10 +44,10 @@ Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
  src/graphics/host_gpu/renderer/dlss.cpp       |   14 +-
  src/graphics/host_gpu/renderer/render.h       |    5 +
  src/graphics/host_gpu/renderer/renderDraw.cpp |   15 +-
- src/graphics/host_gpu/renderer/xess.cpp       | 1038 +++++++++++++++++
+ src/graphics/host_gpu/renderer/xess.cpp       | 1039 +++++++++++++++++
  src/graphics/host_gpu/renderer/xess.h         |   75 ++
  .../presentation/window/vulkanWindow.cpp      |   34 +
- 11 files changed, 1882 insertions(+), 6 deletions(-)
+ 11 files changed, 1883 insertions(+), 6 deletions(-)
  create mode 100644 3rdparty/xess/LICENSE.txt
  create mode 100644 3rdparty/xess/README.md
  create mode 100644 3rdparty/xess/inc/xess/xess.h
@@ -891,7 +891,7 @@ new file mode 100644
 index 00000000..04a31f29
 --- /dev/null
 +++ b/src/graphics/host_gpu/renderer/xess.cpp
-@@ -0,0 +1,1038 @@
+@@ -0,0 +1,1039 @@
 +#include "graphics/host_gpu/renderer/xess.h"
 +
 +#include "common/threads.h"
@@ -2083,7 +2083,7 @@ diff --git a/src/graphics/presentation/window/vulkanWindow.cpp b/src/graphics/pr
  	// Diagnostic only (KYTY_GPU_OP_PROFILE / KYTY_GPU_OP_COUNTERS): wraps dispatcher entries.
  	GpuOpProfiler::InstallHooks(graphic_ctx);
  	// KYTY_CP_RECORDER_VERIFY ownership hooks wrap the GpuOpProfiler's.
-@@ -2765,6 +2798,7 @@ WindowContext::~WindowContext() {
+@@ -2765,7 +2798,8 @@ WindowContext::~WindowContext() {
  	if (graphic_ctx.device != nullptr) {
  		RequireVulkanSuccess(graphic_ctx.device.waitIdle(), "wait for Vulkan device shutdown");
 +		Xess::Shutdown();
