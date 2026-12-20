@@ -44,10 +44,10 @@ Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
  src/graphics/host_gpu/renderer/dlss.cpp       |   14 +-
  src/graphics/host_gpu/renderer/render.h       |    5 +
  src/graphics/host_gpu/renderer/renderDraw.cpp |   15 +-
- src/graphics/host_gpu/renderer/xess.cpp       | 1024 +++++++++++++++++
- src/graphics/host_gpu/renderer/xess.h         |   74 ++
- .../presentation/window/vulkanWindow.cpp      |   33 +
- 11 files changed, 1866 insertions(+), 6 deletions(-)
+ src/graphics/host_gpu/renderer/xess.cpp       | 1038 +++++++++++++++++
+ src/graphics/host_gpu/renderer/xess.h         |   75 ++
+ .../presentation/window/vulkanWindow.cpp      |   34 +
+ 11 files changed, 1882 insertions(+), 6 deletions(-)
  create mode 100644 3rdparty/xess/LICENSE.txt
  create mode 100644 3rdparty/xess/README.md
  create mode 100644 3rdparty/xess/inc/xess/xess.h
@@ -1091,8 +1091,7 @@ index 00000000..04a31f29
 +	std::atomic<int>      status {0}; // 0 preparing, 1 ready, -1 failed
 +	std::thread           worker;
 +
-+	~Context() {
-+		// The worker holds a reference too: the last one may be dropped on that thread.
++	void JoinWorker() {
 +		if (worker.joinable()) {
 +			if (worker.get_id() == std::this_thread::get_id()) {
 +				worker.detach();
@@ -1100,6 +1099,10 @@ index 00000000..04a31f29
 +				worker.join();
 +			}
 +		}
++	}
++
++	~Context() {
++		JoinWorker();
 +		if (handle != nullptr && GetApi().ready) {
 +			GetApi().destroy_context(handle);
 +		}
@@ -1696,6 +1699,17 @@ index 00000000..04a31f29
 +	s.spare = std::move(context);
 +}
 +
++void Shutdown() {
++	auto& s = Get();
++	if (s.current != nullptr) s.current->JoinWorker();
++	if (s.spare != nullptr && s.spare != s.current) s.spare->JoinWorker();
++	s.current.reset();
++	s.spare.reset();
++	s.device   = VK_NULL_HANDLE;
++	s.physical = VK_NULL_HANDLE;
++	s.instance = VK_NULL_HANDLE;
++}
++
 +} // namespace Xess
 +
 +bool RenderExecutor::TryXessUpscale(CommandBuffer& buffer, PreparedBindings& pixel, ImageId output) {
@@ -1905,6 +1919,8 @@ index 00000000..04a31f29
 +
 +void OnDeviceReady(VkInstance /*instance*/, VkPhysicalDevice /*physical*/, VkDevice /*device*/) {}
 +
++void Shutdown() {}
++
 +} // namespace Xess
 +
 +bool RenderExecutor::TryXessUpscale(CommandBuffer& /*buffer*/, PreparedBindings& /*pixel*/,
@@ -1920,7 +1936,7 @@ new file mode 100644
 index 00000000..da1341f8
 --- /dev/null
 +++ b/src/graphics/host_gpu/renderer/xess.h
-@@ -0,0 +1,74 @@
+@@ -0,0 +1,75 @@
 +#ifndef EMULATOR_SRC_GRAPHICS_HOST_GPU_RENDERER_XESS_H_
 +#define EMULATOR_SRC_GRAPHICS_HOST_GPU_RENDERER_XESS_H_
 +
@@ -1991,12 +2007,12 @@ index 00000000..da1341f8
 +
 +// After device creation: creates the XeSS context and starts its pipeline build.
 +void OnDeviceReady(VkInstance instance, VkPhysicalDevice physical, VkDevice device);
++void Shutdown();
 +
 +} // namespace Libs::Graphics::Xess
 +
 +#endif // EMULATOR_SRC_GRAPHICS_HOST_GPU_RENDERER_XESS_H_
 diff --git a/src/graphics/presentation/window/vulkanWindow.cpp b/src/graphics/presentation/window/vulkanWindow.cpp
-index b781f4cd..c9d9f517 100644
 --- a/src/graphics/presentation/window/vulkanWindow.cpp
 +++ b/src/graphics/presentation/window/vulkanWindow.cpp
 @@ -34,6 +34,7 @@
@@ -2067,6 +2083,15 @@ index b781f4cd..c9d9f517 100644
  	// Diagnostic only (KYTY_GPU_OP_PROFILE / KYTY_GPU_OP_COUNTERS): wraps dispatcher entries.
  	GpuOpProfiler::InstallHooks(graphic_ctx);
  	// KYTY_CP_RECORDER_VERIFY ownership hooks wrap the GpuOpProfiler's.
+@@ -2765,6 +2798,7 @@ WindowContext::~WindowContext() {
+ 	if (graphic_ctx.device != nullptr) {
+ 		RequireVulkanSuccess(graphic_ctx.device.waitIdle(), "wait for Vulkan device shutdown");
++		Xess::Shutdown();
+ 		GpuBreadcrumbs::Shutdown(graphic_ctx);
+ 		graphic_ctx.DestroyAllocator();
+ 		graphic_ctx.device.destroy(nullptr);
+ 		graphic_ctx.device = nullptr;
+ 	}
 -- 
 2.55.0.windows.5
 
