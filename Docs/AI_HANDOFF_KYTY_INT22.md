@@ -701,7 +701,7 @@ User's gaming performance control is AstroHybrid v1.2.33. They found v1.2.34 wor
 
 ## Immediate next action
 
-Resume the numeric sequence at patch 0031. Patch 0007 has received a static API review; patch 0008 has been reduced to its one remaining independent test guard. Patches 0001 and 0002 are locally apply-checked and re-applied sequentially against the uploaded int22 snapshot; patch 0002's corrected tree matches the previous local application. Patches 0003–0006 have been reviewed against int22 APIs and adapted where noted, but the cumulative bridge has not been locally applied or built. Do not jump ahead to patch 0029.
+Resume the numeric sequence at patch 0032. Patch 0007 has received a static API review; patch 0008 has been reduced to its one remaining independent test guard. Patches 0001 and 0002 are locally apply-checked and re-applied sequentially against the uploaded int22 snapshot; patch 0002's corrected tree matches the previous local application. Patches 0003–0006 have been reviewed against int22 APIs and adapted where noted, but the cumulative bridge has not been locally applied or built. Do not jump ahead to patch 0029.
 
 Patches 0026–0027 have adapted patch artifacts and local checks for the modified int22 source hunks, but patch 0026's two new low-latency files were not fully applied locally; neither patch has been built or runtime-tested. Patch 0028 is intentionally excluded as documented above. Patches 0003–0013 still need a local sequential apply/build, and bridge-dependent patches 0018, 0022 and 0023 still need to be tested against the cumulative adapted bridge.
 
@@ -1088,3 +1088,15 @@ Do **not** include in the active int22 series:
 - The module has no explicit `slShutdown`/interposer unload or device-teardown cleanup in this patch; lifecycle/recreate testing would be required.
 
 Classification: **dependent on blocked patch 0028; excluded from active stack**. Preserve for a separate Streamline investigation. Active candidate count is now 93 (excluding 0068, 0028, 0029 and 0030).
+
+
+### Patch 0031 — frame-generation FPS overlay: dependent on patch 0030
+
+Original:
+`Source/kyty-hybrid/0031-feat-hybrid-overlay-shows-frames-on-screen-with-fram.patch`
+
+This patch adds `FrameGen::ShownPerGameFrame()` to the new `frameGen.cpp/.h` and uses it in the performance overlay. Those FrameGen files are created only by excluded patch 0030, so this patch cannot be applied independently.
+
+Additional review note: the header comment says the shown ratio returns to 1 when generation is paused/window unfocused, but the implementation only updates the EMA in `PresentEnd` and does not reset it on focus loss or inactivity. If revived, add a last-present timestamp and return 1 after an inactivity timeout (or query the runtime's active state).
+
+Classification: **dependent on excluded patch 0030; excluded from active stack**. Active candidate count is now 92 (excluding 0068 and the DLSS/Streamline chain 0028–0031).
