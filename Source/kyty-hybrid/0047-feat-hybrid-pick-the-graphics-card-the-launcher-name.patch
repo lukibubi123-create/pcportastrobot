@@ -19,7 +19,7 @@ diff --git a/src/graphics/presentation/window/vulkanWindow.cpp b/src/graphics/pr
 index 21165e69..b204619f 100644
 --- a/src/graphics/presentation/window/vulkanWindow.cpp
 +++ b/src/graphics/presentation/window/vulkanWindow.cpp
-@@ -204,1 +204,31 @@ static vk::PhysicalDevice VulkanFindPhysicalDevice(vk::Instance instance, vk::SurfaceKHR surface,
+@@ -204,1 +204,30 @@ static vk::PhysicalDevice VulkanFindPhysicalDevice(vk::Instance instance, vk::SurfaceKHR surface,
 +	} else if (const char* wanted = std::getenv("ANYPS5_GPU"); wanted != nullptr && wanted[0] != '\0') {
 +		// ANYPS5_GPU=<part of a name> (the AstroHybrid launcher's graphics card choice, pcportastrobot
 +		// #24): select devices whose name contains it, ignoring case. The launcher lists cards through
