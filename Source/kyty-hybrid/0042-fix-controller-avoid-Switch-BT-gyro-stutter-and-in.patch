@@ -482,24 +482,21 @@ index ad393f7e..84f1ad62 100644
  	PRINT_NAME();
 -	Common::LockGuard lock(g_router_mutex);
 -
++	GameController* player = nullptr;
++	{
++		Common::LockGuard lock(g_router_mutex);
  	if (const auto error = PadCheckHandle(handle); error != OK) {
  		return error;
  	}
  	if (param == nullptr) {
  		return PAD_ERROR_INVALID_ARG;
  	}
- 
-+	GameController* player = nullptr;
-+	{
-+		Common::LockGuard lock(g_router_mutex);
-+		if (const auto error = PadCheckHandle(handle); error != OK) {
-+			return error;
-+		}
 +		player = PlayerForHandle(handle);
 +	}
 +	if (player == nullptr) {
 +		return PAD_ERROR_INVALID_HANDLE;
 +	}
+ 
  	LOGF("\t large_motor = %d\n"
  	     "\t small_motor = %d\n",
  	     static_cast<int>(param->large_motor), static_cast<int>(param->small_motor));
@@ -515,25 +512,22 @@ index ad393f7e..84f1ad62 100644
  	PRINT_NAME();
 -	Common::LockGuard lock(g_router_mutex);
 -
++	GameController* player = nullptr;
++	{
++		Common::LockGuard lock(g_router_mutex);
  	if (const auto error = PadCheckHandle(handle); error != OK) {
  		return error;
  	}
  	if (param == nullptr) {
  		return PAD_ERROR_INVALID_ARG;
  	}
- 
--	PlayerForHandle(handle)->SetLightBar(param->r, param->g, param->b);
-+	GameController* player = nullptr;
-+	{
-+		Common::LockGuard lock(g_router_mutex);
-+		if (const auto error = PadCheckHandle(handle); error != OK) {
-+			return error;
-+		}
 +		player = PlayerForHandle(handle);
 +	}
 +	if (player == nullptr) {
 +		return PAD_ERROR_INVALID_HANDLE;
 +	}
+ 
+-	PlayerForHandle(handle)->SetLightBar(param->r, param->g, param->b);
 +	player->SetLightBar(param->r, param->g, param->b);
  
  	return OK;
@@ -544,24 +538,21 @@ index ad393f7e..84f1ad62 100644
  	PRINT_NAME();
 -	Common::LockGuard lock(g_router_mutex);
 -
++	GameController* player = nullptr;
++	{
++		Common::LockGuard lock(g_router_mutex);
  	if (const auto error = PadCheckHandle(handle); error != OK) {
  		return error;
  	}
  	if (param == nullptr) {
  		return PAD_ERROR_INVALID_ARG;
  	}
- 
--	return PlayerForHandle(handle)->SetTriggerEffect(*param) ? OK : PAD_ERROR_INVALID_ARG;
-+	GameController* player = nullptr;
-+	{
-+		Common::LockGuard lock(g_router_mutex);
-+		if (const auto error = PadCheckHandle(handle); error != OK) {
-+			return error;
-+		}
 +		player = PlayerForHandle(handle);
 +	}
 +	if (player == nullptr) {
 +		return PAD_ERROR_INVALID_HANDLE;
 +	}
+ 
+-	return PlayerForHandle(handle)->SetTriggerEffect(*param) ? OK : PAD_ERROR_INVALID_ARG;
 +	return player->SetTriggerEffect(*param) ? OK : PAD_ERROR_INVALID_ARG;
  }
