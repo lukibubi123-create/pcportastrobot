@@ -118,10 +118,6 @@ diff --git a/src/hybrid/kytyGpuBridge.cpp b/src/hybrid/kytyGpuBridge.cpp
 +		} else if (applied.trigger_set[trigger] != 0) {
 +			// A zero-initialized command (mode 0) clears the trigger effect.
 +			param[0] |= static_cast<uint8_t>(1u << trigger);
-+		} else if (applied.trigger_set[trigger] != 0) {
-+			// A zero-initialized command (mode 0) clears the trigger effect.
-+			param[0] |= static_cast<uint8_t>(1u << trigger);
-+		}
 +	}
 +	if (param[0] != 0) {
 +		(void)Controller::PadSetTriggerEffect(handle, reinterpret_cast<const Controller::PadTriggerEffectParam*>(param));
