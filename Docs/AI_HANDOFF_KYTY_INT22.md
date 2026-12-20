@@ -337,6 +337,26 @@ Validation:
 - The stored GitHub patch artifact was fetched back and confirmed to contain actual tabs and line breaks (no literal backslash-t or backslash-n sequences).
 - No build or runtime test has been performed. The limiter is disabled by default unless `ASTROHYBRID_FPS_LIMIT` is set.
 
+
+### Patch 0018
+
+Original:
+`Source/kyty-hybrid/0018-feat-hybrid-40-45-FPS-limits-fixed-cadence-pacing-fo.patch`
+
+**Int22 adaptation required** for the frame limiter; the bridge addition is unchanged:
+- Extends the limit choices to 30/40/45/60/120/unlimited.
+- Adds `ASTROHYBRID_FPS_PACING` (default on). Small timer overshoots (up to 1 ms) carry the previous due time forward; larger delays restart the interval from the current time to avoid catch-up bursts.
+- Adapted the `videoOut.cpp` hunk to int22's `SteadyNs()` clock and zero-argument `Flip()` path introduced by patch 0017.
+- Adds `KYTY_GPU_FULLSCREEN=1` to the hybrid renderer options. int22's `ConfigOptions` has both `fullscreen_enabled` and `hide_cursor_enabled`; F11/Alt+Enter handling remains present.
+
+Patch artifact commit:
+`5ccfb671ec98d5c167916151dc7a478c271f0c5f`
+
+Validation:
+- The adapted `videoOut.cpp` change passed `git diff --check`, `git apply --check` and `git am --keep-cr` in a clean worktree after patch 0017.
+- The bridge hunk's preimage ID `be1b565d` matches patch 0013's output; its insertion anchor is the existing renderer config block. The bridge file itself has not yet been materialized locally, so the complete two-file patch has not been locally apply-checked.
+- No build or runtime test has been performed.
+
 ## Existing workflow history
 
 Workflow:
@@ -374,4 +394,4 @@ User's gaming performance control is AstroHybrid v1.2.33. They found v1.2.34 wor
 
 ## Immediate next action
 
-Continue with patch 0018 against the cumulative int22 source state. Patches 0003–0013 still need a local sequential apply/build. Patches 0006, 0014, 0015, 0016 and 0017 have int22-specific adaptations and have passed their stated isolated/cumulative worktree apply checks; full-series validation and Windows build remain outstanding. Keep the port ledger precise and do not claim a full build. Maintain this progress ledger after each meaningful result. Do not mark the port complete until the full stack applies, the resulting source builds, and runtime tests are recorded.
+Continue with patch 0019 against the cumulative int22 source state. Patches 0003–0013 still need a local sequential apply/build. Patches 0006, 0014, 0015, 0016, 0017 and 0018 have int22-specific adaptations and have passed their stated isolated/cumulative worktree checks; patch 0018's bridge hunk is statically matched but not locally applied. Full-series validation and Windows build remain outstanding. Keep the port ledger precise and do not claim a full build. Maintain this progress ledger after each meaningful result. Do not mark the port complete until the full stack applies, the resulting source builds, and runtime tests are recorded.
