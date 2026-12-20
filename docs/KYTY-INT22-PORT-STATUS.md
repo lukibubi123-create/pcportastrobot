@@ -171,7 +171,7 @@ The 97-patch inventory remains a bookkeeping baseline, not a final acceptance de
 
 ## Live repository snapshot (verified 2026-12-20)
 
-- AstroBot work branch `pcportastrobot:kyty-int22-port`: `8ab010497f425f43270c5cc1fdf74a1c9f18a853`.
+- AstroBot code snapshot before these documentation-only audit commits: `8ab010497f425f43270c5cc1fdf74a1c9f18a853`.
 - Kyty reference branch `KytyInt22:ci/linux-release/u59-windows-20261118-int22`: `42168671fa00310c32c677072fb42dfa1b0b2cb1`.
 - The three AstroBot follow-up patch files 0098–0100 are present in the work branch. Their patch hunk counts and contents were reviewed, but full-series application/build/runtime validation remains outstanding.
 
