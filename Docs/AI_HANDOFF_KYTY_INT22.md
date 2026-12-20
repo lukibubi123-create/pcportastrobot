@@ -701,7 +701,7 @@ User's gaming performance control is AstroHybrid v1.2.33. They found v1.2.34 wor
 
 ## Immediate next action
 
-Resume the numeric sequence at patch 0026. Patch 0007 has received a static API review; patch 0008 has been reduced to its one remaining independent test guard. Patches 0001 and 0002 are locally apply-checked and re-applied sequentially against the uploaded int22 snapshot; patch 0002's corrected tree matches the previous local application. Patches 0003–0006 have been reviewed against int22 APIs and adapted where noted, but the cumulative bridge has not been locally applied or built. Do not jump ahead to patch 0029.
+Resume the numeric sequence at patch 0027. Patch 0007 has received a static API review; patch 0008 has been reduced to its one remaining independent test guard. Patches 0001 and 0002 are locally apply-checked and re-applied sequentially against the uploaded int22 snapshot; patch 0002's corrected tree matches the previous local application. Patches 0003–0006 have been reviewed against int22 APIs and adapted where noted, but the cumulative bridge has not been locally applied or built. Do not jump ahead to patch 0029.
 
 Patches 0026–0027 have adapted patch artifacts and local checks for the modified int22 source hunks, but patch 0026's two new low-latency files were not fully applied locally; neither patch has been built or runtime-tested. Patch 0028 is intentionally excluded as documented above. Patches 0003–0013 still need a local sequential apply/build, and bridge-dependent patches 0018, 0022 and 0023 still need to be tested against the cumulative adapted bridge.
 
@@ -998,3 +998,23 @@ Fix commits:
 `3464b724280cbe1d120a61f030b1a9ca1407e567`
 
 No local cumulative apply, compile, or runtime verify test has been performed. Keep the writable fast path disabled until patch 0024/0025 are built and verify-tested together.
+
+
+### Patch 0026 — NVIDIA low-latency integration
+
+File:
+`Source/kyty-hybrid/0026-feat-hybrid-opt-in-NVIDIA-low-latency-mode-through-V.patch`
+
+- Existing-file old-side contexts match pinned int22 in `videoOut.cpp`, `swapchain.cpp`, `vulkanWindow.cpp`, and `agc.cpp`. The two new `lowLatency.cpp/.h` files are included by the top-level CMake source glob for `graphics/presentation/window/*.cpp/.h`.
+- Device creation checks both `VK_NV_low_latency2` and `VK_KHR_present_id`, queries the `presentId` feature, enables it, and loads all four device entry points before activating the module.
+- The mode is opt-in: `ASTROHYBRID_LOW_LATENCY=1`; `measure` records markers/reports without driver sleep. I corrected `VkSwapchainLatencyCreateInfoNV::latencyModeEnable` to be true only for mode 1; measure mode must not enable the low-latency mode at swapchain creation. Fix commit: `3842a3d6aeae81e9532a7fdbdec38ce557cfc29f`.
+- Found malformed hunk counts in the long `Swapchain::Present` and `submit_dcb` hunks; corrected to 35/45 and 4/6. Also corrected literal tabs inside the AgcTrace/LOGF string contexts back to escaped C++ `\\t` sequences, which is required for exact matching against int22. Hunk counts now parse with zero errors.
+- Synchronization design to test: BeginPresent takes the module mutex and EndPresent releases it around vkQueuePresentKHR; the latter is called on every path from Swapchain::Present. CPU/GPU flip numbering uses separate counters; the header explicitly assumes one flip source per run. DCB accounting assumes normally one flip packet per submission.
+- Remaining review items: semaphore cleanup on device teardown is not implemented; confirm no device recreation within one process. Test swapchain recreation, device loss, CPU vs GPU flip paths, measure vs mode 1, and driver timing reports. The sleep wait is bounded to 100 ms.
+
+Fix commits:
+`07a64e13453d3d4e26202c0e6398ed179b934955`
+`7075ad13846b713df9415ff7b127facaf29ba0c6`
+`3842a3d6aeae81e9532a7fdbdec38ce557cfc29f`
+
+No local cumulative apply, Windows build, or NVIDIA runtime test has been performed.
