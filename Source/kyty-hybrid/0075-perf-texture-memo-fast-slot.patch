@@ -29,7 +29,7 @@ index 06e738e9..4b910118 100644
  TextureBindingMemo::TextureBindingMemo() = default;
  TextureBindingMemo::~TextureBindingMemo() = default;
  
-@@ -229,1 +238,3 @@ bool TextureBindingMemo::FindHint(const Key& key, uint64_t hash, uint64_t& tag) const {
+@@ -229,1 +238,4 @@ bool TextureBindingMemo::FindHint(const Key& key, uint64_t hash, uint64_t& tag) const {
 -	const auto& entry  = entries[hash % SlotCount()];
 +	const auto& entry  = entries[SlotIndex(hash)];
 +	if (entry.published_tag.load(std::memory_order_relaxed) == 0) {
