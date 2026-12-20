@@ -6,7 +6,7 @@ Updated: 2026-12-20
 
 - Repository: `lukibubi123-create/KytyInt22`
 - Branch: `ci/linux-release/u59-windows-20261118-int22`
-- Current head: `51be50fd08dbd4d5df53de49d22d9e39a5de0291`
+- Current head: `e1d9e9e83558a0d85368a16e3a98c08885269236`
 - Starting base: `85594a563b4c35b3d4f4cb05ceb828b7801d2732`
 - Patch source: `lukibubi123-create/pcportastrobot:Source/kyty-hybrid/`
 
@@ -64,6 +64,7 @@ Updated: 2026-12-20
 - `lowLatency.cpp` passed GCC and Clang C++20 syntax checks against a local minimal Vulkan API stub. This checks C++ syntax and internal signatures only; it is not a substitute for compiling against the pinned Vulkan-Headers SDK.
 - Re-fetched the committed bridge, buffer-cache and Vulkan files and ran structural assertions for callback-table bounds checks, all three terminal donation-error paths, renderer-thread rollback paths, image preservation on both writable memo-hit variants, and low-latency semaphore destruction ordering; all assertions passed.
 - Implemented the three bridge memory-notification entry points and added loader-test assertions for pre-start lifecycle rejection, invalid flags, overflowing ranges, and unmapped-range rejection after graphics startup. Re-fetched both committed files and verified the expected validation/coherence paths structurally. The Windows loader test itself has not yet been run.
+- Confirmed `RenderContext::IsMapped` requires full-range containment and `RenderContext::InvalidateMemory` waits overlapping write-backs before invalidating buffer, texture, and bindless caches. The bridge checks both committed-span and full GPU-range coverage before invoking that path.
 - Direct GitHub archive download currently fails because the container cannot resolve GitHub hostnames. Individual files remain retrievable through the GitHub connector and can be transferred into the local workspace for targeted checks.
 
 ## Required next work
