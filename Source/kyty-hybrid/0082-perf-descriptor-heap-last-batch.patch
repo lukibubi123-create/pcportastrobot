@@ -25,19 +25,13 @@ diff --git a/src/graphics/host_gpu/renderer/pipeline/descriptorHeap.cpp b/src/gr
  	if (batch.size != 0) {
  		return batch.sets[--batch.size];
  	}
-@@ -73,8 +77,12 @@ vk::DescriptorSet DescriptorHeap::Commit(vk::DescriptorSetLayout layout) {
- 		CreateDescriptorPool();
- 	}
- 
+@@ -73,2 +77,6 @@ vk::DescriptorSet DescriptorHeap::Commit(vk::DescriptorSetLayout layout) {
 +	m_last_batch = nullptr;
 +	m_last_layout = nullptr;
  	m_sets.clear();
  	auto& fresh_batch = m_sets[layout];
 +	m_last_batch = &fresh_batch;
 +	m_last_layout = layout;
- 	EXIT_IF(!Allocate(layout, fresh_batch));
- 	return fresh_batch.sets[--fresh_batch.size];
- }
 @@ -152,6 +160,10 @@ vk::DescriptorSet DescriptorHeap::Commit(vk::DescriptorSetLayout layout) {
  	m_pending_pools.emplace_back(m_current_pool, m_master_semaphore.CurrentTick());
  	CreateDescriptorPool(sizes);
