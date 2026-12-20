@@ -62,7 +62,7 @@ index 5d8208f6..e55a6dcd 100644
  		subsystems.Initialize<Config::Lifecycle>();
  		Config::Load(options);
  		subsystems.Initialize<Log::Lifecycle>();
-@@ -688,7 +715,7 @@ const KytyGpuApi g_api = {
+@@ -688,8 +715,8 @@ const KytyGpuApi g_api = {
  
  // Game code reached an export no host has bound yet: load the host, initialize Kyty, and start
  // the renderer before jumping to the export. An explicit ApiInit without ApiStartGraphics is also
