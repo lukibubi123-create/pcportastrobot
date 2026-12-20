@@ -27,8 +27,8 @@ switches, settled at 2x instead of 4x. The changed translation unit compiles
 (MSVC 14.52 /Zs, STREAMLINE branch); the engine and the game were not rebuilt
 or benchmarked here.
 ---
- src/graphics/host_gpu/renderer/frameGen.cpp | 36 +++++++++++++++++++--
- 1 file changed, 34 insertions(+), 2 deletions(-)
+ src/graphics/host_gpu/renderer/frameGen.cpp | 37 ++++++++++++++++++++--
+ 1 file changed, 35 insertions(+), 2 deletions(-)
 
 diff --git a/src/graphics/host_gpu/renderer/frameGen.cpp b/src/graphics/host_gpu/renderer/frameGen.cpp
 index 7ec3462d..1d0db8c4 100644
@@ -56,8 +56,9 @@ index 7ec3462d..1d0db8c4 100644
  void Adapt() {
  	auto&      s   = Get();
  	const auto now = NowNs();
-@@ -445,9 +451,35 @@ void Adapt() {
+@@ -445,9 +451,36 @@ void Adapt() {
  	if (s.game_fps < 1.0) {
++		s.capped_windows = 0;
  		return;
  	}
 +	// The runtime decides how many frames it actually generates. Dynamic multi-frame generation
