@@ -375,7 +375,7 @@ index b6da560a..e9b970a7 100644
  	g_state.store(State::Graphics);
  	Log(0, "start_graphics: Kyty renderer running (%lld ms)",
  	    static_cast<long long>(std::chrono::duration_cast<std::chrono::milliseconds>(
-@@ -281,11 +467,10 @@ void ApiShutdown() {
+@@ -276,11 +462,10 @@ void ApiShutdown() {
  	std::lock_guard lock(g_lifecycle);
 +	StopProxy();
 +	if (g_renderer_thread.joinable()) {
