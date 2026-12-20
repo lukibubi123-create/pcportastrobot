@@ -121,7 +121,10 @@ diff --git a/src/libs/controller.cpp b/src/libs/controller.cpp
 +			return -1;
 +		}
 +		const std::string_view v(value);
-+		if (v == "ps" || v == "ps5") {
++		if (v == "auto") {
++			return 0;
++		}
++		if (v == "ps") {
 +			return 1 + static_cast<int>(PadFamily::PlayStation);
 +		}
 +		if (v == "xbox") {
@@ -193,7 +196,9 @@ diff --git a/src/libs/controller.cpp b/src/libs/controller.cpp
 +// Caller holds g_router_mutex.
 +static bool PreferredPadConnected(PadFamily family) {
 +	return std::any_of(g_pad_players.begin(), g_pad_players.end(),
-+	                   [family](const auto& pad) { return FamilyOf(pad.first) == family; });
++	                   [family](const auto& pad) {
++		                   return pad.first != HOST_INPUT_CONTROLLER_ID && FamilyOf(pad.first) == family;
++	                   });
 +}
 +
 +// Caller holds g_router_mutex. A pad was connected or pressed.
