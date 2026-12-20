@@ -1929,3 +1929,14 @@ File:
 - Hardened the fill loop: it now stops only on the two expected pool errors and propagates any other Vulkan error through `EXIT_IF`. The original lambda silently treated every error as ordinary pool exhaustion, potentially hiding device loss/host OOM after partial success.
 - Unified-diff hunk counts checked. No local apply/build or forced pool-exhaustion/fragmentation test.
 
+
+
+### Patch 0092 — avoid RADV miscompile in PRT tiler shift selection
+
+File:
+`Source/kyty-hybrid/0092-fix-prt-tiler-radv-select.patch`
+
+- Replaces nested ternary selection of `uvec4` shift vectors with explicit early-return branches in both 2D and 3D PRT tiler shaders. Every specialization value maps to exactly the same vector as before, including the default case.
+- The patch targets a reported RADV/Mesa 26.2 miscompile of specialization-constant vector selection; `standard64_3d.inc` already uses scalar selectors on the pinned base and needs no change.
+- Static review only; run shader compilation and `GpuTilerCpuParity` on RADV plus at least one other Vulkan driver before validation.
+
