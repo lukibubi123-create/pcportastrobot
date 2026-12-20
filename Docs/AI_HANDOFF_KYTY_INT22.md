@@ -1668,3 +1668,16 @@ File:
 - Hardened the original advice. The optional `bcdedit /set hypervisorlaunchtype off` test now explicitly warns that it disables Hyper-V-dependent features (WSL2, VMs, Sandbox) and may reduce security protections, and gives the `auto` re-enable command. It is diagnostic text only; the program changes no boot settings.
 - No local apply/build or Windows VBS test yet.
 
+
+
+### Patch 0069 — Windows GPU telemetry in the performance overlay
+
+File:
+`Source/kyty-hybrid/0069-feat-hybrid-Windows-GPU-statistics-in-the-performanc.patch`
+
+- Large Windows-only feature: adds `hostGpuWindows.cpp/.h`, extends `HostStats`, samples PDH GPU engine/process/memory counters, DXGI adapter/driver data, optional Intel IGCL and D3DKMT telemetry, and ACPI thermal-zone fallback; the overlay displays the available fields.
+- int22's `common/CMakeLists.txt` uses `file(GLOB common_src CONFIGURE_DEPENDS "*.cpp" ...)`, so the new source is automatically included; no explicit CMake source-list edit is needed. The non-Windows stub for `SetHostGpuAdapter` is necessary because the renderer calls it on all platforms.
+- The Vulkan hunk follows patch 0066's `vulkanWindow.cpp` output and selects the renderer's adapter by `VkPhysicalDeviceIDProperties::deviceLUID`, avoiding laptop multi-GPU misattribution. Sampling stays on the host-stats thread, not the render thread.
+- External sources are optional/dynamically loaded; the IGCL structures use fixed layout assertions and the patch author reports testing on Intel Arc B390. This has not been independently built or verified on Intel, AMD or NVIDIA here.
+- Static review only. Before accepting, Windows-build the new source and test with/without PDH, DXGI, ControlLib and D3DKMT availability; verify LUID selection on hybrid laptops, counter instance parsing, sampler teardown, and that unsupported telemetry remains unset rather than displaying stale values.
+
