@@ -6,7 +6,7 @@ Updated: 2026-12-20
 
 - Repository: `lukibubi123-create/KytyInt22`
 - Branch: `ci/linux-release/u59-windows-20261118-int22`
-- Current head: `40ab41b2a1fd0f606f69c513aa190353ff2c3187`
+- Current head: `9ffd09ee90261e54763651a4fa355281d008cf3a`
 - Starting base: `85594a563b4c35b3d4f4cb05ceb828b7801d2732`
 - Patch source: `lukibubi123-create/pcportastrobot:Source/kyty-hybrid/`
 
@@ -100,3 +100,9 @@ The 97-patch inventory remains a bookkeeping baseline, not a final acceptance de
 - Ported patch 0086 to int22 `bindingPlan.cpp`: sampler and texture-tag vectors now retain capacity between draw preparations; every successful plan overwrites all active entries, including zeroing missed texture hints. This removes redundant initialization while preserving the failed-plan contract.
 - Ported patch 0085 to int22 `bufferCache.cpp`: both bounded buffer-GC candidate lists now use fixed 64-entry stack arrays instead of per-collection vector allocations. The dirty list is bounded by the existing retirement limit (32 or 64); async and synchronous retirement iterate only populated entries.
 - Target commit: `40ab41b2a1fd0f606f69c513aa190353ff2c3187`. Re-fetched both changed files after the branch update. Changes were checked structurally; no full int22 build or runtime test was available.
+
+
+- Ported patch 0091 to `descriptorHeap.cpp`: if a descriptor-set batch is refused with out-of-pool/fragmentation, retry one set at a time. Under `KYTY_DESCRIPTOR_FIT`, decrement per-type and set room only for each successful allocation; stop advertising remaining room after a single-set refusal. This preserves the int22 fit accounting and large-layout path. 
+- Ported patch 0092 to both PRT tiler shaders: replace specialization-constant vector ternary selection with scalar early-return selectors, avoiding the reported RADV/Mesa miscompile while preserving the shift tables.
+- Ported patch 0096: pending deferred image destruction is now accounted regardless of the pressure-GC policy when driver usage is reportable. Budget planning discounts those pending bytes only below critical pressure; at critical pressure it still plans from actual reported usage. Added unit cases for both branches in `VramBudgetTests.cpp`.
+- Target commits: `4f1c924fbcd19f97cd00e019874b24b0dc4b31a5` (0091/0092) and `9ffd09ee90261e54763651a4fa355281d008cf3a` (0096). Files were re-fetched after each update; no full int22 build or runtime test was available.
