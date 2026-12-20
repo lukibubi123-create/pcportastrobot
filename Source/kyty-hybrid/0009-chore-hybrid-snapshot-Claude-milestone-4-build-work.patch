@@ -25,12 +25,12 @@ index 5d8208f6..e55a6dcd 100644
  	return value >= 320 && value <= 7680 ? static_cast<uint32_t>(value) : fallback;
  }
  
-+uint32_t EnvironmentGiB(const char* name, uint32_t fallback) {
-+	const char* text = std::getenv(name);
-+	const long  value = text != nullptr ? std::strtol(text, nullptr, 10) : 0;
-+	return value > 0 && value <= 7680 ? static_cast<uint32_t>(value) : fallback;
-+}
-+
+ uint32_t EnvironmentGiB(const char* name, uint32_t fallback) {
+ 	const char* text = std::getenv(name);
+ 	const long  value = text != nullptr ? std::strtol(text, nullptr, 10) : 0;
+ 	return value > 0 && value <= 7680 ? static_cast<uint32_t>(value) : fallback;
+ }
+ 
 +// kyty_emulator takes these from its command line; the AstroHybrid launcher's choice matches the
 +// Kyty launcher's (Immediate presentation, Performance shader optimization, 60 Hz vblank).
 +Config::PresentMode PresentModeFromEnvironment() {
@@ -58,7 +58,7 @@ index 5d8208f6..e55a6dcd 100644
  void RendererThread() {
  	Common::InitializeThreads();
  	{
-@@ -506,6 +530,9 @@ void RendererThread() {
+@@ -482,6 +506,9 @@ void RendererThread() {
  		Config::ConfigOptions options {};
  		options.screen_width  = EnvironmentSize("KYTY_GPU_WIDTH", options.screen_width);
  		options.screen_height = EnvironmentSize("KYTY_GPU_HEIGHT", options.screen_height);
