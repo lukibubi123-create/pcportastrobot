@@ -56,7 +56,7 @@ Original file:
 Target file:
 `src/graphics/host_gpu/renderer/pipeline/textureBindingMemo.cpp`
 
-The int22 implementation has `Common::StaticOnce` initialization in `TextureBindingMemo::SlotCount()`, and already contains the final `return slots;`. The previous adapted patch was malformed: it tried to add/duplicate the return line and had a stale hunk context/line anchor, causing the int22 CI workflow to fail at patch 0001.
+The int22 implementation has `Common::StaticOnce` initialization in `TextureBindingMemo::SlotCount()`, and already contains the final `return slots;`. The previous adapted patch was malformed: it tried to add/duplicate the return line and had stale hunk context/line anchor, causing the int22 CI workflow to fail at patch 0001.
 
 A replacement patch was generated from the actual int22 ZIP source, preserving the `Common::StaticOnce` code and only changing the fallback from 4096 to 32768 when `ASTROHYBRID_OPT_1=1`. The explicit `KYTY_TEXTURE_MEMO_SLOTS` override remains higher priority. The helper is placed immediately before `SlotCount()`.
 
@@ -64,12 +64,14 @@ Local verification performed:
 - Clean source file taken from the uploaded int22 ZIP.
 - Rebuilt email patch with context from int22's actual `ReportRevalidateMismatch()` and `SlotCount()`.
 - `git apply --check /tmp/0001-int22.patch` returned `PATCH_CHECK=PASS`.
+- `git am --keep-cr /tmp/0001-int22.patch` succeeded on a clean checkout of the ZIP's embedded snapshot HEAD `c9ece9dc3faac2c1418d851c04e0655157050618`.
+- The resulting commit diff changes only the intended fallback logic and adds the environment toggle helper.
 
 The corrected patch has been written to the user's branch:
-- Commit: `5dd68e28a17661eebebf71c487bfb62d992254d6`
+- Patch commit: `5dd68e28a17661eebebf71c487bfb62d992254d6`
 - File: `Source/kyty-hybrid/0001-perf-texture-memo-ASTROHYBRID_OPT_1-raises-the-bindi.patch`
 
-Important: the branch write was performed through GitHub's file API. The corrected patch was checked locally against the ZIP source, but the complete patch series has NOT yet been applied or validated on int22. Do not claim that patch 0001 has passed a full `git am` test unless that is subsequently run.
+Important qualification: this validates patch 0001 against the source snapshot ZIP (whose file content matches the independently fetched int22 target file); it is not a full build and does not validate the remaining 95 patches. The full series has NOT yet been applied or validated on int22.
 
 ## Existing workflow history
 
