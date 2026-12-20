@@ -1496,3 +1496,16 @@ File:
 - The debug delay `KYTY_DEBUG_FAIL_BUFFER_ALLOC_AFTER` counts non-host-preferred allocation attempts, not strictly successful buffers; it is a test aid, not production behavior.
 - No int22 semantic conflict identified in the reviewed paths. Some blob preimages still require cumulative verification; no local apply/build or runtime test has been performed. Test allocation while the cache lock is already held, contention from another thread, image age/eligibility, deferred destruction, and interaction with patches 0048/0058.
 
+
+
+### Patch 0054 — learn and remove a controller gyro zero-rate bias
+
+File:
+`Source/kyty-hybrid/0054-fix-controller-remove-the-gyro-zero-rate-offset-lear.patch`
+
+- The controller hunk follows patch 0049's output (`57d6f099`); int22's controller translation unit already has the required standard headers.
+- **Found and corrected a logic bug in the original patch:** it classified a gyro as stationary when readings were merely stable relative to the first sample. A constant rotation (for example 5 deg/s) is also stable and would therefore be learned and subtracted as a zero-rate offset.
+- The adapted `gyroBias.h` now requires every gyro axis to be within `GYRO_SPREAD` of zero as well as stable relative to the window's first sample and gravity. A steady rotation above the threshold can no longer be learned as bias. The stored patch artifact's new-file hunk count and blob ID were updated.
+- Bias state is reset on active-controller changes; the filter uses smoothed acceleration and a one-second still window, then subtracts the learned offset before Mahony correction.
+- No local cumulative apply/build or physical-controller test yet. Test a stationary Switch Pro Controller with known offset, a deliberate steady yaw rotation above 1 deg/s (must not calibrate), slow movement below the documented threshold, sensor gaps, and controller disconnect/reconnect.
+
