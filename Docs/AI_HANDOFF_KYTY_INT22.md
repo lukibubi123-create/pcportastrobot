@@ -701,7 +701,7 @@ User's gaming performance control is AstroHybrid v1.2.33. They found v1.2.34 wor
 
 ## Immediate next action
 
-Resume the numeric sequence at patch 0043. Patch 0007 has received a static API review; patch 0008 has been reduced to its one remaining independent test guard. Patches 0001 and 0002 are locally apply-checked and re-applied sequentially against the uploaded int22 snapshot; patch 0002's corrected tree matches the previous local application. Patches 0003–0006 have been reviewed against int22 APIs and adapted where noted, but the cumulative bridge has not been locally applied or built. Do not jump ahead to patch 0029.
+Resume the numeric sequence at patch 0044. Patch 0007 has received a static API review; patch 0008 has been reduced to its one remaining independent test guard. Patches 0001 and 0002 are locally apply-checked and re-applied sequentially against the uploaded int22 snapshot; patch 0002's corrected tree matches the previous local application. Patches 0003–0006 have been reviewed against int22 APIs and adapted where noted, but the cumulative bridge has not been locally applied or built. Do not jump ahead to patch 0029.
 
 Patches 0026–0027 have adapted patch artifacts and local checks for the modified int22 source hunks, but patch 0026's two new low-latency files were not fully applied locally; neither patch has been built or runtime-tested. Patch 0028 is intentionally excluded as documented above. Patches 0003–0013 still need a local sequential apply/build, and bridge-dependent patches 0018, 0022 and 0023 still need to be tested against the cumulative adapted bridge.
 
@@ -1313,3 +1313,21 @@ Fix commits:
 `879642c0887b42d9ed26db59c5e6ae7edd4ffdd9`
 `bd2b84aefcce9106ef5e3c5a98f8c1e0ba4e554d`
 `8ad8ff912334b8acac9779d7722c1010ab85232a`
+
+
+### Patch 0043 — VMA sparse/ordinary image system-memory fallback
+
+File:
+`Source/kyty-hybrid/0043-fix-vma-fall-back-to-system-memory-instead-of-exitin.patch`
+
+- Both touched files apply exactly to pinned int22: `graphicContext.h` and `vma.cpp`. All 9 hunks match in-memory; hunk parser: zero errors; 125 insertions / 41 deletions.
+- Preserved int22's newer `CreateImage` retry path, including `FlushImageGraveyard()` and `ImageDestroyWorkerEnabled()`. Broadened retries from only `eErrorOutOfDeviceMemory` to out-of-device-memory, out-of-host-memory, fragmented-pool, and fragmentation results. After clearing retained images/graveyard, ordinary images may fall back to any allowed memory type when `KYTY_IMAGE_SYSMEM_FALLBACK` is enabled. Final errors now print the Vulkan result and image dimensions/format.
+- Sparse image binds now use the same memory-failure classification. Non-memory Vulkan errors still go through `RequireVulkanSuccess` (they are not silently treated as memory pressure). On memory failure, retained memory is released and allocation retried; then system-memory allocation is attempted if enabled. If no memory is available, the bind is marked failed and returns false.
+- If the initial sparse bind fails, `CreateSparseImage` destroys the unbound native sparse image, clears its state, and returns false so the caller can create an ordinary image. If a later mip bind fails, the existing sparse image keeps its currently bound levels and no further bind is attempted.
+- Added deterministic test injection: `KYTY_DEBUG_FAIL_SPARSE_ALLOC=N` and `KYTY_DEBUG_FAIL_IMAGE_ALLOC=N` fail the first N device-local allocations of the respective kind; fallback allocations with `requiredFlags=0` are not artificially failed.
+- No build/runtime test yet. Test on a constrained VRAM budget and with both debug injection variables; verify initial sparse fallback, later mip bind failure, ordinary image fallback, out-of-host-memory and fragmentation paths, `KYTY_IMAGE_SYSMEM_FALLBACK=0`, and ensure non-memory Vulkan errors still fail loudly. System-memory images may have materially slower sampling, so this is a survivability fallback, not a performance improvement.
+
+Fix commits:
+`7f9293a743aa79b940c9ffcbbfa0bd86f89bfdac`
+`5f343e0ba6b5dca02938bddaf498b0a836719dfe`
+`8e0cf43720040042efed17ddbb98e91a2e9eb041`
