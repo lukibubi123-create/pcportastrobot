@@ -68,7 +68,7 @@ index 677582ba..666efc59 100644
  	uint32_t         output_seen = 0;
  	KytyGpuPadOutput output_applied {};
  	while (!g_relay_stop.load(std::memory_order_acquire)) {
-@@ -307,6 +313,24 @@ void Relay() {
+@@ -307,7 +313,24 @@ void Relay() {
  				state.touch[i].y      = data.touch_data.touch[i].y;
  				state.touch[i].id     = data.touch_data.touch[i].id;
  			}
