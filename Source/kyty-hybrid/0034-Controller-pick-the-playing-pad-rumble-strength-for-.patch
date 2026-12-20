@@ -247,7 +247,7 @@ diff --git a/src/libs/controller.cpp b/src/libs/controller.cpp
  }
  
  void Disconnect(int id) {
-@@ -1615,3 +1783,15 @@ void Disconnect(int id) {
+@@ -1615,3 +1783,21 @@ void Disconnect(int id) {
  	std::erase_if(g_pad_players, [id](const auto& pad) { return pad.first == id; });
  	RefreshPlayers();
 +	const int mode = PadPreference();
