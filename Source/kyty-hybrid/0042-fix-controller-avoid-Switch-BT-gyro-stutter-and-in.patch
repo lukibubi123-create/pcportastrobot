@@ -170,7 +170,7 @@ index ad393f7e..84f1ad62 100644
  	}
  }
  
-@@ -516,6 +540,17 @@ static bool HostInputOnly() {
+@@ -516,6 +540,19 @@ static bool HostInputOnly() {
  	return enabled;
  }
  
