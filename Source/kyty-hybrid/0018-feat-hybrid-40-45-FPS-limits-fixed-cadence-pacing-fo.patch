@@ -53,9 +53,7 @@ diff --git a/src/graphics/presentation/videoOut.cpp b/src/graphics/presentation/
 diff --git a/src/hybrid/kytyGpuBridge.cpp b/src/hybrid/kytyGpuBridge.cpp
 --- a/src/hybrid/kytyGpuBridge.cpp
 +++ b/src/hybrid/kytyGpuBridge.cpp
-@@ -549,4 +549,11 @@ void RendererThread() {
- 		Config::ConfigOptions options {};
- 		options.screen_width  = EnvironmentSize("KYTY_GPU_WIDTH", options.screen_width);
+@@ -579,1 +579,8 @@
  		options.screen_height = EnvironmentSize("KYTY_GPU_HEIGHT", options.screen_height);
 +		// KYTY_GPU_FULLSCREEN=1: start in desktop fullscreen with the cursor hidden (F11 or Alt+Enter
 +		// still toggles it).
@@ -64,6 +62,3 @@ diff --git a/src/hybrid/kytyGpuBridge.cpp b/src/hybrid/kytyGpuBridge.cpp
 +			options.fullscreen_enabled  = true;
 +			options.hide_cursor_enabled = true;
 +		}
- 		subsystems.Initialize<Config::Lifecycle>();
--- 
-2.47.3
