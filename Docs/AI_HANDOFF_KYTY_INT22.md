@@ -1706,3 +1706,13 @@ File:
 - Hardened version attempts: async-workload context variants are now tried only when `s.async` is enabled; non-async variants remain available as fallback. This aligns context creation with the cross-family queue policy.
 - Unified-diff hunk counts were checked. No local cumulative apply/build or Intel/AMD/NVIDIA runtime test; the patch author reports Intel Arc B390 testing. Validate queue-family ownership, async opt-in, descriptor-pool behavior across FSR runtime versions, and safe shutdown.
 
+
+
+### Patch 0072 — XeSS Windows-header/runtime guard
+
+File:
+`Source/kyty-hybrid/0072-fix-xess-guard-windows.h-and-XeSS-runtime-loader-wit.patch`
+
+- **Already implemented by the earlier patch-0070 adaptation.** The `xess.cpp` header/runtime branch now requires both `defined(_WIN32)` and the XeSS SDK headers; `windows.h` and all DLL-loader code are inside that branch, while Linux and unit-test builds use stubs.
+- Patch 0072's preimage hash refers to the original unguarded 0070 file and must not be applied again. Treat it as functionally satisfied/already present and skip it in the sequential apply list.
+
