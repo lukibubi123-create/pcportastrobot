@@ -95,7 +95,7 @@ index 72f43b4a..ee300cdd 100644
  		return static_cast<vk::Result>(vmaCreateBuffer(
  		    graphics.allocator, static_cast<const VkBufferCreateInfo*>(buffer_info), &allocation_info,
  		    &native_buffer, &m_allocation, &allocation_result));
-@@ -159,6 +170,16 @@ Buffer::Buffer(GraphicContext& graphics, CommandScheduler& scheduler, MemoryUsag
+@@ -159,4 +170,14 @@ Buffer::Buffer(GraphicContext& graphics, CommandScheduler& scheduler, MemoryUsag
  		graphics.LogMemoryBudget();
  		const auto released = graphics.ReleaseRetainedMemory();
  		result              = create();
@@ -110,8 +110,6 @@ index 72f43b4a..ee300cdd 100644
 +			}
 +		}
  		bool over_budget    = false;
- 		bool system_memory  = false;
- 		if (result != vk::Result::eSuccess) {
 @@ -182,4 +203,4 @@
  			Log::WriteToConsoleAndLog(fmt::format(
 -			    "Kyty VRAM: a {}-byte buffer did not fit the memory budget; released {} retained bytes "
