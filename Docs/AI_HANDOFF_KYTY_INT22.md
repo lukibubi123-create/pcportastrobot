@@ -701,7 +701,7 @@ User's gaming performance control is AstroHybrid v1.2.33. They found v1.2.34 wor
 
 ## Immediate next action
 
-Resume the numeric sequence at patch 0044. Patch 0007 has received a static API review; patch 0008 has been reduced to its one remaining independent test guard. Patches 0001 and 0002 are locally apply-checked and re-applied sequentially against the uploaded int22 snapshot; patch 0002's corrected tree matches the previous local application. Patches 0003–0006 have been reviewed against int22 APIs and adapted where noted, but the cumulative bridge has not been locally applied or built. Do not jump ahead to patch 0029.
+Resume the numeric sequence at patch 0045. Patch 0007 has received a static API review; patch 0008 has been reduced to its one remaining independent test guard. Patches 0001 and 0002 are locally apply-checked and re-applied sequentially against the uploaded int22 snapshot; patch 0002's corrected tree matches the previous local application. Patches 0003–0006 have been reviewed against int22 APIs and adapted where noted, but the cumulative bridge has not been locally applied or built. Do not jump ahead to patch 0029.
 
 Patches 0026–0027 have adapted patch artifacts and local checks for the modified int22 source hunks, but patch 0026's two new low-latency files were not fully applied locally; neither patch has been built or runtime-tested. Patch 0028 is intentionally excluded as documented above. Patches 0003–0013 still need a local sequential apply/build, and bridge-dependent patches 0018, 0022 and 0023 still need to be tested against the cumulative adapted bridge.
 
@@ -1331,3 +1331,23 @@ Fix commits:
 `7f9293a743aa79b940c9ffcbbfa0bd86f89bfdac`
 `5f343e0ba6b5dca02938bddaf498b0a836719dfe`
 `8e0cf43720040042efed17ddbb98e91a2e9eb041`
+
+
+### Patch 0044 — hold-to-tilt on gyro-less pads
+
+File:
+`Source/kyty-hybrid/0044-fix-controller-pad-right-stick-tilt-only-while-View-.patch`
+
+- Default pad behaviour changes from press-to-toggle to hold-to-tilt: while the mapped View/Back GyroToggle button is held, the right stick emulates pitch/roll; release returns the right stick to camera control. `ASTROHYBRID_TILT_TOGGLE=1` restores the old pad toggle behaviour.
+- Keyboard GyroToggle remains a toggle; only pad control handling changes.
+- Added `Controller::SetGyroEmulation(id, enabled)`, with shared `GyroEmulationApplies` checks so physical gyro pads ignore emulation. `ToggleGyroEmulation` now uses the same eligibility check and `ApplyGyroEmulation` state transition.
+- Adapted the `controller.h` context to preserve int22's extra `bool click = true` argument on `SetTouchPad`.
+- Sequential in-memory application succeeded:
+  - `controller.cpp`: int22 -> 0007 -> 0013 -> 0023 -> 0034 -> 0042 -> 0044.
+  - `hostInput.cpp`: int22 -> 0042 -> 0044.
+  - `controller.h`: int22 -> 0034 -> 0044.
+- Hunk parser: zero errors; 52 insertions / 5 deletions. No build or gameplay test yet.
+- Test physical gyro pad (must ignore emulation), gyro-less pad hold/release, focus loss while held, disconnect while held, keyboard toggle, and `ASTROHYBRID_TILT_TOGGLE=1`. Multiple pad mappings to the same GyroToggle control should also be tested to ensure one source releasing does not cancel another still-held source.
+
+Fix commits:
+`785a82a840dc94dd48f1af5ea7457b9ab99a228c`
