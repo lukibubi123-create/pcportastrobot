@@ -9,6 +9,8 @@ Subject: [PATCH 67/67] docs(log): mention VBS/Hyper-V overhead in slow write-tra
 
 ---
 diff --git a/src/graphics/host_gpu/faultCost.cpp b/src/graphics/host_gpu/faultCost.cpp
+--- a/src/graphics/host_gpu/faultCost.cpp
++++ b/src/graphics/host_gpu/faultCost.cpp
 @@ -1159,8 +1159,17 @@ void AdvanceFrame() noexcept {
  			if (level != before) {
  				g_slow_level.store(level, std::memory_order_relaxed);
