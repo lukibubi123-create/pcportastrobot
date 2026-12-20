@@ -1,4 +1,4 @@
-name: Verify v1.2.33 Kyty patch application
+name: Verify v1.2.33 patches on Kyty int22
 
 on:
   push:
@@ -29,7 +29,7 @@ jobs:
         run: |
           set -euo pipefail
           git clone --quiet https://github.com/Jetsku/KytyPS5.git kyty
-          git -C kyty checkout --quiet 744705ee1df4b0acb1af382ff5c32ca4a20aa5f7
+          git -C kyty checkout --quiet dd9f9901dbafc5419a8f8e98b8bda0eb80492b2c
           mapfile -t all_patches < <(find "$GITHUB_WORKSPACE/astro-v1233/Source/kyty-hybrid" -maxdepth 1 -type f -name '*.patch' -printf '%f\n' | sort)
           echo "Patch files found: ${#all_patches[@]}"
           test "${#all_patches[@]}" = "97"
@@ -56,7 +56,7 @@ jobs:
           echo "Patches selected for Windows port: $applied"
           test "$applied" = "96"
           git -C kyty -c user.name="Patch verification" -c user.email="patch-verification@example.invalid" am --keep-cr "${patch_paths[@]}"
-          count=$(git -C kyty rev-list --count 744705ee1df4b0acb1af382ff5c32ca4a20aa5f7..HEAD)
+          count=$(git -C kyty rev-list --count dd9f9901dbafc5419a8f8e98b8bda0eb80492b2c..HEAD)
           tree=$(git -C kyty rev-parse 'HEAD^{tree}')
           echo "Applied patch commits: $count"
           echo "Resulting tree: $tree"
