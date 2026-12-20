@@ -51,7 +51,7 @@ index a4be81c..92735cd 100644
  #if defined(_WIN32)
  void UpdateGameStep(GameStep& step, uint64_t now, uint64_t frequency, uint32_t limit) {
  	static const bool enabled = [] {
-@@ -911,23 +912,26 @@ void UpdateGameStep(GameStep& step, uint64_t now, uint64_t frequency, uint32_t l
+@@ -911,23 +912,32 @@ void UpdateGameStep(GameStep& step, uint64_t now, uint64_t frequency, uint32_t l
  		step.us    = reinterpret_cast<uint64_t*>(addr + 16);
  		step.ready = true;
 +		if (const char* speed = std::getenv("ASTROHYBRID_GAME_SPEED_PERCENT"); speed != nullptr) {
