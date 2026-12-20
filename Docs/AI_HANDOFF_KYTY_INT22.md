@@ -1963,3 +1963,16 @@ File:
 - The switch does not change readback execution/order, the existing 256-page cap, or default behavior. It only changes which page accesses feed the existing eager-read learning mechanism.
 - Based on upstream int22 commits; unrelated diagnostics/shader changes are intentionally omitted. No local build or runtime test; verify write-then-read byte visibility, writer ordering, page cap and live switch transitions before enabling.
 
+
+
+### Patch 0095 — preserve BDA store-log entries beyond the 4096-entry prefix
+
+File:
+`Source/kyty-hybrid/0095-fix-int22-bda-store-overflow.patch`
+
+- Expands the shader-side store-log capacity from 4096 to 262144 entries, but keeps the normal settle download at a 4096-entry prefix. Only when the logged count exceeds the prefix does it lazily allocate a separate host-download buffer and copy the tail.
+- The returned store vector remains in original order (prefix then tail); `log_overflow` now counts only entries beyond the full 262144 capacity, not entries merely beyond the fast prefix. The BDA capacity is added to `CodegenFingerprint` so cached shader code cannot retain the old bound.
+- The tail copy has explicit shader-write→transfer-read and transfer-read→future-shader-access barriers, plus transfer-write→host-read visibility and a scheduler wait before invalidation/copy into the host vector. The tail region is not cleared by the initial settle; it remains available for the second copy.
+- Critical ordering invariant: `CollectBdaWrites()` is called synchronously from the BDA settle path after pending settles are processed, and no next guest dispatch may write the shared log between its count reset and `FetchBdaStoreLogTail()`. Preserve this serialization if the settle path is refactored.
+- The fault buffer grows by roughly 4 MiB; the additional tail staging buffer is allocated lazily and uses download memory. No local apply/build or >4096/overflow stress test.
+
