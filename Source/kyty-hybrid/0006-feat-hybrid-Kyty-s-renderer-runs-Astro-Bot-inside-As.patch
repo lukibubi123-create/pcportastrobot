@@ -174,7 +174,7 @@ diff --git a/src/hybrid/kytyGpuBridge.cpp b/src/hybrid/kytyGpuBridge.cpp
  	g_state.store(State::Graphics);
  	Log(0, "start_graphics: Kyty renderer running (%lld ms)",
  	    static_cast<long long>(std::chrono::duration_cast<std::chrono::milliseconds>(
-@@ -536,26 +596,34 @@ extern "C" void* KytyGpuLazyResolve(uint32_t index) {
+@@ -568,28 +628,36 @@ extern "C" void* KytyGpuLazyResolve(uint32_t index) {
 -extern "C" void* KytyGpuLazyResolve(uint32_t index) {
 -	if (index >= g_row_count) {
 -		KytyGpuUnboundNid(index);
@@ -235,7 +235,8 @@ diff --git a/src/hybrid/kytyGpuBridge.cpp b/src/hybrid/kytyGpuBridge.cpp
 +	}
 +	return g_kyty_gpu_slots[index];
 +}
-
+ 
+ extern "C" KYTY_GPU_EXPORT const KytyGpuApi* KytyGpuGetApi(uint32_t abi_version) {
 diff --git a/src/hybrid/kytyGpuNids.inc b/src/hybrid/kytyGpuNids.inc
 index d188e7f4..dfb5ab2b 100644
 --- a/src/hybrid/kytyGpuNids.inc
