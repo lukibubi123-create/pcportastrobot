@@ -1441,3 +1441,16 @@ File:
 - The patch's blob preimage `27b15abb` differs from the pristine int22 file blob `f08e36b8`; the visible hunk context matches, but cumulative application still needs verification.
 - Static review only: no local `git apply --check`/`git am`, Windows build, or constrained-VRAM runtime test. Test BDA buffers, host-cached buffers, `KYTY_HOST_BUFFER_MB` interaction, injected failures, and confirm system-memory placement is logged and functional.
 
+
+
+### Patch 0049 — launcher-controlled adaptive-trigger strength
+
+File:
+`Source/kyty-hybrid/0049-feat-controller-adaptive-trigger-strength-from-ASTRO.patch`
+
+- Fork artifact is byte-for-byte identical to the immutable AstroHybrid v1.2.33 patch.
+- The controller hunk's preimage `ee068423` is patch 0045's output; patches 0046–0048 do not touch `controller.cpp`, so the sequential file dependency is consistent.
+- int22 already includes `<algorithm>`/`<cstdlib>`, and `GetSettingScale(TriggerEffectIntensity)` feeds `SendTriggerEffect`. The new 0–100% multiplier therefore scales both resistance and vibration while retaining the existing in-game intensity cycle.
+- int22 also has `KYTY_TRIGGER_EFFECT_INTENSITY`; the two environment multipliers compose multiplicatively. A malformed non-empty `ASTROHYBRID_TRIGGER_STRENGTH` currently parses as zero (triggers off), whereas unset/empty defaults to 100. Supply a numeric value; consider hardening malformed-input handling if launcher values are not guaranteed numeric.
+- No int22 source adaptation identified. Static review only; no cumulative local apply/build or physical DualSense test. Verify 0/50/100%, hotkey cycling, and interaction with `KYTY_TRIGGER_EFFECT_INTENSITY`.
+
