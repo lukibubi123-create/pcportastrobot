@@ -1560,3 +1560,15 @@ File:
 - This requires patch 0053's `GraphicContext::relieve_memory_pressure`. The callback may return zero while the cache lock is held; in that case the allocator safely continues to its existing fallback. The callback's byte count is an estimate of retired cache images, so confirm deferred image destruction actually releases memory before the immediate retry.
 - Static adaptation only: no local cumulative apply/build or constrained-VRAM test. Test sparse mip binding, ordinary images, lock-held and lock-free callback paths, image-destroy-worker interaction, and system-memory fallback.
 
+
+
+### Patch 0059 — SPIR-V uniform-buffer-standard-layout validation
+
+File:
+`Source/kyty-hybrid/0059-fix-shader-enable-uniformBufferStandardLayout-in-spi.patch`
+
+- **Already implemented in the pinned int22 baseline; no source change is required.**
+- `pipelineCache.cpp` already includes `SpirvEmitter.h` and `ValidateShaderSpirv` already calls `SetUniformBufferStandardLayout(GetHostBufferRobustness().uniform_dword_loads_return_zero)`.
+- `vulkanCommon.cpp` already includes `SpirvEmitter.h` and `ShrinkFunctionArrays` already validates the rewritten module with the same option.
+- Applying the patch as written would duplicate existing code and its recorded preimage is not the current int22 state. Treat 0059 as functionally satisfied/already present and skip it in the sequential apply list; count it as applied in the disposition ledger. No build was run.
+
