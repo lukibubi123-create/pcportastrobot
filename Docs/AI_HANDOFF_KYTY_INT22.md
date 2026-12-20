@@ -1917,3 +1917,15 @@ File:
 - Applies the extra scale only when `is_speaker != 0`, on top of the existing SpeakerVolume setting. Vibration/haptics continue to use only `VibrationIntensity`; they are not attenuated by this variable.
 - The target bridge file is introduced by the earlier bridge scaffolding rather than present in the raw int22 branch. No local cumulative apply/build or physical DualSense speaker test.
 
+
+
+### Patch 0091 — recover descriptor allocation after fragmented/exhausted batch allocation
+
+File:
+`Source/kyty-hybrid/0091-fix-descriptor-allocation-recovery.patch`
+
+- Replaces shrinking batch sizes with a full-batch attempt followed by one-set-at-a-time filling when the driver reports `eErrorOutOfPoolMemory` or `eErrorFragmentedPool`. If no single set can be allocated, it retires the pool and retries from a fresh pool.
+- Preserves patch 0082's last-batch cache and invalidates it before the remaining `m_sets.clear()` path. The earlier second clear is removed by this recovery flow.
+- Hardened the fill loop: it now stops only on the two expected pool errors and propagates any other Vulkan error through `EXIT_IF`. The original lambda silently treated every error as ordinary pool exhaustion, potentially hiding device loss/host OOM after partial success.
+- Unified-diff hunk counts checked. No local apply/build or forced pool-exhaustion/fragmentation test.
+
