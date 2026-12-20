@@ -1,27 +1,20 @@
-From 62857bf65cb474bdbdca282aa3539817f13e0e41 Mon Sep 17 00:00:00 2001
-From: faycal <faycalelhandi9@gmail.com>
-Date: Sun, 8 Nov 2026 00:45:40 +0000
-Subject: [PATCH 14/35] perf(diagnostics): log descriptor offset reuse by bind
+From a5a893e31a3efa48b1636aa96dda5ce5d7133f09 Mon Sep 17 00:00:00 2001
+From: OpenAI <noreply@openai.com>
+Date: Sun, 20 Dec 2026 01:45:38 +0000
+Subject: [PATCH] perf(diagnostics): separate descriptor offset audit by bind
  point
 
 ---
- .../renderer/pipeline/descriptors.cpp         | 62 ++++++++++++++++---
- 1 file changed, 54 insertions(+), 8 deletions(-)
+ .../renderer/pipeline/descriptors.cpp         | 65 ++++++++++++++++++---
+ src/graphics/host_gpu/renderer/render.h       |  2 +-
+ src/graphics/host_gpu/renderer/renderDraw.cpp |  2 +-
+ 3 files changed, 57 insertions(+), 12 deletions(-)
 
 diff --git a/src/graphics/host_gpu/renderer/pipeline/descriptors.cpp b/src/graphics/host_gpu/renderer/pipeline/descriptors.cpp
-index 6fd217cc..af1556d4 100644
+index a1d4acf..3ce8d3b 100644
 --- a/src/graphics/host_gpu/renderer/pipeline/descriptors.cpp
 +++ b/src/graphics/host_gpu/renderer/pipeline/descriptors.cpp
-@@ -51,6 +51,8 @@
- #include <algorithm>
- #include <atomic>
- #include <bit>
-+#include <chrono>
-+#include <cstdio>
- #include <cstdlib>
- #include <cstring>
- #include <fmt/format.h>
-@@ -2487,7 +2489,7 @@ static void CountDescriptorPushMiss(int32_t result, std::span<const vk::WriteDes
+@@ -6233,7 +6233,7 @@ static void CountDescriptorPushMiss(int32_t result, std::span<const vk::WriteDescriptorSet
  // maxDescriptorSetStorageBuffersDynamic allows: their buffer offsets are left out of the digest,
  // their buffers and ranges are not. Push layouts cannot hold dynamic descriptors, so their counts
  // are the potential of splitting them (a pushed set and a dynamic one). Counted as
@@ -30,7 +23,7 @@ index 6fd217cc..af1556d4 100644
  static bool DescriptorOffsetAuditEnabled() {
  	static std::atomic<int64_t> enabled_once {Common::OnceUnset};
  	const auto enabled = static_cast<bool>(Common::Once(enabled_once, [] {
-@@ -2509,23 +2511,68 @@ public:
+@@ -6267,23 +6267,68 @@ public:
  
  	Result Note(uint64_t tick, vk::DescriptorSetLayout layout,
  	            std::span<const vk::WriteDescriptorSet> writes, uint32_t dynamic_limit,
@@ -103,7 +96,7 @@ index 6fd217cc..af1556d4 100644
  	struct Track {
  		uint64_t                     previous     = 0;
  		bool                         has_previous = false;
-@@ -2590,8 +2637,7 @@ private:
+@@ -6348,8 +6393,7 @@ private:
  	}
  
  	uint64_t m_tick = UINT64_MAX;
@@ -113,15 +106,59 @@ index 6fd217cc..af1556d4 100644
  };
  
  } // namespace
-@@ -2915,7 +2961,7 @@ void RenderExecutor::CommitBindings(CommandBuffer&                     buffer,
- 			    m_context.GetGraphics()
- 			        .GetPhysicalDeviceProperties()
- 			        .limits.maxDescriptorSetStorageBuffersDynamic,
--			    push);
-+			    push, pipeline_bind_point == vk::PipelineBindPoint::eGraphics);
- 			Profiler::CountFrameEvent(push ? E::DescriptorOffsetAuditPushes
- 			                               : E::DescriptorOffsetAuditSets);
- 			if (result.previous) {
+@@ -6741,7 +6785,7 @@ void RenderExecutor::EncodeCommit(Sink& sink, DrawEncode::Shadow& shadow, Comman
+ 	if (!scratch.writes.empty()) {
+ 		EXIT_IF(pipeline.descriptor_set_layout == nullptr);
+ 		if (DescriptorOffsetAuditEnabled()) [[unlikely]] {
+-			NoteDescriptorOffsetAudit(pipeline, scratch.writes);
++			NoteDescriptorOffsetAudit(pipeline, scratch.writes, point == vk::PipelineBindPoint::eGraphics);
+ 		}
+ 		if (pipeline.uses_push_descriptors) {
+ 			const CommitStats::SubScope desc_scope(CommitStats::Sub::DescPush);
+@@ -6765,7 +6809,8 @@ void RenderExecutor::EncodeCommit(Sink& sink, DrawEncode::Shadow& shadow, Comman
+ }
+ 
+ void RenderExecutor::NoteDescriptorOffsetAudit(const PipelineCache::Pipeline&          pipeline,
+-                                               std::span<const vk::WriteDescriptorSet> writes) {
++                                               std::span<const vk::WriteDescriptorSet> writes,
++                                               bool graphics) {
+ 	// Draws and dispatches are recorded under the render mutex, one at a time.
+ 	static DescriptorOffsetAudit audit;
+ 	using E           = Profiler::FrameEvent;
+@@ -6773,7 +6818,7 @@ void RenderExecutor::NoteDescriptorOffsetAudit(const PipelineCache::Pipeline&
+ 	const auto result = audit.Note(
+ 	    m_context.GetCommandScheduler().CurrentTick(), pipeline.descriptor_set_layout, writes,
+ 	    m_context.GetGraphics().GetPhysicalDeviceProperties().limits.maxDescriptorSetStorageBuffersDynamic,
+-	    push);
++	    push, graphics);
+ 	Profiler::CountFrameEvent(push ? E::DescriptorOffsetAuditPushes : E::DescriptorOffsetAuditSets);
+ 	if (result.previous) {
+ 		Profiler::CountFrameEvent(push ? E::DescriptorOffsetAuditPushRepeatsPrevious
+diff --git a/src/graphics/host_gpu/renderer/render.h b/src/graphics/host_gpu/renderer/render.h
+index 3612362..5dc9aa0 100644
+--- a/src/graphics/host_gpu/renderer/render.h
++++ b/src/graphics/host_gpu/renderer/render.h
+@@ -1297,7 +1297,7 @@ public:
+ 	                  DrawEncode::DescriptorScratch& scratch, DrawEncode::BuiltDescriptors& built);
+ 	[[nodiscard]] DrawEncode::DescriptorEnv MakeDescriptorEnv(std::span<PreparedBindings* const> stages);
+ 	void NoteDescriptorOffsetAudit(const PipelineCache::Pipeline&          pipeline,
+-	                               std::span<const vk::WriteDescriptorSet> writes);
++	                               std::span<const vk::WriteDescriptorSet> writes, bool graphics);
+ 
+ 	// Draw-prep: hands the committed draw's preparation to its program refresh (once).
+ 	[[nodiscard]] DrawPrep::PreparedDraw* TakePreparedDraw() noexcept {
+diff --git a/src/graphics/host_gpu/renderer/renderDraw.cpp b/src/graphics/host_gpu/renderer/renderDraw.cpp
+index 5524209..7c6d6c1 100644
+--- a/src/graphics/host_gpu/renderer/renderDraw.cpp
++++ b/src/graphics/host_gpu/renderer/renderDraw.cpp
+@@ -2055,7 +2055,7 @@ RenderExecutor::OffloadJob* RenderExecutor::OffloadBindings(CommandBuffer& buffe
+ 	job->known_miss = DrawEncode::FreshSkipEnabled() && job->built.fresh;
+ 	EXIT_IF(!job->scratch.writes.empty() && (!job->known_miss || pipeline.descriptor_set_layout == nullptr));
+ 	if (!job->scratch.writes.empty() && !job->verify && DrawEncode::OffsetAuditEnabled()) [[unlikely]] {
+-		NoteDescriptorOffsetAudit(pipeline, job->scratch.writes);
++		NoteDescriptorOffsetAudit(pipeline, job->scratch.writes, true);
+ 	}
+ 	job->bindless     = pipeline.uses_bindless;
+ 	job->bindless_set = pipeline.uses_bindless ? m_context.GetBindlessTable().Set() : vk::DescriptorSet {};
 -- 
-2.55.0.windows.5
-
+2.47.3
