@@ -146,7 +146,7 @@ index 051136e1..8251aac3 100644
 +			// Trim an already oversized pool even when this image is too large to keep.
 +			// Check the existing byte count before subtracting to avoid unsigned underflow.
 +			while (!m_retired_images.empty() &&
-+			       (m_retired_image_bytes > byte_limit ||
++			       (count_limit == 0 || m_retired_image_bytes > byte_limit ||
 +			        (keep && (m_retired_images.size() >= count_limit ||
 +			                  bytes > byte_limit - m_retired_image_bytes)))) {
 +				const auto oldest = m_retired_images.front();
