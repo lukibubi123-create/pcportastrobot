@@ -1750,3 +1750,14 @@ File:
 - The hint lookup rejects an odd sequence or empty published tag before packing the key, then stops at the first key-word mismatch. This avoids unnecessary key packing and atomic loads on empty/mismatching entries; the existing sequence validation protocol is retained.
 - No semantic change identified. Static review only; benchmark hit/miss ratios and verify concurrent Record/FindHint behavior in the cumulative build.
 
+
+
+### Patch 0076 — avoid locked claim attempts for ready draw-prep heads
+
+File:
+`Source/kyty-hybrid/0076-perf-draw-prep-ready-head.patch`
+
+- Adds `ClaimOrObserveHead()`: an acquire load returns immediately for `Done`/already-`Claimed` states; only a published head attempts the CAS. A failed CAS uses acquire ordering and reports the observed `Done` state when appropriate.
+- `ReadyHead()` avoids the second `HeadDone()` load when the combined operation already observed `Done`; pending work still waits through the existing completion predicate. Single-thread and concurrent ring-window tests cover all three results.
+- No race or sequence-wrap issue identified in static review: state values encode the head sequence, and the slot count is a power-of-two ring. No local apply/build or contention benchmark yet.
+
