@@ -55,7 +55,14 @@ index a4be81c..92735cd 100644
  		step.us    = reinterpret_cast<uint64_t*>(addr + 16);
  		step.ready = true;
 +		if (const char* speed = std::getenv("ASTROHYBRID_GAME_SPEED_PERCENT"); speed != nullptr) {
-+			step.scale = std::clamp(std::strtod(speed, nullptr), 25.0, 150.0) / 100.0;
++			char* end = nullptr;
++			const double percent = std::strtod(speed, &end);
++			while (*end == ' ' || *end == '\\t') ++end;
++			if (end != speed && *end == '\\0' && std::isfinite(percent)) {
++				step.scale = std::clamp(percent, 25.0, 150.0) / 100.0;
++			} else {
++				std::printf("Game speed: invalid ASTROHYBRID_GAME_SPEED_PERCENT, using 100\\n");
++			}
 +		}
  		std::printf("Game speed: frame-rate block at 0x%llx (game rate %g), real-time step on\n",
  		            static_cast<unsigned long long>(addr), *fps);
