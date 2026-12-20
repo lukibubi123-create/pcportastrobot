@@ -4,9 +4,9 @@ Date: Sun, 20 Dec 2026 02:01:21 +0000
 Subject: [PATCH] perf: add opt-in writable binding generation fast path
 
 ---
- .../host_gpu/renderer/cache/bufferCache.cpp   | 225 ++++++++++++++++++
+ .../host_gpu/renderer/cache/bufferCache.cpp   | 227 ++++++++++++++++++
  .../host_gpu/renderer/cache/bufferCache.h     |  41 ++++
- 2 files changed, 266 insertions(+)
+ 2 files changed, 268 insertions(+)
 
 diff --git a/src/graphics/host_gpu/renderer/cache/bufferCache.cpp b/src/graphics/host_gpu/renderer/cache/bufferCache.cpp
 index ba770b9..44582ae 100644
