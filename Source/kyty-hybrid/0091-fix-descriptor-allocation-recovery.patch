@@ -1,75 +1,48 @@
 From: AstroHybrid contributors <noreply@localhost>
 Subject: [PATCH] Backport Kyty descriptor allocation recovery
 
-Adapt upstream 7eded28c58a195f5bbeb8b5133c4a39a67152511 to retain AstroHybrid's last-batch cache.
+Retry failed descriptor-set batches one set at a time while preserving int22 DescriptorFit room accounting and the 0082 last-batch cache.
 
 diff --git a/src/graphics/host_gpu/renderer/pipeline/descriptorHeap.cpp b/src/graphics/host_gpu/renderer/pipeline/descriptorHeap.cpp
 --- a/src/graphics/host_gpu/renderer/pipeline/descriptorHeap.cpp
 +++ b/src/graphics/host_gpu/renderer/pipeline/descriptorHeap.cpp
-@@ -63,7 +63,39 @@ vk::DescriptorSet DescriptorHeap::Commit(vk::DescriptorSetLayout layout) {
- 	if (batch.size != 0) {
- 		return batch.sets[--batch.size];
- 	}
--	if (Allocate(layout, batch)) {
-+
-+	std::array<vk::DescriptorSetLayout, DescriptorSetBatch> layouts;
-+	layouts.fill(layout);
-+	vk::DescriptorSetAllocateInfo allocate {};
-+	allocate.descriptorPool     = m_current_pool;
-+	allocate.descriptorSetCount = DescriptorSetBatch;
-+	allocate.pSetLayouts        = layouts.data();
-+	const auto result = m_graphics.device.allocateDescriptorSets(&allocate, batch.sets.data());
-+	if (result == vk::Result::eSuccess) {
-+		batch.size = DescriptorSetBatch;
-+		return batch.sets[--batch.size];
-+	}
-+	EXIT_IF(result != vk::Result::eErrorOutOfPoolMemory &&
-+	        result != vk::Result::eErrorFragmentedPool);
-+
-+	// A failed multi-set allocation can leave a pool unable to allocate even one set until it is
-+	// reset, so the rest of this pool and a fresh one are filled one set per call.
-+	const auto fill = [&](Batch& target) {
-+		while (target.size < DescriptorSetBatch) {
-+			const auto fill_result =
-+			    m_graphics.device.allocateDescriptorSets(&allocate, &target.sets[target.size]);
-+			if (fill_result == vk::Result::eSuccess) {
-+				target.size++;
-+				continue;
-+			}
-+			EXIT_IF(fill_result != vk::Result::eErrorOutOfPoolMemory &&
-+			        fill_result != vk::Result::eErrorFragmentedPool);
-+			break;
-+		}
-+		return target.size != 0;
-+	};
-+	allocate.descriptorSetCount = 1;
-+	if (fill(batch)) {
- 		return batch.sets[--batch.size];
- 	}
- 
-@@ -81,37 +107,14 @@ vk::DescriptorSet DescriptorHeap::Commit(vk::DescriptorSetLayout layout) {
- 	}
- 
- 	m_last_batch = nullptr;
- 	m_last_layout = nullptr;
- 	m_sets.clear();
--	auto& fresh_batch = m_sets[layout];
--	m_last_batch = &fresh_batch;
--	m_last_layout = layout;
--	EXIT_IF(!Allocate(layout, fresh_batch));
--	return fresh_batch.sets[--fresh_batch.size];
--}
--
+@@ -178,53 +178,84 @@ bool DescriptorHeap::Allocate(vk::DescriptorSetLayout layout, Batch& batch) {
 -bool DescriptorHeap::Allocate(vk::DescriptorSetLayout layout, Batch& batch) {
 -	std::array<vk::DescriptorSetLayout, DescriptorSetBatch> layouts;
 -	layouts.fill(layout);
 -
 -	vk::DescriptorSetAllocateInfo allocate {};
-+	auto& fresh_batch       = m_sets[layout];
-+	m_last_batch = &fresh_batch;
-+	m_last_layout = layout;
- 	allocate.descriptorPool = m_current_pool;
+-	allocate.descriptorPool = m_current_pool;
 -	allocate.pSetLayouts    = layouts.data();
+-
+-	if (DescriptorFitEnabled()) {
+-		// Only the sets the pool has room for; a refusal anyway retires the pool (no retry).
+-		const auto& needs = LayoutSizes(layout);
+-		uint32_t    count = std::min(DescriptorSetBatch, m_free_sets);
+-		for (const auto& needed: needs) {
+-			const auto* free = FindSize(m_free, needed.type);
+-			count = std::min(count, free == nullptr ? 0u : free->descriptorCount / needed.descriptorCount);
+-		}
+-		if (count == 0) {
+-			return false;
+-		}
+-		allocate.descriptorSetCount = count;
+-		const auto result = m_graphics.device.allocateDescriptorSets(&allocate, batch.sets.data());
+-		if (result != vk::Result::eSuccess) {
+-			EXIT_IF(result != vk::Result::eErrorOutOfPoolMemory &&
+-			        result != vk::Result::eErrorFragmentedPool);
+-			m_free_sets = 0;
+-			return false;
+-		}
+-		m_free_sets -= count;
+-		for (const auto& needed: needs) {
+-			if (auto* free = FindSize(m_free, needed.type); free != nullptr) {
+-				free->descriptorCount -= needed.descriptorCount * count;
+-			}
+-		}
+-		batch.size = count;
+-		return true;
+-	}
 -
 -	for (;;) {
 -		allocate.descriptorSetCount = batch.allocation;
@@ -85,26 +58,91 @@ diff --git a/src/graphics/host_gpu/renderer/pipeline/descriptorHeap.cpp b/src/gr
 -		}
 -		batch.allocation /= 2;
 -	}
-+	EXIT_IF(!fill(fresh_batch));
-+	return fresh_batch.sets[--fresh_batch.size];
- }
- 
- void DescriptorHeap::CreateDescriptorPool() {
-diff --git a/src/graphics/host_gpu/renderer/pipeline/descriptorHeap.h b/src/graphics/host_gpu/renderer/pipeline/descriptorHeap.h
---- a/src/graphics/host_gpu/renderer/pipeline/descriptorHeap.h
-+++ b/src/graphics/host_gpu/renderer/pipeline/descriptorHeap.h
-@@ -26,12 +26,10 @@ class DescriptorHeap {
- 
- 	struct Batch {
- 		std::array<vk::DescriptorSet, DescriptorSetBatch> sets {};
--		uint32_t                                          size       = 0;
--		uint32_t                                          allocation = DescriptorSetBatch;
-+		uint32_t                                          size = 0;
- 	};
- 
--	[[nodiscard]] bool Allocate(vk::DescriptorSetLayout layout, Batch& batch);
--	void               CreateDescriptorPool();
-+	void CreateDescriptorPool();
- 
- 	GraphicContext&                                     m_graphics;
- 	MasterSemaphore&                                    m_master_semaphore;
+-}
+-
++bool DescriptorHeap::Allocate(vk::DescriptorSetLayout layout, Batch& batch) {
++	std::array<vk::DescriptorSetLayout, DescriptorSetBatch> layouts;
++	layouts.fill(layout);
++
++	vk::DescriptorSetAllocateInfo allocate {};
++	allocate.descriptorPool = m_current_pool;
++	allocate.pSetLayouts    = layouts.data();
++
++	if (DescriptorFitEnabled()) {
++		// Only the sets the pool has room for; a refusal anyway retires the pool (no retry).
++		const auto& needs = LayoutSizes(layout);
++		uint32_t    count = std::min(DescriptorSetBatch, m_free_sets);
++		for (const auto& needed: needs) {
++			const auto* free = FindSize(m_free, needed.type);
++			count = std::min(count, free == nullptr ? 0u : free->descriptorCount / needed.descriptorCount);
++		}
++		if (count == 0) {
++			return false;
++		}
++		allocate.descriptorSetCount = count;
++		const auto result = m_graphics.device.allocateDescriptorSets(&allocate, batch.sets.data());
++		if (result == vk::Result::eSuccess) {
++			m_free_sets -= count;
++			for (const auto& needed: needs) {
++				if (auto* free = FindSize(m_free, needed.type); free != nullptr) {
++					free->descriptorCount -= needed.descriptorCount * count;
++				}
++			}
++			batch.size = count;
++			return true;
++		}
++		EXIT_IF(result != vk::Result::eErrorOutOfPoolMemory &&
++		        result != vk::Result::eErrorFragmentedPool);
++
++		// A failed batch may still leave room for individual sets. Track each successful set.
++		allocate.descriptorSetCount = 1;
++		batch.size = 0;
++		while (batch.size < count) {
++			const auto fill_result =
++			    m_graphics.device.allocateDescriptorSets(&allocate, &batch.sets[batch.size]);
++			if (fill_result == vk::Result::eSuccess) {
++				batch.size++;
++				m_free_sets--;
++				for (const auto& needed: needs) {
++					if (auto* free = FindSize(m_free, needed.type); free != nullptr) {
++						free->descriptorCount -= needed.descriptorCount;
++					}
++				}
++				continue;
++			}
++			EXIT_IF(fill_result != vk::Result::eErrorOutOfPoolMemory &&
++			        fill_result != vk::Result::eErrorFragmentedPool);
++			m_free_sets = 0;
++			break;
++		}
++		return batch.size != 0;
++	}
++
++	allocate.descriptorSetCount = batch.allocation;
++	const auto result = m_graphics.device.allocateDescriptorSets(&allocate, batch.sets.data());
++	if (result == vk::Result::eSuccess) {
++		batch.size = batch.allocation;
++		return true;
++	}
++	EXIT_IF(result != vk::Result::eErrorOutOfPoolMemory &&
++	        result != vk::Result::eErrorFragmentedPool);
++
++	// Retry one set at a time: a pool may reject a batch while still accepting individual sets.
++	allocate.descriptorSetCount = 1;
++	batch.size = 0;
++	while (batch.size < DescriptorSetBatch) {
++		const auto fill_result =
++		    m_graphics.device.allocateDescriptorSets(&allocate, &batch.sets[batch.size]);
++		if (fill_result == vk::Result::eSuccess) {
++			batch.size++;
++			continue;
++		}
++		EXIT_IF(fill_result != vk::Result::eErrorOutOfPoolMemory &&
++		        fill_result != vk::Result::eErrorFragmentedPool);
++		break;
++	}
++	return batch.size != 0;
++}
++
+-- 
+2.55.0.windows.5
