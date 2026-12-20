@@ -701,7 +701,7 @@ User's gaming performance control is AstroHybrid v1.2.33. They found v1.2.34 wor
 
 ## Immediate next action
 
-Resume the numeric sequence at patch 0039. Patch 0007 has received a static API review; patch 0008 has been reduced to its one remaining independent test guard. Patches 0001 and 0002 are locally apply-checked and re-applied sequentially against the uploaded int22 snapshot; patch 0002's corrected tree matches the previous local application. Patches 0003–0006 have been reviewed against int22 APIs and adapted where noted, but the cumulative bridge has not been locally applied or built. Do not jump ahead to patch 0029.
+Resume the numeric sequence at patch 0040. Patch 0007 has received a static API review; patch 0008 has been reduced to its one remaining independent test guard. Patches 0001 and 0002 are locally apply-checked and re-applied sequentially against the uploaded int22 snapshot; patch 0002's corrected tree matches the previous local application. Patches 0003–0006 have been reviewed against int22 APIs and adapted where noted, but the cumulative bridge has not been locally applied or built. Do not jump ahead to patch 0029.
 
 Patches 0026–0027 have adapted patch artifacts and local checks for the modified int22 source hunks, but patch 0026's two new low-latency files were not fully applied locally; neither patch has been built or runtime-tested. Patch 0028 is intentionally excluded as documented above. Patches 0003–0013 still need a local sequential apply/build, and bridge-dependent patches 0018, 0022 and 0023 still need to be tested against the cumulative adapted bridge.
 
@@ -1233,3 +1233,19 @@ File:
 Fix commits:
 `0c3ba284982034325c84d2e6a68f42380d2048e2`
 `2649c38b5f6c336f1ce55d8dc7ede1181791bf5b`
+
+
+### Patch 0039 — dynamically resolve optional GetProcessDefaultCpuSets
+
+File:
+`Source/kyty-hybrid/0039-fix-wine-resolve-optional-CPU-set-API-dynamically.patch`
+
+- Windows-only compatibility fix; not Linux-specific and remains in scope.
+- Replaces the direct import of `GetProcessDefaultCpuSets` with a cached `GetProcAddress` lookup from `kernel32.dll`. If the export is unavailable (older Windows/Wine/Proton), the helper returns an empty CPU-set list rather than requiring the import at process load.
+- The function pointer typedef matches the Win32 signature: `BOOL (WINAPI*)(HANDLE, PULONG, ULONG, PULONG)`.
+- Exact-context in-memory application succeeded against pinned int22 `src/common/cpuPlacement.cpp`; hunk parser: zero errors; 8 insertions / 2 deletions.
+- Compatibility caveat: an empty result now means either no process-default CPU sets or the API is unavailable. The caller treats both as empty; on a runtime missing the export, detection of an external Process Lasso CPU-set rule is therefore unavailable. Verify that this does not cause the emulator to override an externally configured CPU-set policy. The direct `SetProcessDefaultCpuSets` calls remain in the file and must also be checked on the actual Wine/Windows versions being targeted.
+- No build or Wine/Proton runtime test yet.
+
+No patch-file rewrite was needed. Validation base:
+`2f6ad0e0fbbafdec75d34a4d04e281ff835adfbe`
