@@ -22,3 +22,5 @@ Re-run validation after anchoring ABI 1.4 hunk context.
 Re-run validation after correcting ABI 1.4 hunk counts.
 
 Bundled apply pass after ABI 1.4 hunk count correction.
+
+Rerun after correcting actual disposition totals (80 candidates, 4 present).
