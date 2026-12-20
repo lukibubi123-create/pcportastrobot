@@ -544,6 +544,36 @@ This is milestone 2a only: it starts the renderer thread/window and shuts it dow
 
 No local apply/build or runtime test was performed for this patch.
 
+
+### Patch 0005
+
+File:
+`Source/kyty-hybrid/0005-feat-hybrid-lazy-start-direct-memory-exports-and-GPU.patch`
+
+int22 compatibility review:
+- The 13 `libkernel.prx` NIDs in the patch match int22's `InitLibKernel_1_Mem` registrations in `src/libs/libKernel.cpp`.
+- `InitLibKernel_1_Mem` exists in int22.
+- The event-queue APIs used by the proxy exist: create/add-user/wait/trigger/delete queue; `KernelEvent` exposes filter/ident/data.
+- `AgcDriverAddEqEvent`, `AgcDriverDeleteEqEvent`, and `VideoOutAddFlipEvent` exist with compatible declarations.
+- The two additional Agc NIDs are present in int22's HLE registrations.
+
+Port hardening applied in commit `b13b16aef95d322c43e3f24ec7d19f8f1cc0c176`:
+- Host callback ABI 1.0 structs are accepted when their size reaches the old-field boundary; the struct is zeroed and copied only up to the supplied size, leaving the new ABI 1.1 `donate_guest_range` callback null for older hosts.
+- Screen dimensions retain the 320-pixel minimum; guest GiB parsing uses a separate helper.
+- Renderer start rejects a still-joinable thread; timeout/start-proxy failure moves state to Stopped.
+- Proxy queue creation now cleans up on failure; shutdown stops/joins the pump and deletes its queue before asking SDL to close the renderer.
+- Shutdown posts the SDL quit event whenever the renderer thread is joinable, not only when state already reached Graphics.
+- The lazy resolver now starts graphics when the bridge was explicitly initialized but not yet started, and refuses to jump to a Kyty export unless the final state is Graphics.
+
+Patch integrity: all 27 hunk counts in the adapted mail patch were recalculated and checked; current file length is 49,376 bytes. An intermediate commit `38cb9d4` briefly wrote a truncated patch due to a hunk-rewriter bug; the next commit `b13b16a` restored the complete upstream patch and applied the adaptations. The current branch file is full.
+
+Remaining risks / validation:
+- No local cumulative apply, Windows build, or runtime test has been performed for patches 0003–0005.
+- Direct-memory NIDs are still marked `KYTY_GPU_BINDING_KYTY` (not ABI-verified); the NID-to-HLE registration match is confirmed, but argument/return ABI still needs tests.
+- Event proxy add/delete behavior and shutdown races have not been exercised. The bridge only imports VideoOutAddFlipEvent; it does not import a VideoOutDeleteFlipEvent NID.
+- The host API's memory-registration functions remain separate from the direct-memory NID exports; do not assume all host memory adapter paths are implemented.
+- The 120-second startup timeout still relies on the host calling ApiShutdown to signal and join a renderer thread that may be stuck before SDL initialization.
+
 ### Patch 0026
 
 Original:
@@ -641,7 +671,7 @@ User's gaming performance control is AstroHybrid v1.2.33. They found v1.2.34 wor
 
 ## Immediate next action
 
-Resume the numeric sequence at patch 0005. Patches 0001 and 0002 are locally apply-checked and re-applied sequentially against the uploaded int22 snapshot; patch 0002's corrected tree matches the previous local application. Patch 0003 is a new-files-only bridge scaffold reviewed against int22's APIs; patch 0004's renderer-thread lifecycle calls match int22, but neither patch has been locally applied/built as a cumulative bridge. Do not jump ahead to patch 0029.
+Resume the numeric sequence at patch 0006. Patches 0001 and 0002 are locally apply-checked and re-applied sequentially against the uploaded int22 snapshot; patch 0002's corrected tree matches the previous local application. Patches 0003–0005 have been reviewed against int22 APIs and adapted where noted, but the cumulative bridge has not been locally applied or built. Do not jump ahead to patch 0029.
 
 Patches 0026–0027 have adapted patch artifacts and local checks for the modified int22 source hunks, but patch 0026's two new low-latency files were not fully applied locally; neither patch has been built or runtime-tested. Patch 0028 is intentionally excluded as documented above. Patches 0003–0013 still need a local sequential apply/build, and bridge-dependent patches 0018, 0022 and 0023 still need to be tested against the cumulative adapted bridge.
 
