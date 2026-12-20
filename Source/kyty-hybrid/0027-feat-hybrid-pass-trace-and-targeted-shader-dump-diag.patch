@@ -1,31 +1,23 @@
-From 970e98d1a495cea8b2e06401dd402516f0c02573 Mon Sep 17 00:00:00 2001
-From: faycal <faycalelhandi9@gmail.com>
-Date: Thu, 12 Nov 2026 20:37:38 +0000
-Subject: [PATCH 27/35] feat(hybrid): pass trace and targeted shader dump
- diagnostics
+From 6b52e61fe28a561fbfa83129f9d909e203014e2f Mon Sep 17 00:00:00 2001
+From: OpenAI <noreply@openai.com>
+Date: Sun, 20 Dec 2026 02:14:35 +0000
+Subject: [PATCH] feat(hybrid): add pass trace diagnostics for int22
 
-ASTROHYBRID_PASS_TRACE=<s> traces three frames of draws and dispatches
-(shader hashes, bound images, render targets); ASTROHYBRID_PASS_TRACE_CB
-adds one shader's buffer words; ASTROHYBRID_SHADER_DUMP writes the guest
-code and RDNA2 disassembly of listed shaders. All off by default.
-
-Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
 ---
- src/graphics/host_gpu/renderer/passTrace.h    | 83 +++++++++++++++++++
- .../renderer/pipeline/descriptors.cpp         | 70 ++++++++++++++++
+ src/graphics/host_gpu/renderer/passTrace.h    | 88 +++++++++++++++++++
+ .../renderer/pipeline/descriptors.cpp         | 70 +++++++++++++++
  .../host_gpu/renderer/pipeline/descriptors.h  |  5 ++
- .../renderer/pipeline/pipelineCache.cpp       | 50 ++++++++++-
  .../host_gpu/renderer/renderCompute.cpp       |  9 ++
  src/graphics/presentation/videoOut.cpp        |  2 +
- 6 files changed, 217 insertions(+), 2 deletions(-)
+ 5 files changed, 174 insertions(+)
  create mode 100644 src/graphics/host_gpu/renderer/passTrace.h
 
 diff --git a/src/graphics/host_gpu/renderer/passTrace.h b/src/graphics/host_gpu/renderer/passTrace.h
 new file mode 100644
-index 00000000..d7ce291f
+index 0000000..fee8fff
 --- /dev/null
 +++ b/src/graphics/host_gpu/renderer/passTrace.h
-@@ -0,0 +1,83 @@
+@@ -0,0 +1,88 @@
 +#ifndef EMULATOR_SRC_GRAPHICS_HOST_GPU_RENDERER_PASSTRACE_H_
 +#define EMULATOR_SRC_GRAPHICS_HOST_GPU_RENDERER_PASSTRACE_H_
 +
@@ -44,7 +36,7 @@ index 00000000..d7ce291f
 +namespace Libs::Graphics::PassTrace {
 +
 +namespace Detail {
-+inline std::atomic<int> g_state {0}; // 0 unset, 1 waiting, 2 tracing, 3 done / off
++inline std::atomic<int> g_state {0}; // 0 unset, 1 waiting, 2 tracing, 3 done / off, 4 starting
 +inline std::atomic<int64_t> g_start_ns {0};
 +inline std::atomic<uint32_t> g_flips {0};
 +inline std::atomic<uint64_t> g_seq {0};
@@ -62,12 +54,12 @@ index 00000000..d7ce291f
 +	if (state == 2) {
 +		return true;
 +	}
-+	if (state == 3) {
++	if (state == 3 || state == 4) {
 +		return false;
 +	}
 +	if (state == 0) {
 +		const char* value = std::getenv("ASTROHYBRID_PASS_TRACE");
-+		if (value == nullptr || value[0] == '\0' || value[0] == '0') {
++		if (value == nullptr || value[0] == '\\0' || value[0] == '0') {
 +			g_state.store(3, std::memory_order_relaxed);
 +			return false;
 +		}
@@ -88,13 +80,18 @@ index 00000000..d7ce291f
 +		state = g_state.load(std::memory_order_relaxed);
 +	}
 +	if (state == 1 && NowNs() >= g_start_ns.load(std::memory_order_relaxed)) {
-+		g_state.store(2, std::memory_order_relaxed);
-+		std::printf("PassTrace flip start\n");
-+		return;
++		int expected = 1;
++		if (g_state.compare_exchange_strong(expected, 4, std::memory_order_relaxed)) {
++			g_flips.store(1, std::memory_order_relaxed);
++			g_state.store(2, std::memory_order_relaxed);
++			std::printf("PassTrace flip start (1/3)\\n");
++			return;
++		}
++		state = expected;
 +	}
 +	if (state == 2) {
 +		const auto flips = g_flips.fetch_add(1, std::memory_order_relaxed) + 1;
-+		std::printf("PassTrace flip %u\n", flips);
++		std::printf("PassTrace flip %u\\n", flips);
 +		if (flips >= 3) {
 +			g_state.store(3, std::memory_order_relaxed);
 +			std::fflush(stdout);
@@ -110,10 +107,10 @@ index 00000000..d7ce291f
 +
 +#endif // EMULATOR_SRC_GRAPHICS_HOST_GPU_RENDERER_PASSTRACE_H_
 diff --git a/src/graphics/host_gpu/renderer/pipeline/descriptors.cpp b/src/graphics/host_gpu/renderer/pipeline/descriptors.cpp
-index 089d4522..1115eb46 100644
+index 14c9fae..829a3d1 100644
 --- a/src/graphics/host_gpu/renderer/pipeline/descriptors.cpp
 +++ b/src/graphics/host_gpu/renderer/pipeline/descriptors.cpp
-@@ -24,6 +24,7 @@
+@@ -26,6 +26,7 @@
  #include "graphics/host_gpu/graphicContext.h"
  #include "graphics/host_gpu/hostMemory.h"
  #include "graphics/host_gpu/renderer/colorRenderTarget.h"
@@ -121,9 +118,9 @@ index 089d4522..1115eb46 100644
  #include "graphics/host_gpu/renderer/cache/bufferLookupStats.h"
  #include "graphics/host_gpu/renderer/cpCommit.h"
  #include "graphics/host_gpu/renderer/debug.h"
-@@ -2075,6 +2076,72 @@ static const std::vector<GuestRange>* ResolveWrittenRanges(RenderContext&
- 	return narrowed ? &scratch.ranges : nullptr;
- }
+@@ -5491,6 +5492,72 @@ void Note(State& s) {
+ 
+ static Live::Switch g_rebind_lean("KYTY_REBIND_LEAN", Live::ParseDefaultOff);
  
 +void TracePass(TextureCache& cache, const char* kind, std::span<PreparedBindings* const> stages,
 +               std::span<const RenderColorInfo> colors) {
@@ -153,8 +150,7 @@ index 089d4522..1115eb46 100644
 +		              static_cast<unsigned long long>(program.shader_hash));
 +		line += part;
 +		for (const auto& binding: stage->images) {
-+			image_text(binding.desc.type == TextureCache::BindingType::Storage ? 'S' : 'T',
-+			           binding.image_id);
++			image_text(binding.desc.type == TextureCache::BindingType::Storage ? 'S' : 'T',\n+			           binding.image_id);
 +		}
 +		// ASTROHYBRID_PASS_TRACE_CB=<hex hash>: that shader's buffers, first 24 dwords each.
 +		static const uint64_t cb_hash = [] {
@@ -188,13 +184,13 @@ index 089d4522..1115eb46 100644
 +			image_text('C', color.image_id);
 +		}
 +	}
-+	std::printf("%s\n", line.c_str());
++	std::printf("%s\\n", line.c_str());
 +}
 +
  void RenderExecutor::RebindBuffers(PreparedBindings& prepared) {
  	KYTY_PROFILER_FUNCTION();
  	auto* pass = CpGaps::CurrentDrawPassSample();
-@@ -2416,6 +2483,9 @@ void RenderExecutor::PrepareGraphicsBindings(std::span<PreparedBindings* const>
+@@ -6160,6 +6227,9 @@ void RenderExecutor::PrepareGraphicsBindings(std::span<PreparedBindings* const>
  			BindRenderTarget(target.image_id);
  		}
  	}
@@ -205,10 +201,10 @@ index 089d4522..1115eb46 100644
  	CommitStats::Mark(CommitStats::Phase::RebindImages);
  	// Discovery can read back PS5 metadata and submit the scheduler. Reserve draw buffers only
 diff --git a/src/graphics/host_gpu/renderer/pipeline/descriptors.h b/src/graphics/host_gpu/renderer/pipeline/descriptors.h
-index a84b52f5..810269d2 100644
+index 51e43a4..754c66a 100644
 --- a/src/graphics/host_gpu/renderer/pipeline/descriptors.h
 +++ b/src/graphics/host_gpu/renderer/pipeline/descriptors.h
-@@ -146,6 +146,11 @@ bool ValidateStorageTexture(const ShaderRecompiler::IR::ImageResource& resource,
+@@ -170,6 +170,11 @@ bool ValidateStorageTexture(const ShaderRecompiler::IR::ImageResource& resource,
                              const ShaderTextureResource& descriptor, uint64_t size,
                              bool fatal = true);
  
@@ -218,88 +214,11 @@ index a84b52f5..810269d2 100644
 +               std::span<const RenderColorInfo> colors);
 +
  } // namespace Libs::Graphics
- 
- #endif // EMULATOR_SRC_GRAPHICS_HOST_GPU_RENDERER_DESCRIPTORS_H_
-diff --git a/src/graphics/host_gpu/renderer/pipeline/pipelineCache.cpp b/src/graphics/host_gpu/renderer/pipeline/pipelineCache.cpp
-index 9f87d1cc..e1cf54f2 100644
---- a/src/graphics/host_gpu/renderer/pipeline/pipelineCache.cpp
-+++ b/src/graphics/host_gpu/renderer/pipeline/pipelineCache.cpp
-@@ -986,6 +986,50 @@ private:
- 	bool m_recordable = false;
- };
- 
-+// ASTROHYBRID_SHADER_DUMP=<hex hash>,<hex hash>,... (diagnostic, default off): the guest code and
-+// its RDNA2 disassembly of those shaders are written to ASTROHYBRID_SHADER_DUMP_DIR (default
-+// E:/AstroHybrid-Work/shaderdump) when they are compiled (run with KYTY_PROGRAM_CACHE=0 so they are).
-+static bool AstroShaderDumpWanted(uint64_t shader_hash) {
-+	static const std::vector<uint64_t> hashes = [] {
-+		std::vector<uint64_t> list;
-+		const char* value = std::getenv("ASTROHYBRID_SHADER_DUMP");
-+		while (value != nullptr && *value != '\0') {
-+			char* end = nullptr;
-+			const auto hash = std::strtoull(value, &end, 16);
-+			if (end == value) {
-+				break;
-+			}
-+			list.push_back(hash);
-+			value = *end == ',' ? end + 1 : end;
-+		}
-+		return list;
-+	}();
-+	return std::find(hashes.begin(), hashes.end(), shader_hash) != hashes.end();
-+}
-+
-+static void AstroShaderDump(const char* stage_name, uint64_t shader_hash,
-+                            std::span<const uint32_t> code, const std::string& decoded_dump) {
-+	if (!AstroShaderDumpWanted(shader_hash)) {
-+		return;
-+	}
-+	const char* dir_value = std::getenv("ASTROHYBRID_SHADER_DUMP_DIR");
-+	const std::filesystem::path dir = dir_value != nullptr ? dir_value : "E:/AstroHybrid-Work/shaderdump";
-+	std::error_code error;
-+	std::filesystem::create_directories(dir, error);
-+	const auto base = dir / fmt::format("{}_{:016x}", stage_name, shader_hash);
-+	if (auto* file = std::fopen((base.string() + ".bin").c_str(), "wb"); file != nullptr) {
-+		std::fwrite(code.data(), 1, code.size_bytes(), file);
-+		std::fclose(file);
-+	}
-+	if (auto* file = std::fopen((base.string() + ".rdna2.txt").c_str(), "wb"); file != nullptr) {
-+		std::fwrite(decoded_dump.data(), 1, decoded_dump.size(), file);
-+		std::fclose(file);
-+	}
-+	std::printf("AstroShaderDump: %s %016llx -> %s\n", stage_name,
-+	            static_cast<unsigned long long>(shader_hash), base.string().c_str());
-+	std::fflush(stdout);
-+}
-+
- void DumpShaderSpirv(const char* stage_name, uint64_t shader_hash,
-                      const std::vector<uint32_t>& spirv) {
- 	if (!Config::GraphicsDebugDumpEnabled()) {
-@@ -1868,6 +1912,7 @@ struct PipelineCache::ProgramCache {
- 		DumpMatchedShaderInputs(params, options, stage_name, static_state,
- 		                        push_data_start_dword, result.spirv, result.ir_dump);
- 		DumpShaderOriginal(stage_name, options.shader_hash, params.code, result.decoded_dump);
-+		AstroShaderDump(stage_name, options.shader_hash, params.code, result.decoded_dump);
- 		return {.spirv       = std::move(result.spirv),
- 		        .spirv_plain = std::move(result.spirv_plain),
- 		        .info        = std::move(result.program).TakeCompiledInfo()};
-@@ -2835,8 +2880,9 @@ struct PipelineCache::ProgramCache {
- 		options.shader_hash = params.hash;
- 		options.user_data   = runtime.user_data;
- 		options.back_code      = params.back_code;
--		options.dump_ir     = Config::GetShaderLogDirection() != Config::LogDirection::Silent;
--		options.early_dump  = options.dump_ir;
-+		options.dump_ir     = Config::GetShaderLogDirection() != Config::LogDirection::Silent ||
-+		                      AstroShaderDumpWanted(params.hash);
-+		options.early_dump  = Config::GetShaderLogDirection() != Config::LogDirection::Silent;
- 		options.dump_label  = label;
- 		options.input_info  = stage_input;
- 		options.plain_mip_stats_variant =
 diff --git a/src/graphics/host_gpu/renderer/renderCompute.cpp b/src/graphics/host_gpu/renderer/renderCompute.cpp
-index 6423f4b2..94444cce 100644
+index 027939e..586443d 100644
 --- a/src/graphics/host_gpu/renderer/renderCompute.cpp
 +++ b/src/graphics/host_gpu/renderer/renderCompute.cpp
-@@ -17,6 +17,7 @@
+@@ -23,6 +23,7 @@
  #include "graphics/host_gpu/renderer/drawPrep/cpGaps.h"
  #include "graphics/host_gpu/renderer/drawPrep/drawPrep.h"
  #include "graphics/host_gpu/renderer/image/imageInfo.h"
@@ -307,7 +226,7 @@ index 6423f4b2..94444cce 100644
  #include "graphics/host_gpu/renderer/pipeline/descriptors.h"
  #include "graphics/host_gpu/renderer/pipeline/pipelineCache.h"
  #include "graphics/host_gpu/renderer/pipeline/shaderResourceBarrier.h"
-@@ -535,6 +536,10 @@ void RenderExecutor::DispatchDirect(uint64_t submit_id, CommandBuffer& buffer,
+@@ -2291,6 +2292,10 @@ void RenderExecutor::DispatchDirectOne(uint64_t submit_id, CommandBuffer& buffer
  	}
  	CpGaps::Phase(CpGaps::Cat::DispatchRebind);
  	RebindImages(bindings);
@@ -318,7 +237,7 @@ index 6423f4b2..94444cce 100644
  	BindComputeLds(input_info, bindings, input_info.workgroup_counts);
  	m_rebind_epoch = m_context.GetBufferCache().UnregisterEpoch();
  	RebindBuffers(bindings);
-@@ -818,6 +823,10 @@ void RenderExecutor::DispatchIndirect(uint64_t submit_id, CommandBuffer& buffer,
+@@ -2784,6 +2789,10 @@ void RenderExecutor::DispatchIndirectOne(uint64_t submit_id, CommandBuffer& buff
  	CpGaps::Phase(CpGaps::Cat::DispatchRebind);
  	BindComputeLds(input_info, bindings, nullptr);
  	RebindImages(bindings);
@@ -327,13 +246,13 @@ index 6423f4b2..94444cce 100644
 +		TracePass(m_context.GetTextureCache(), "dispatch", std::span<PreparedBindings* const>(&traced, 1), {});
 +	}
  	// Acquiring arguments can merge cache buffers; finalize shader bindings afterward.
- 	m_rebind_epoch = m_context.GetBufferCache().UnregisterEpoch();
- 	auto [args_buffer, args_offset] = m_context.GetBufferCache().ObtainBuffer(
+ 	// KYTY_RAW_READ_IMAGE_SYNC_OBTAINS (BufferCache::PrepareReadRange), before the epoch is taken.
+ 	m_context.GetBufferCache().PrepareReadRange(args_addr, sizeof(vk::DispatchIndirectCommand));
 diff --git a/src/graphics/presentation/videoOut.cpp b/src/graphics/presentation/videoOut.cpp
-index 396c4901..4b73fdb1 100644
+index cc9a437..b686353 100644
 --- a/src/graphics/presentation/videoOut.cpp
 +++ b/src/graphics/presentation/videoOut.cpp
-@@ -33,6 +33,7 @@
+@@ -28,6 +28,7 @@
  #include "graphics/presentation/performanceOverlay.h"
  #include "graphics/presentation/presenter.h"
  #include "graphics/presentation/window/lowLatency.h"
@@ -341,14 +260,13 @@ index 396c4901..4b73fdb1 100644
  #include "graphics/presentation/renderDoc.h"
  #include "kernel/eventQueueFilters.h"
  #include "kernel/pthread.h"
-@@ -1243,6 +1244,7 @@ bool FlipQueue::Reserve(VideoOutConfig& cfg, int index, int64_t flip_arg, FlipRe
- 	r.submit_ptc = LibKernel::KernelGetProcessTimeCounter();
- 	r.source     = source;
+@@ -1184,6 +1185,7 @@ bool FlipQueue::Reserve(VideoOutConfig& cfg, int index, int64_t flip_arg, FlipRe
  	r.state      = RequestState::Reserved;
-+	Graphics::PassTrace::NoteFlip();
  	r.latency_frame = source == FlipRequestSource::GpuEop ? Graphics::LowLatency::OnGpuFlipReserved()
  	                                                      : Graphics::LowLatency::TakeCpuFlipFrame();
++	Graphics::PassTrace::NoteFlip();
  	if (cfg.slave_count != 0) {
+ 		for (auto* queue: {&m_requests, &m_cpu_requests}) {
+ 			for (auto& slave: *queue) {
 -- 
-2.55.0.windows.5
-
+2.47.3
