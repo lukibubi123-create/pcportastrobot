@@ -10,7 +10,7 @@ Port the Windows-relevant AstroHybrid v1.2.33 Kyty patch stack onto KytyPS5 int2
 
 This section supersedes older progress notes below where they disagree.
 
-- Original directory: 97 numbered patches. Current dispositions: **77 candidates**, **13 deferred** (0028/0029/0030/0031/0033/0040/0052/0055/0070/0071/0076/0084/0089), **1 subsumed** (0072), **5 already present** (0011/0094/0095/0097), **1 Linux-only exclusion** (0068).
+- Original directory: 97 numbered patches. Current dispositions: **78 candidates**, **13 deferred** (0028/0029/0030/0031/0033/0040/0052/0055/0070/0071/0076/0084/0089), **1 subsumed** (0072), **4 already present** (0011/0094/0095/0097), **1 Linux-only exclusion** (0068).
 - 0005: lazy resolver C linkage corrected; event-proxy handle checks moved under the proxy mutex.
 - VMA dependency chain 0043 → 0058 → 0061 → 0065 → 0073 → 0093 has been replayed against pinned int22 vma.cpp; all hunks matched in order.
 - Texture memo chain 0001 → 0075 now applies in order after rebasing 0075 onto the SlotRef/SlotEntry helpers.
@@ -19,6 +19,8 @@ This section supersedes older progress notes below where they disagree.
 - 0095 is already present in pinned int22: the 262144-entry BDA log, 4096-entry stable prefix, lazy tail fetch and codegen fingerprint/version markers exist; workflow skips it and verifies them.
 - DLSS/FrameGen stack 0029/0030/0031/0033/0040/0052/0055/0071/0089 is deferred: 0030 depends on DLSS/PSSR symbols absent from int22's PSSR renderer. Patch 0032 remains in the candidate stack; 0017→0018→0019→0020→0032 replays cleanly.
 - 0076/0084 draw-prep concurrency patches are deferred: int22's batched worker loop and Bookkeep handover are materially different from the simpler upstream loop these patches target.
+- 0061/0093 are adapted: draw guards preserve PassCensus, and the VMA budget fallback clears the budget flag before its unrestricted retry.
+- 0075/0077/0079/0080/0081/0083/0085 source-level patch replays pass.
 - 0018/0036 were rebased onto the expanded renderer options. The bridge chain through 0090 now replays; the pad-audio queue also checks shutdown under its mutex to prevent a stream-reopen race.
 - These are source-level checks, not a full cumulative git am, Windows build, tests or runtime validation. Latest confirmed Actions run #62 (50651660494) failed at patch 0013 before build. The recent edits have not triggered another run. Finish the code review, then run one cumulative validation.
 - Do not use the older 92-candidate/2-already-present figures or old run #60 status in the historical notes as current state.
@@ -43,7 +45,7 @@ The v1.2.33 `Source/kyty-hybrid/` directory contains 97 numbered patch files (00
 - `0072-fix-xess-guard-windows.h-and-XeSS-runtime-loader-wit.patch`: subsumed into the Windows/runtime guard folded into the adapted 0070 artifact; it is not a standalone patch.
 - `0097-perf-scale-small-cpu-reservation.patch`: already present in the pinned int22 base through `ReserveRules`/`ComputeCoreBudget` and `KYTY_CPU_RESERVE_SCALE`.
 
-The **provisional** sequential application set is therefore 77 patches, with 13 deferred (0028, 0029, 0030, 0031, 0033, 0040, 0052, 0055, 0070, 0071, 0076, 0084, 0089), 1 subsumed (0072), 5 already present (0011, 0094, 0095, 0097), and 1 Linux-specific exclusion (0068). Keep all 97 original files for provenance and numeric order. This 92-count is a disposition update, not proof that the 92 patches apply; do not dispatch the workflow until local sequential validation is possible. Do not import post-v1.2.33 AstroHybrid changes.
+The **provisional** sequential application set is therefore 78 patches, with 13 deferred (0028, 0029, 0030, 0031, 0033, 0040, 0052, 0055, 0070, 0071, 0076, 0084, 0089), 1 subsumed (0072), 4 already present (0011, 0094, 0095, 0097), and 1 Linux-specific exclusion (0068). Keep all 97 original files for provenance and numeric order. This 78-candidate count is a disposition update, not proof that the 92 patches apply; do not dispatch the workflow until local sequential validation is possible. Do not import post-v1.2.33 AstroHybrid changes.
 
 ## Mandatory per-patch procedure
 
@@ -58,7 +60,7 @@ For every in-scope patch, in numeric order:
 7. Record the result, rationale, touched paths and validation in the port log.
 8. Only after a meaningful verified batch should changes be committed/pushed and CI run. Never use repeated CI runs as a substitute for source comparison.
 
-CI must fail immediately if any selected patch fails. The only permitted non-applied dispositions are the explicitly counted categories above: Linux exclusion 0068, deferred 0028/0070, subsumed 0072, and already-present 0097. The workflow must verify and report each separately. Never silently skip a patch or use a misleading expected commit count.
+CI must fail immediately if any selected patch fails. The only permitted non-applied dispositions are the explicitly counted categories above: Linux exclusion 0068; deferred 0028/0029/0030/0031/0033/0040/0052/0055/0070/0071/0076/0084/0089; subsumed 0072; already-present 0011/0094/0095/0097. The workflow must verify and report each separately. Never silently skip a patch or use a misleading expected commit count.
 
 ## Current verified progress
 
