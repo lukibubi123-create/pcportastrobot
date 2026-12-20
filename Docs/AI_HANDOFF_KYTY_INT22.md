@@ -701,7 +701,7 @@ User's gaming performance control is AstroHybrid v1.2.33. They found v1.2.34 wor
 
 ## Immediate next action
 
-Resume the numeric sequence at patch 0038. Patch 0007 has received a static API review; patch 0008 has been reduced to its one remaining independent test guard. Patches 0001 and 0002 are locally apply-checked and re-applied sequentially against the uploaded int22 snapshot; patch 0002's corrected tree matches the previous local application. Patches 0003–0006 have been reviewed against int22 APIs and adapted where noted, but the cumulative bridge has not been locally applied or built. Do not jump ahead to patch 0029.
+Resume the numeric sequence at patch 0039. Patch 0007 has received a static API review; patch 0008 has been reduced to its one remaining independent test guard. Patches 0001 and 0002 are locally apply-checked and re-applied sequentially against the uploaded int22 snapshot; patch 0002's corrected tree matches the previous local application. Patches 0003–0006 have been reviewed against int22 APIs and adapted where noted, but the cumulative bridge has not been locally applied or built. Do not jump ahead to patch 0029.
 
 Patches 0026–0027 have adapted patch artifacts and local checks for the modified int22 source hunks, but patch 0026's two new low-latency files were not fully applied locally; neither patch has been built or runtime-tested. Patch 0028 is intentionally excluded as documented above. Patches 0003–0013 still need a local sequential apply/build, and bridge-dependent patches 0018, 0022 and 0023 still need to be tested against the cumulative adapted bridge.
 
@@ -1217,3 +1217,19 @@ File:
 
 Patch commit:
 `c4714c0a13c6b9b4c11fcf29caba37b8e12830f4`
+
+
+### Patch 0038 — keep the AVPlayer audio/video clock stable
+
+File:
+`Source/kyty-hybrid/0038-fix-avplayer-keep-a-stable-audio-video-clock.patch`
+
+- The original change stops resetting the shared playback clock on every decoded audio buffer; otherwise audio callback delivery jitter continually shifts the video clock.
+- Found and fixed a lifecycle edge case in the original patch: `StartImpl` calls `ResetNoLock(true)`, which intentionally retains `current_audio` and its output buffer. Therefore `!current_audio` is not a reliable signal for the first audio frame after a restart/seek.
+- Added an explicit `audio_clock_anchored` flag. `StartImpl` resets it for every new playback/seek, and `Audio()` anchors the shared clock exactly once when the first decoded audio frame is delivered.
+- Sequential logic validated against the pinned int22 `src/libs/avPlayer.cpp`: all four hunks matched exact context in order. Hunk parser: zero errors; 12 insertions / 3 deletions.
+- No build or cinematic playback test yet. Test initial start, repeated audio callbacks, seek while playing, restart after stop, paused seek-frame delivery, loop boundary, and audio-only/video-only streams.
+
+Fix commits:
+`0c3ba284982034325c84d2e6a68f42380d2048e2`
+`2649c38b5f6c336f1ce55d8dc7ede1181791bf5b`
