@@ -1,6 +1,23 @@
 # KytyPS5 int22 port
 
-Status: port work is pinned to the AstroHybrid v1.2.33 source state. Do not import any AstroHybrid source changes made after v1.2.33.
+Status: the historical patch-port investigation below is retained for provenance. **It is no longer the build procedure.** The current integration is developed directly in the KytyInt22 fork and built from that fork's source tree.
+
+## Current decision: build the KytyInt22 fork directly
+
+The active source of truth for the AstroBot GPU runtime is now:
+
+- Repository: [lukibubi123-create/KytyInt22](https://github.com/lukibubi123-create/KytyInt22)
+- Branch: `ci/linux-release/u59-windows-20261118-int22`
+- Build workflow: [Build Kyty emulator and AstroBot GPU DLL](https://github.com/lukibubi123-create/KytyInt22/actions/workflows/build-kyty-gpu.yml)
+- Latest known build-infrastructure commit when this decision was recorded: `545293eb24a5cc52c10113c9d843bf298b0225fa`
+
+The AstroBot-facing bridge and selected int22 adaptations are implemented directly in that Kyty fork. The Windows workflow builds `kyty_emulator`, then links `kyty_gpu.dll` from the emulator's object files plus `src/hybrid/kytyGpuBridge.cpp` and the hybrid-specific `src/kernel/memory.cpp` object using `tools/hybrid/build_kyty_gpu.py`.
+
+**The numbered `Source/kyty-hybrid/*.patch` files are no longer required to produce the current DLL.** Keep them as historical provenance and as a record of where earlier changes originated; do not replay them onto the old int21 base as part of the current build. The previous 76-candidate cumulative patch workflow, its patch-count accounting and its apply failures describe the abandoned migration route, not a prerequisite for the direct-source build.
+
+This does not mean every historical patch was merged. Some changes are already present or superseded in int22, some target incompatible legacy DLSS/NGX or old draw-preparation paths, some are platform-specific, and some were optional. The current task is to compile and validate the existing KytyInt22 source state without adding features or importing more patches. Revisit individual historical changes only after the current DLL has built and been tested.
+
+The original v1.2.33 patch-count, tree-hash and source-review sections below are therefore historical investigation notes. They must not be interpreted as the active build instructions or as proof that the old patch stack was applied or built.
 
 ## Pinned bases
 
