@@ -20,7 +20,7 @@ index b8628fcd..37408439 100644
 --- a/src/hybrid/kytyGpuBridge.cpp
 +++ b/src/hybrid/kytyGpuBridge.cpp
 @@ -931,6 +931,16 @@ extern "C" KYTY_GPU_EXPORT uint64_t KytyGpuQueuePadAudio(uint32_t freq, int is_s
- 	if (data == nullptr || frames == 0 || channels == 0 || freq == 0) {
+ 	if (data == nullptr || frames == 0 || channels == 0 || channels > 8 || freq < 8000 || freq > 192000) {
  		return 0;
  	}
 +	// ASTROHYBRID_DS_SPEAKER=0 (pcportastrobot #143): the controller speaker stays silent, wired or
