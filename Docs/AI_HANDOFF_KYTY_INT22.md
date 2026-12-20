@@ -10,7 +10,7 @@ Port the Windows-relevant AstroHybrid v1.2.33 Kyty patch stack onto KytyPS5 int2
 
 This section supersedes older progress notes below where they disagree.
 
-- Original directory: 97 numbered patches. Current dispositions: **78 candidates**, **13 deferred** (0028/0029/0030/0031/0033/0040/0052/0055/0070/0071/0076/0084/0089), **1 subsumed** (0072), **4 already present** (0011/0094/0095/0097), **1 Linux-only exclusion** (0068).
+- Original directory: 97 numbered patches. Current dispositions: **76 candidates**, **15 deferred** (0028/0029/0030/0031/0033/0040/0050/0051/0052/0055/0070/0071/0076/0084/0089), **1 subsumed** (0072), **4 already present** (0011/0094/0095/0097), **1 Linux-only exclusion** (0068).
 - 0005: lazy resolver C linkage corrected; event-proxy handle checks moved under the proxy mutex.
 - VMA dependency chain 0043 → 0058 → 0061 → 0065 → 0073 → 0093 has been replayed against pinned int22 vma.cpp; all hunks matched in order.
 - Texture memo chain 0001 → 0075 now applies in order after rebasing 0075 onto the SlotRef/SlotEntry helpers.
@@ -19,6 +19,7 @@ This section supersedes older progress notes below where they disagree.
 - 0095 is already present in pinned int22: the 262144-entry BDA log, 4096-entry stable prefix, lazy tail fetch and codegen fingerprint/version markers exist; workflow skips it and verifies them.
 - DLSS/FrameGen stack 0029/0030/0031/0033/0040/0052/0055/0071/0089 is deferred: 0030 depends on DLSS/PSSR symbols absent from int22's PSSR renderer. Patch 0032 remains in the candidate stack; 0017→0018→0019→0020→0032 replays cleanly.
 - 0076/0084 draw-prep concurrency patches are deferred: int22's batched worker loop and Bookkeep handover are materially different from the simpler upstream loop these patches target.
+- 0050/0051 are now deferred: their FSR integration points depend on legacy DLSS/NGX APIs absent from int22's PSSR renderer. Source replay fails in `dlss.cpp`, `render.h`, `renderDraw.cpp`, and `CMakeLists.txt`; rework against PSSR rather than forcing the old hunks.
 - 0034's preferred-pad disconnect path now promotes another still-connected preferred-family pad; only when none remains does it choose a fallback.
 - 0061/0093 are adapted: draw guards preserve PassCensus, and the VMA budget fallback clears the budget flag before its unrestricted retry.
 - 0075/0077/0079/0080/0081/0083/0085 source-level patch replays pass.
@@ -46,7 +47,7 @@ The v1.2.33 `Source/kyty-hybrid/` directory contains 97 numbered patch files (00
 - `0072-fix-xess-guard-windows.h-and-XeSS-runtime-loader-wit.patch`: subsumed into the Windows/runtime guard folded into the adapted 0070 artifact; it is not a standalone patch.
 - `0097-perf-scale-small-cpu-reservation.patch`: already present in the pinned int22 base through `ReserveRules`/`ComputeCoreBudget` and `KYTY_CPU_RESERVE_SCALE`.
 
-The **provisional** sequential application set is therefore 78 patches, with 13 deferred (0028, 0029, 0030, 0031, 0033, 0040, 0052, 0055, 0070, 0071, 0076, 0084, 0089), 1 subsumed (0072), 4 already present (0011, 0094, 0095, 0097), and 1 Linux-specific exclusion (0068). Keep all 97 original files for provenance and numeric order. This 78-candidate count is a disposition update, not proof that the 78 patches apply; do not dispatch the workflow until local sequential validation is possible. Do not import post-v1.2.33 AstroHybrid changes.
+The **provisional** sequential application set is therefore 76 patches, with 15 deferred (0028, 0029, 0030, 0031, 0033, 0040, 0050, 0051, 0052, 0055, 0070, 0071, 0076, 0084, 0089), 1 subsumed (0072), 4 already present (0011, 0094, 0095, 0097), and 1 Linux-specific exclusion (0068). Keep all 97 original files for provenance and numeric order. This 76-candidate count is a disposition update, not proof that the 78 patches apply; do not dispatch the workflow until local sequential validation is possible. Do not import post-v1.2.33 AstroHybrid changes.
 
 ## Mandatory per-patch procedure
 
@@ -688,7 +689,7 @@ Current workflow behaviour:
 - Checks out the adapted patch files from the fork branch `kyty-int22-port`.
 - Checks the patch filenames against the immutable AstroHybrid v1.2.33 manifest.
 - Applies the selected patches to pinned int22 commit `dd9f9901dbafc5419a8f8e98b8bda0eb80492b2c`.
-- Uses the current disposition ledger: 78 candidate patches, 13 deferred (0028/0029/0030/0031/0033/0040/0052/0055/0070/0071/0076/0084/0089), 1 subsumed (0072), 4 already present (0011/0094/0095/0097), and 1 Linux-specific exclusion (0068).
+- Uses the current disposition ledger: 76 candidate patches, 15 deferred (0028/0029/0030/0031/0033/0040/0050/0051/0052/0055/0070/0071/0076/0084/0089), 1 subsumed (0072), 4 already present (0011/0094/0095/0097), and 1 Linux-specific exclusion (0068).
 - Verifies int22's existing DLSS/PSSR implementation before deferring 0028/0070, and verifies the CoreBudget implementation before skipping 0097.
 - It is **manual-dispatch only** until the 78 candidate patches have passed local sequential validation. Do not trigger it yet.
 
