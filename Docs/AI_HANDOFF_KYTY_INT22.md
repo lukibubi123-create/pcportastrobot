@@ -1596,3 +1596,14 @@ File:
 - The absurd-draw guard rejects direct draws with `count * instance_count >= 2^30`. The 64-bit multiplication is safe for two uint32 inputs. It does not cover indirect draws; preserve the existing `PassCensus` reason when adapting the early returns. Extremely large but legitimate direct draws would be dropped, so test representative workloads.
 - `vma.cpp` already includes the required atomic/chrono/algorithm headers. The adaptation must integrate the cooldown with the patch-0058 retry/fallback sequence and the FSR-related VMA changes still pending from 0055. No source changes, local apply, build, or runtime test have been made.
 
+
+
+### Patch 0062 — non-fatal Vulkan results in the system-overlay callback
+
+File:
+`Source/kyty-hybrid/0062-fix-overlay-log-vkresult-and-ignore-non-fatal-results.patch`
+
+- The `CheckVulkanResult` insertion context matches int22. `systemOverlay.cpp` already includes the logging, fmt and Vulkan-Hpp declarations needed; no include/API adaptation identified.
+- Non-negative `VkResult` values (including `VK_SUBOPTIMAL_KHR`) now return normally. Negative results are logged with both Vulkan-Hpp's symbolic name and the numeric code; `VK_ERROR_OUT_OF_DATE_KHR` is logged but not treated as fatal in this ImGui callback. Other errors remain fatal.
+- Static review only; no local apply/build or overlay resize/device-loss test. Verify out-of-date is handled by the main swapchain path and that genuine errors still reach the fatal check.
+
