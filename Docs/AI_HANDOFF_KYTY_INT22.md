@@ -1817,3 +1817,14 @@ File:
 - Matching bounds-checks each whole array slice once and uses `std::equal` with Vulkan-Hpp equality (not raw bytes/padding). The running indices start at zero and each prior slice is bounded before increment, so `size() - index` cannot underflow in the normal invariant; `Supported()` rejects null info pointers and unsupported writes before comparison.
 - No descriptor identity or hash semantics change identified. Static review only; no local apply/build or descriptor-reuse collision test.
 
+
+
+### Patch 0082 — cache the last descriptor-heap layout batch
+
+File:
+`Source/kyty-hybrid/0082-perf-descriptor-heap-last-batch.patch`
+
+- Caches the last `unordered_map` value pointer to avoid repeated layout lookups. Pointers/references to elements survive rehash; `clear()` invalidates them.
+- Found and fixed a missed invalidation in the original patch: int22's `DescriptorHeap::Commit` has **two** `m_sets.clear()` paths (default-pool reset and large-pool fallback). The adapted patch now nulls the cached pointer/layout before both clears and refreshes the cache after both fresh-batch insertions.
+- Unified-diff hunk counts were checked. No local apply/build or descriptor-pool exhaustion test; validate both reset paths and repeated layout switches.
+
