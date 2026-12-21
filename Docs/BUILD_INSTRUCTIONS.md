@@ -1,3 +1,5 @@
+> **Scope note (2026-12-20):** This script builds the separate AnyPS5/relinker path. It is not the current procedure for building AstroBot's `kyty_gpu.dll`. The current GPU runtime is built directly from [KytyInt22](https://github.com/lukibubi123-create/KytyInt22), branch `ci/linux-release/u59-windows-20261118-int22`, using its Windows Actions workflow and `tools/hybrid/build_kyty_gpu.py`. The old numbered Kyty patch series is historical provenance and is not replayed for this build. See [the current port status](../docs/KYTY-INT22-PORT-STATUS.md) and [AI handoff](AI_HANDOFF_KYTY_INT22.md).
+>
 # Build instructions (Windows 11 x64)
 
 Prerequisites already on this PC: Git for Windows (with Bash), CMake ≥ 3.22, Ninja, Python 3.9+,

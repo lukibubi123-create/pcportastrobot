@@ -1,3 +1,5 @@
+> **Historical status snapshot (2026-10-28):** The milestones and FPS measurements below describe the earlier AnyPS5-only bring-up and are not the current AstroBot/Kyty status. The active GPU implementation is now the direct-source KytyInt22 fork. Do not use this old milestone table as the current task list. See [current int22 status](docs/KYTY-INT22-PORT-STATUS.md).
+>
 # Progress — Astro Bot (PPSA21567 v01.019.000) on Windows
 
 Approach: **native relinking, no CPU emulation.** The PS5 runs x86-64 (Zen 2), so the game's own code

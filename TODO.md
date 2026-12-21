@@ -1,3 +1,5 @@
+> **Historical AnyPS5 task list (2026-10-28):** The tasks below belong to the earlier standalone AnyPS5 investigation. They are not the active KytyInt22 build priorities. Current priority is feature freeze and validation of the direct KytyInt22 Windows build; see [current int22 status](docs/KYTY-INT22-PORT-STATUS.md).
+>
 # Next engineering tasks (in priority order)
 
 1. Diagnose the `WAIT_REG_MEM_64` timeouts (KNOWN_ISSUES #1): run with

@@ -1,3 +1,5 @@
+> **Superseded plan (2026-10-28):** The old plan below proposed testing the upstream int21 binary as the next step. The current direction has since moved to the direct KytyInt22 fork build. Keep the historical hardware/performance observations for context, but do not follow the old int21 checkout steps. See [current int22 status](../docs/KYTY-INT22-PORT-STATUS.md).
+>
 # Plan: Astro Bot on this PC at 30+ FPS without graphical errors
 
 Hardware: Ryzen 5 5500 (6 cores), RTX 5060 8 GB, 32 GB RAM, Resizable BAR off.

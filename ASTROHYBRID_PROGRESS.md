@@ -1,3 +1,5 @@
+> **Historical engineering log:** This document records the earlier AnyPS5/int21 performance-engineering phase. It is not the current build status or source-of-truth handoff. The current AstroBot GPU runtime is built directly from the KytyInt22 fork; numbered Kyty patch replay is no longer required. See [current int22 status](docs/KYTY-INT22-PORT-STATUS.md) and [AI handoff](Docs/AI_HANDOFF_KYTY_INT22.md). Current priority: feature freeze, finish the Windows build, inspect the DLL artifact, run regression tests, then AstroBot smoke test.
+>
 # ASTROHYBRID — PERFORMANCE ENGINEERING PROGRESS
 
 ## Completed Tasks

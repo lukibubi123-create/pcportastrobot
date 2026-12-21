@@ -2,11 +2,26 @@
 
 This file is an operational handoff for continuing the port in a later ChatGPT context. Treat it as the source of truth for current task state; do not assume earlier chat summaries are complete.
 
-## Goal
+> **Current operational state — 2026-12-21 (supersedes the historical patch-port plan below):**
+>
+> The active task is no longer to port/replay the AstroHybrid numbered patch series onto an int22 checkout. The selected AstroBot-facing changes are implemented directly in the separate `lukibubi123-create/KytyInt22` fork, branch `ci/linux-release/u59-windows-20261118-int22`. That fork is the source of truth for the current `kyty_gpu.dll`.
+>
+> **Do not apply `Source/kyty-hybrid/*.patch` (0001–0100) as a build prerequisite.** Those files remain in this repository as historical provenance and for understanding individual changes; they are not the operational build input. The earlier 76-candidate / 15-deferred patch accounting, sequential `git am` plan, patch-apply CI and its failure records describe the abandoned migration approach. They are not current blockers and must not be presented as the current next step.
+>
+> The KytyInt22 branch contains the bridge, int22 adaptations and the build helper. Its Windows workflow builds `kyty_emulator`, then runs `tools/hybrid/build_kyty_gpu.py` to link `kyty_gpu.dll`. The workflow was added in commit `545293eb24a5cc52c10113c9d843bf298b0225fa`; the build helper was added in commits `2a62dc64eb43174cd1afd6044cab1e387735d8db` and `a2b4eca425d0c4dd539df60a8431286bf2f83f2`.
+>
+> **Feature freeze:** no more feature work, patch imports, rebases or optional nice-to-haves until the current Windows build finishes and its result is reviewed. Next steps are: inspect the existing workflow run; if successful, inspect/download the DLL artifact; run the existing Kyty regression tests; then perform an AstroBot launch/smoke test. A successful compile or unit-test run is not proof of game compatibility or stable 60 FPS.
+>
+> Keep the repositories separate: pcportastrobot remains the game integration/documentation repository; KytyInt22 is the implementation/build repository. Do not switch back to the old int21 worktree for this build.
+>
+> Current direct-build documentation: [KytyInt22 integration guide](https://github.com/lukibubi123-create/KytyInt22/blob/docs/astrobot-direct-kyty-integration/docs/ASTROBOT-INT22-INTEGRATION.md). Historical source/patch provenance remains below for reference only.
 
-Port the Windows-relevant AstroHybrid v1.2.33 Kyty patch stack onto KytyPS5 int22. Preserve the v1.2.33 baseline and its behaviour. Do not silently skip failed patches, force-apply hunks, or trigger Actions after unverified edits. Resolve conflicts semantically against the actual int22 source.
 
-## Current state — 2026-12-20
+## Historical goal (superseded)
+
+Historical goal: port the Windows-relevant AstroHybrid v1.2.33 Kyty patch stack onto KytyPS5 int22. This patch-replay objective has been superseded by direct development in the KytyInt22 fork as described above.
+
+## Historical patch-port state — superseded
 
 This section supersedes older progress notes below where they disagree.
 
@@ -30,7 +45,7 @@ This section supersedes older progress notes below where they disagree.
 - These are source-level checks, not a full cumulative git am, Windows build, tests or runtime validation. Latest confirmed Actions run #62 (50651660494) failed at patch 0013 before build. The recent edits have not triggered another run. Finish the code review, then run one cumulative validation.
 - Do not use the older 92-candidate/2-already-present figures or old run #60 status in the historical notes as current state.
 
-## Repositories and pinned revisions
+## Historical repositories and pinned revisions
 
 - Target fork: https://github.com/lukibubi123-create/pcportastrobot
 - Working branch: `kyty-int22-port`
@@ -41,7 +56,7 @@ This section supersedes older progress notes below where they disagree.
 
 Historical archive note: an earlier session recorded an uploaded int22 source ZIP with SHA-256 `b2a7df79397cd0645f472e2f2658923380556b74bbc24b84ade321413fcfafa6`; its embedded Git HEAD was `c9ece9dc3faac2c1418d851c04e0655157050618`, not the pinned tag commit above. **That ZIP is not present in the current execution workspace** (`/mnt/data` is empty), so do not rely on the historical path or claim it is currently available. Individual public GitHub files can still be inspected through the connected repository. A local `git clone` attempt in this runtime failed because GitHub DNS/network access is unavailable; no local cumulative `git apply` or build can currently be run.
 
-## Patch manifest and scope
+## Historical patch manifest and scope
 
 The v1.2.33 `Source/kyty-hybrid/` directory contains 97 numbered patch files (0001–0097). There are **96 Windows-relevant patch dispositions**. Current static review has identified:
 - `0068-linux-throttle-the-idle-flush-GPU-timeline-query.patch`: Linux/RADV-specific; excluded.
@@ -52,7 +67,7 @@ The v1.2.33 `Source/kyty-hybrid/` directory contains 97 numbered patch files (00
 
 The **provisional** sequential application set is therefore 76 patches, with 15 deferred (0028, 0029, 0030, 0031, 0033, 0040, 0050, 0051, 0052, 0055, 0070, 0071, 0076, 0084, 0089), 1 subsumed (0072), 4 already present (0011, 0094, 0095, 0097), and 1 Linux-specific exclusion (0068). Keep all 97 original files for provenance and numeric order. This 76-candidate count is a disposition update, not proof that the 78 patches apply; do not dispatch the workflow until local sequential validation is possible. Do not import post-v1.2.33 AstroHybrid changes.
 
-## Mandatory per-patch procedure
+## Former per-patch procedure (not current)
 
 For every in-scope patch, in numeric order:
 
@@ -67,7 +82,7 @@ For every in-scope patch, in numeric order:
 
 CI must fail immediately if any selected patch fails. The only permitted non-applied dispositions are the explicitly counted categories above: Linux exclusion 0068; deferred 0028/0029/0030/0031/0033/0040/0052/0055/0070/0071/0076/0084/0089; subsumed 0072; already-present 0011/0094/0095/0097. The workflow must verify and report each separately. Never silently skip a patch or use a misleading expected commit count.
 
-## Current verified progress
+## Historical patch-port verification record
 
 ### Patch 0001
 
@@ -1377,7 +1392,7 @@ File:
 Fix commits:
 `785a82a840dc94dd48f1af5ea7457b9ab99a228c`
 
-## Continuation update — 2026-12-20
+## Continuation update — 2026-12-21
 
 This section is newer than earlier patch notes and corrects any conflicting status above.
 
@@ -2024,7 +2039,7 @@ File:
 
 
 
-### Workflow 52 — patch 0009 rebase (2026-12-20)
+### Workflow 52 — patch 0009 rebase (2026-12-21)
 
 - Run `50647214024` checked out the pinned int22 source and all submodules, verified the 97-file manifest and the current 92/2/1/1/1 dispositions, then applied patches 0001–0008 successfully. It stopped at patch 0009; no build was started.
 - Failure was a stale bridge context in `kytyGpuBridge.cpp`: milestone 2 changed the `KytyGpuLazyResolve` comment and int22's adapted bridge already had an `EnvironmentGiB` helper plus a 320-pixel minimum in `EnvironmentSize`. The original patch-0009 hunk incorrectly expected the older comment and older helper layout.
@@ -2033,7 +2048,7 @@ File:
 
 
 
-## Current continuation update (2026-12-20)
+## Current continuation update (2026-12-21)
 
 The current disposition ledger is **76 candidate patches**, 15 deferred (0028/0029/0030/0031/0033/0040/0050/0051/0052/0055/0070/0071/0076/0084/0089), 1 subsumed (0072), 4 already present (0011/0094/0095/0097), and 1 Linux-only exclusion (0068). This supersedes older 91/92-candidate statements above.
 
