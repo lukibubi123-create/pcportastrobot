@@ -69,6 +69,9 @@ rem Priority (A/B 2026-11-07, OVERNIGHT.md): the command processor at THREAD_PRI
 rem process above normal keep other programs off the reserved CP core. ASTROHYBRID_PRIORITY=normal and
 rem KYTY_CP_PRIORITY=1 restore the previous behaviour.
 if not defined KYTY_CP_PRIORITY set KYTY_CP_PRIORITY=2
+rem KYTY_SPIN_BUDGET (Kyty core-budget gate): cap sequencer/recorder/helper busy-waits when CPU demand is high.
+rem Set KYTY_SPIN_BUDGET=0 before launch to restore unrestricted spinning.
+if not defined KYTY_SPIN_BUDGET set KYTY_SPIN_BUDGET=1
 rem Draw-prep helper priority (A/B 2026-11-07 22:33-22:43, OVERNIGHT.md): with other programs running, a
 rem helper that holds the CP's next draw was pre-empted and the CP spun 3-4 ms per frame; helpers at the
 rem CP's priority (2) with short spins cut that to 0.4-0.7 ms and CP time by ~1.2 ms per frame.
