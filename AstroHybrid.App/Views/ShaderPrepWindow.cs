@@ -74,7 +74,6 @@ namespace AstroHybrid.App.Views
             try { result = await _launcher.PrepareShadersAsync(_variables, status, _stop.Token); }
             catch (Exception ex)
             {
-                _launcher.AppendDebugLog($"Shader preparation failed: {ex}");
                 result = ShaderPrep.Result.Failed;
             }
             _timer.Stop();
@@ -90,7 +89,6 @@ namespace AstroHybrid.App.Views
                     _status.Text = result == ShaderPrep.Result.NoList
                         ? "No usable shader list was found. The game was not started."
                         : "Shader preparation did not finish successfully. The game was not started.";
-                    _launcher.AppendDebugLog($"Shader preparation returned {result}; blocking automatic game launch.");
                     _outcome = Outcome.Closed;
                 }
             }
