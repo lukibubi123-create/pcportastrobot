@@ -72,7 +72,7 @@ namespace AstroHybrid.App.Views
             var status = new Progress<string>(text => _status.Text = text);
             ShaderPrep.Result result;
             try { result = await _launcher.PrepareShadersAsync(_variables, status, _stop.Token); }
-            catch (Exception ex)
+            catch
             {
                 result = ShaderPrep.Result.Failed;
             }
