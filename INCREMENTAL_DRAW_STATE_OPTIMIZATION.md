@@ -101,3 +101,15 @@ Der DLL-Build soll dem dokumentierten Windows-int21-Release-Verfahren entspreche
 ### Status / Sicherheitsgrenze
 
 Diese Notiz hält die beschlossene Architektur fest; sie behauptet **nicht**, dass der asynchrone Code bereits implementiert, kompiliert oder getestet ist. Der int22-Referenzstand enthält ein Slot-basiertes `RecordBdaWrites`/`ParseBdaWrites`-Muster und eine Pending-Settle-Verwaltung in `BufferCache`; das ist als Designreferenz zu verwenden, aber wegen der int21-Basis und der Abhängigkeiten aus Patch-Serie 0001–0098 kontrolliert zurückzuportieren. Vor Freigabe sind insbesondere Slot-Wiederverwendung, GPU-Tick-Reihenfolge, Tail-Überlauf, Shader-Wechsel und Fallback bei verspäteten/abweichenden Schreibbereichen zu prüfen.
+
+## Windows-DLL-CI für int21 (27. Dezember 2026)
+
+Der Workflow `.github/workflows/build-kyty-windows.yml` bildet den vorhandenen Windows-PGO-Buildweg auf `windows-2022` ab. Er baut ausschließlich `kyty_gpu.dll`; AstroBot, AnyPS5, Launcher und Spielinhalte werden nicht verändert.
+
+- Basis: `Jetsku/KytyPS5` Commit `744705ee1df4b0acb1af382ff5c32ca4a20aa5f7`.
+- Toolchain: MSVC x64, LLVM/clang-cl + lld-link 22.1.3, Ninja, Vulkan SDK 1.4.363.0.
+- Patchfolge: `Source/kyty-hybrid/*.patch` in Namensreihenfolge; die ausdrücklich als int22 markierten Backports 0094 und 0095 werden ausgelassen. 0098 wird mitgeprüft und muss sich sauber anwenden lassen.
+- Buildziel: `kyty_emulator`; anschließend erzeugt `tools/hybrid/build_kyty_gpu.py` die DLL.
+- Ergebnis: GitHub Actions Artefakt `kyty-gpu-windows-int21`, 14 Tage verfügbar.
+
+**Status:** Workflow-Datei wurde auf dem Branch angelegt, aber noch nicht ausgeführt. Damit sind weder die vollständige Patch-Anwendung noch der Windows-Build bestätigt. Der erste Lauf ist ausdrücklich der Integrationstest: Bei einem Patch-Konflikt oder Buildfehler stoppt der Job und liefert Logs statt eine ungetestete DLL als erfolgreich auszugeben. Der Lauf wird über GitHub Actions → **Build Kyty Windows DLL (int21)** → **Run workflow** gestartet.
