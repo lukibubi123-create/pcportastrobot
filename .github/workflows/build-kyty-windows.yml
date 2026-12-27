@@ -59,11 +59,13 @@ jobs:
         shell: pwsh
         run: |
           $version = "1.4.363.0"
-          $installer = Join-Path $env:RUNNER_TEMP "VulkanSDK-$version-Installer.exe"
-          Invoke-WebRequest "https://sdk.lunarg.com/sdk/download/$version/windows/VulkanSDK-$version-Installer.exe" -OutFile $installer
+          $installer = Join-Path $env:RUNNER_TEMP "vulkansdk-windows-X64-$version.exe"
+          $url = "https://sdk.lunarg.com/sdk/download/$version/windows/vulkansdk-windows-X64-$version.exe"
+          Invoke-WebRequest $url -OutFile $installer
           $sdk = Join-Path $env:RUNNER_TEMP "VulkanSDK"
-          $installArgs = @("--root", $sdk, "--accept-licenses", "--default-answer", "--confirm-command", "install")
-          Start-Process -FilePath $installer -ArgumentList $installArgs -Wait -NoNewWindow
+          $installArgs = @("install", "--accept-licenses", "--accept-messages", "--confirm-command", "--root", $sdk)
+          $process = Start-Process -FilePath $installer -ArgumentList $installArgs -Wait -NoNewWindow -PassThru
+          if ($process.ExitCode -ne 0) { throw "Vulkan SDK installer failed with exit code $($process.ExitCode)" }
           if (!(Test-Path (Join-Path $sdk "Include\vulkan\vulkan.h"))) { throw "Vulkan SDK installation failed" }
           "VULKAN_SDK=$sdk" >> $env:GITHUB_ENV
           "$sdk\Bin" >> $env:GITHUB_PATH
