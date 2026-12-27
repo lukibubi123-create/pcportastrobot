@@ -5,6 +5,7 @@ import sys
 
 root = Path(sys.argv[1])
 header = root / "src/graphics/host_gpu/renderer/render.h"
+context_cpp = root / "src/graphics/host_gpu/renderer/context.cpp"
 
 s = header.read_text(encoding="utf-8")
 
@@ -30,15 +31,20 @@ if "m_vertex_binding_shadow_valid" not in s:
 """
     s = s.replace(field_anchor, field_anchor + "\n" + fields, 1)
 
-begin_anchor = "\t// Push constants are undefined at the start of a command buffer.\n\tm_push_constants.valid = false;"
-if "m_vertex_binding_shadow_valid = false;" not in s[s.find("void Begin();"):s.find("class CommandSink")]:
-    if s.count(begin_anchor) != 1:
-        raise RuntimeError("Could not uniquely locate CommandBuffer::Begin shadow reset")
-    s = s.replace(begin_anchor, """	// Native vertex/index binding state is undefined for each newly begun command buffer.
+context = context_cpp.read_text(encoding="utf-8")
+begin_reset_anchor = "\\tm_bound_pipelines = {};"
+begin_start = context.find("void CommandBuffer::Begin()")
+begin_end = context.find("void CommandBuffer::End()", begin_start)
+if begin_start < 0 or begin_end < 0:
+    raise RuntimeError("Could not locate CommandBuffer Begin/End definitions")
+begin_body = context[begin_start:begin_end]
+if "m_vertex_binding_shadow_valid = false;" not in begin_body:
+    if context.count(begin_reset_anchor) != 1:
+        raise RuntimeError("Could not uniquely locate CommandBuffer::Begin reset")
+    context = context.replace(begin_reset_anchor, begin_reset_anchor + """
+	// Native vertex/index binding state is undefined for each newly begun command buffer.
 	m_vertex_binding_shadow_valid = false;
-	m_index_binding_shadow_valid = false;
-	// Push constants are undefined at the start of a command buffer.
-	m_push_constants.valid = false;""", 1)
+	m_index_binding_shadow_valid = false;""", 1)
 
 method_anchor = "\tvoid bindVertexBuffers2(uint32_t first, uint32_t count, const vk::Buffer* buffers,"
 if "void BindVertexBuffers2Shadowed" not in s:
