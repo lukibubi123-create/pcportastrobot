@@ -9,7 +9,7 @@ context_cpp = root / "src/graphics/host_gpu/renderer/context.cpp"
 
 s = header.read_text(encoding="utf-8")
 
-field_anchor = "\tstd::array<DescriptorState, 2>        m_descriptor_states;"
+field_anchor = "\tstd::array<DescriptorState, 2> m_descriptor_states;"
 if "m_vertex_binding_shadow_valid" not in s:
     if s.count(field_anchor) != 1:
         raise RuntimeError("Could not uniquely locate CommandBuffer descriptor state")
