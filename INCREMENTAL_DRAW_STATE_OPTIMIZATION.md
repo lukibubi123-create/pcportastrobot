@@ -4,7 +4,9 @@
 
 - Ziel ist ausschließlich `Build/RunHybrid/kyty_gpu.dll`; AstroBot, AnyPS5, Launcher und Spieldateien bleiben unverändert.
 - Basis-Kyty: `Jetsku/KytyPS5`, Tag `u59-windows-20261024-int21`, Commit `744705ee1df4b0acb1af382ff5c32ca4a20aa5f7`.
-- AstroHybrid-Patches bleiben separat und werden in Dateinamen-Reihenfolge mit `git am --keep-cr` angewendet.
+- Für die geplante Reproduktion ist die vollständige Patch-Serie `Source/kyty-hybrid/0001…0097` zu berücksichtigen, nicht nur die 64 Patches aus der bisherigen README-Angabe. Die tatsächliche Branch-Inventur enthält 97 nummerierte Patches bis 0097; 0062 ist vorhanden.
+- Patches werden in Dateinamen-Reihenfolge mit `git am --keep-cr` angewendet. Patch-Dateien sind nicht gleichbedeutend mit bereits angewendeten oder getesteten Änderungen.
+- **Wichtige Kompatibilitätsprüfung:** 0094 und 0095 sind ausdrücklich als int22-Backports bezeichnet. Sie müssen gegen den festgelegten int21-Basistag einzeln geprüft werden. Nicht stillschweigend überspringen, aber auch nicht als int21-kompatibel voraussetzen. Bei Konflikten ist die Anpassung an int21 separat zu dokumentieren und zu testen.
 - Die getestete int22-Implementierung ist Referenz für das Verhalten, aber kein ungeprüftes Copy/Paste-Ziel.
 
 ## Sprint 1 – State-Key-Reuse (jetzt begonnen)
@@ -57,7 +59,7 @@ Der DLL-Build soll dem dokumentierten Windows-int21-Release-Verfahren entspreche
 - LLVM 22.1.3 `clang-cl`, Ninja und derselbe Vulkan-SDK-Stand wie beim 1.2.33-Build.
 - Release, IPO an, Launcher aus, derselbe int21-PGO-Datensatz `tools/pgo/u59-int21-1.profdata`.
 - Dieselben gepinnten FetchContent-Abhängigkeiten und optionalen SDKs wie beim Release; anschließend `kyty_emulator` bauen und mit `tools/hybrid/build_kyty_gpu.py` ausschließlich `kyty_gpu.dll` linken.
-- Vor dem Build die Patch-Anzahl und den erwarteten Source-Tree-Hash in `Source/README.md` gegen die tatsächliche Release-1.2.33-Patch-Serie abgleichen. Derzeit ist die README-Angabe (64 Patches) nicht konsistent mit den im Branch sichtbaren Patch-Dateien (bis 0097); nicht stillschweigend einen anderen Stand bauen.
+- Vor dem Build die vollständige Serie 0001–0097 auf dem int21-Basistag anwenden und jeden Konflikt protokollieren. Insbesondere 0094/0095 auf int21-Kompatibilität prüfen. Danach den erwarteten Source-Tree-Hash neu bestimmen; der bisherige README-Hash gilt nur für die dort dokumentierte Patch-Auswahl.
 - Release erst nach erfolgreichem Build, Symbol-/Export-Prüfung und DLL-Hash/Artefaktkontrolle veröffentlichen.
 
 ## Akzeptanzkriterien Sprint 1
