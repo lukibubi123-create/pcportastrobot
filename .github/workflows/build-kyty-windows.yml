@@ -115,6 +115,9 @@ jobs:
           $contextPatch = Join-Path $env:GITHUB_WORKSPACE "Tools\hybrid\apply_0098_context_hash.py"
           python $contextPatch $src
           if ($LASTEXITCODE -ne 0) { throw "ASTROHYBRID_OPT_98 application failed" }
+          $bindingPatch = Join-Path $env:GITHUB_WORKSPACE "Tools\hybrid\apply_0099_binding_state_diff.py"
+          python $bindingPatch $src
+          if ($LASTEXITCODE -ne 0) { throw "ASTROHYBRID_OPT_99 application failed" }
           git -C $src log -1 --oneline
 
       - name: Configure Kyty GPU runtime
