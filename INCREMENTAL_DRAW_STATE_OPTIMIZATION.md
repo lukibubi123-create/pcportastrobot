@@ -42,13 +42,18 @@ Die int21-Headerdatei enthält 98 `void Set*`-Definitionen (der Gesprächsstand 
 - Prüfen, ob der Cache nur auf dem GPU/Command-Processor-Thread beschrieben wird und vor dem Snapshot sichtbar ist.
 - Build und Verify-Lauf mit DrawRun-Diagnostik; keine Spieltests vor erfolgreichem DLL-Build.
 
-## Sprint 2 – Binding-State-Diffing (nach Sprint 1)
+## Sprint 2 – Binding-State-Diffing
 
-- Vorhandene Command-Buffer-State-Shadows und Vertex-Buffer-Bindings im int21-Baum kartieren.
-- Nur redundante Bind-Aufrufe auslassen, wenn Handle, Offset, Größe und relevante Slot-Identität exakt übereinstimmen.
-- Bei Unsicherheit vollständigen bisherigen Bind-Pfad verwenden.
-- Encode-Offload und Verify-Pfad müssen dieselbe Zustandsentscheidung treffen.
-- Eigenständiger Patch und eigener Build/Test-Zyklus; Sprint 1 bleibt Rücksprungpunkt.
+**Implementierung angelegt:** `Tools/hybrid/apply_0099_binding_state_diff.py` wird im Windows-Workflow nach OPT_98 auf den gepinnten int21-Quellbaum angewendet.
+
+- Der Shadow gehört zur `CommandBuffer`-Instanz, nicht zum globalen Renderer.
+- `CommandSink::bindVertexBuffers2` vergleicht Startslot, Anzahl, Buffer-Handles, Offsets sowie optionale Größen-/Stride-Arrays. Nur ein exakt gleicher, bereits aufgezeichneter Bind-Aufruf wird ausgelassen.
+- `CommandSink::bindIndexBuffer` vergleicht Buffer-Handle, Offset und Index-Typ.
+- Encode- und Direct-Window-Aufzeichnung laufen über denselben Shadow und behalten so dieselbe Befehlsreihenfolge.
+- Beide Shadow-Gültigkeiten werden in `CommandBuffer::Begin()` zurückgesetzt. Bei unbekanntem Zustand bleibt der bisherige Vulkan-Bind-Pfad aktiv.
+- Es wird nur der zuletzt exakt aufgezeichnete Vertex-Bind-Aufruf gemerkt. Andere Slot-/Count-Kombinationen führen weiterhin zu einem echten Bind; das ist konservativ und kann lediglich Optimierungspotenzial verschenken.
+
+**Verifikationsstatus:** Die Patch-Anker wurden gegen die gepinnte int21-Basisdatei geprüft. Ein Windows-CI-Build nach OPT_99 liegt noch nicht vor; daher sind weder Kompilierung noch Laufzeitkorrektheit oder Performancegewinn bestätigt. Nächster Schritt ist der Windows-DLL-Build, danach Verify-/Spieltest und Messung der tatsächlich ausgelassenen Bind-Aufrufe. Sprint 1 bleibt durch den vorherigen Commit der Rücksprungpunkt.
 
 ## Sprint 3 – Commit-/Recording-Pfad
 
@@ -209,3 +214,10 @@ Der Nutzer hat bestätigt, dass der Build nach diesem Commit funktioniert hat. D
 - Reproduzierbare A/B-Messung zeigt geringere CPU-Kosten im optimierten Bind-Pfad; keine Verschlechterung der Framezeit-Verteilung.
 
 **Nicht in Sprint 2:** asynchrones BDA-Readback, Draw-Sorting, Multi-Draw-Indirect, Änderungen am Shader-Code oder Änderungen außerhalb von Kyty. Diese Themen bleiben getrennt, damit ein Sprint nur eine klar messbare Zustandsoptimierung enthält.
+
+## ASTROHYBRID_OPT_99 – Vertex-/Index-Binding-State-Diffing
+
+- `Tools/hybrid/apply_0099_binding_state_diff.py` ergänzt den Shadow in `render.h` und invalidiert ihn im `CommandBuffer::Begin()` in `context.cpp`.
+- `.github/workflows/build-kyty-windows.yml` führt OPT_99 direkt nach OPT_98 aus.
+- Commits: `6f209f9` (Skript angelegt), `a554642` / `1a63ccb` / `77e4189` / `273521e` / `72aedb2` / `cf86af7` / `6cedc94` (Skriptkorrekturen), `b6964f6` (Workflow).
+- **Noch nicht gebaut:** Die Änderung ist vorbereitet und die Einfügeanker wurden mit dem int21-Quellstand abgeglichen. Der nächste Windows-Workflow-Lauf muss insbesondere die C++-Kompilierung bestätigen. Ein erfolgreicher DLL-Build ist noch nicht behauptet.
