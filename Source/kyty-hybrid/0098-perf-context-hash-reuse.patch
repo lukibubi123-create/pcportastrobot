@@ -464,7 +464,7 @@ index 1111111..2222222 100644
  
  	// KYTY_DRAW_RUN_KEY_DIAG (drawPrep/drawRun.cpp, diagnostic only): the register groups of the
  	// draw-run structure key, as f(group, data, size). Group numbers are DrawRun::KeyPart values.
-@@ -1007,6 +1116,12 @@
+@@ -1007,7 +1116,13 @@
  	EqaaControl m_eqaa_control;
  
  	ShaderRegisters m_sh_regs;
@@ -495,7 +495,7 @@ index 1111111..2222222 100644
  uint64_t StructureKey(const HW::Context& context, const HW::UserConfig& user_config,
                        const DrawPrep::PreparedDraw& prepared, uint64_t* targets_key,
                        uint64_t* swap_key) {
-@@ -176,7 +182,9 @@
+@@ -176,8 +182,10 @@
  		return 0;
  	}
  	// Every context register (targets, depth/stencil, blend, raster, viewports, shader registers).
@@ -511,7 +511,7 @@ diff --git a/src/graphics/host_gpu/renderer/drawPrep/drawRun.h b/src/graphics/ho
 index 1111111..2222222 100644
 --- a/src/graphics/host_gpu/renderer/drawPrep/drawRun.h
 +++ b/src/graphics/host_gpu/renderer/drawPrep/drawRun.h
-@@ -267,7 +267,9 @@
+@@ -267,7 +267,10 @@
  // the preparation failed.
  // targets_key (optional): the hash of the registers alone (KYTY_DRAW_RUN_TARGETS); swap_key
  // (optional): the key without the vertex program (KYTY_DRAW_RUN_PIPESWAP); 0 with the key.
