@@ -1,4 +1,4 @@
-From 8a3c4d6e5f7a8b9c Mon Sep 17 00:00:00 2001
+From 8a3c4d6e5f7a8b9c0d1e2f30415263748596a7b8 Mon Sep 17 00:00:00 2001
 From: AstroHybrid <noreply@localhost>
 Date: Sun, 27 Dec 2026 10:30:00 +0000
 Subject: [PATCH] perf(draw run): reuse live HW context structure hash
@@ -9,7 +9,7 @@ copied with the snapshot and every Context setter invalidates it. The
 DrawRun key still hashes user config, programs and descriptors per draw.
 
 ---
- src/graphics/guest_gpu/hardwareContext.h | 102 +
+ src/graphics/guest_gpu/hardwareContext.h | 111 +
 diff --git a/src/graphics/guest_gpu/hardwareContext.h b/src/graphics/guest_gpu/hardwareContext.h
 index 1111111..2222222 100644
 --- a/src/graphics/guest_gpu/hardwareContext.h
@@ -515,10 +515,9 @@ index 1111111..2222222 100644
  // the preparation failed.
  // targets_key (optional): the hash of the registers alone (KYTY_DRAW_RUN_TARGETS); swap_key
  // (optional): the key without the vertex program (KYTY_DRAW_RUN_PIPESWAP); 0 with the key.
-+[[nodiscard]] void CacheContextHash(const HW::Context& context);
++void CacheContextHash(const HW::Context& context);
 +
-+uint64_t StructureKey(const HW::Context& context, const HW::UserConfig& user_config,
--[[nodiscard]] uint64_t StructureKey(const HW::Context& context, const HW::UserConfig& user_config,
++[[nodiscard]] uint64_t StructureKey(const HW::Context& context, const HW::UserConfig& user_config,
                                      const DrawPrep::PreparedDraw& prepared,
                                      uint64_t* targets_key = nullptr, uint64_t* swap_key = nullptr);
  
