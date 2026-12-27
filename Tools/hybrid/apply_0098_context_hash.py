@@ -62,7 +62,7 @@ for match in reversed(matches):
         continue
     part = part[:match.end()] + "\n\t\tInvalidateStructureHash();" + part[match.end():]
 
-if "m_structure_hash_valid" not in part:
+if "mutable bool m_structure_hash_valid" not in part:
     marker = "\tShaderRegisters m_sh_regs;"
     if part.count(marker) != 1:
         raise RuntimeError("Could not uniquely locate Context shader-register member")
