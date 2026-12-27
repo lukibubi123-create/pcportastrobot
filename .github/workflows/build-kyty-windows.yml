@@ -86,16 +86,24 @@ jobs:
         run: |
           $src = $env:KYTY_SRC
           $patchDir = Join-Path $env:GITHUB_WORKSPACE "Source\kyty-hybrid"
+          git -C $src config user.name "AstroHybrid CI"
+          git -C $src config user.email "ci@localhost"
           $patches = Get-ChildItem $patchDir -Filter "*.patch" | Sort-Object Name
           $applied = 0
           $skipped = @("0094-perf-int22-eager-write-readbacks.patch", "0095-fix-int22-bda-store-overflow.patch")
+          $normalizedDir = Join-Path $env:RUNNER_TEMP "kyty-patches-lf"
+          New-Item -ItemType Directory -Force $normalizedDir | Out-Null
           foreach ($patch in $patches) {
             if ($skipped -contains $patch.Name) {
               Write-Host "SKIP int22 backport: $($patch.Name)"
               continue
             }
             Write-Host "APPLY $($patch.Name)"
-            git -C $src -c user.name="AstroHybrid CI" -c user.email="ci@localhost" am --3way --keep-cr $patch.FullName
+            $raw = [System.IO.File]::ReadAllText($patch.FullName)
+            $normalized = $raw -replace "`r`n", "`n" -replace "`r", "`n"
+            $normalizedPath = Join-Path $normalizedDir $patch.Name
+            [System.IO.File]::WriteAllText($normalizedPath, $normalized, [System.Text.UTF8Encoding]::new($false))
+            git -C $src am $normalizedPath
             if ($LASTEXITCODE -ne 0) {
               git -C $src am --abort
               throw "Patch application failed: $($patch.Name)"
