@@ -9,7 +9,6 @@ copied with the snapshot and every Context setter invalidates it. The
 DrawRun key still hashes user config, programs and descriptors per draw.
 
 ---
- src/graphics/guest_gpu/hardwareContext.h | 111 +
 diff --git a/src/graphics/guest_gpu/hardwareContext.h b/src/graphics/guest_gpu/hardwareContext.h
 index 1111111..2222222 100644
 --- a/src/graphics/guest_gpu/hardwareContext.h
