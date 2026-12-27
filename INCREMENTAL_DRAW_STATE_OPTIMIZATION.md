@@ -108,8 +108,28 @@ Der Workflow `.github/workflows/build-kyty-windows.yml` bildet den vorhandenen W
 
 - Basis: `Jetsku/KytyPS5` Commit `744705ee1df4b0acb1af382ff5c32ca4a20aa5f7`.
 - Toolchain: MSVC x64, LLVM/clang-cl + lld-link 22.1.3, Ninja, Vulkan SDK 1.4.363.0.
-- Patchfolge: `Source/kyty-hybrid/*.patch` in Namensreihenfolge; die ausdrücklich als int22 markierten Backports 0094 und 0095 werden ausgelassen. 0098 wird mitgeprüft und muss sich sauber anwenden lassen.
+- Patchfolge: `Source/kyty-hybrid/*.patch` in Namensreihenfolge; die int22-Backports 0094 und 0095 werden ausgelassen. Die ursprüngliche Patchdatei 0098 wird nicht direkt mit `git am` angewendet, sondern anschließend durch `Tools/hybrid/apply_0098_context_hash.py` auf den tatsächlich gepatchten int21-Baum übertragen.
 - Buildziel: `kyty_emulator`; anschließend erzeugt `tools/hybrid/build_kyty_gpu.py` die DLL.
 - Ergebnis: GitHub Actions Artefakt `kyty-gpu-windows-int21`, 14 Tage verfügbar.
 
 **Status:** Workflow-Datei wurde auf dem Branch angelegt, aber noch nicht ausgeführt. Damit sind weder die vollständige Patch-Anwendung noch der Windows-Build bestätigt. Der erste Lauf ist ausdrücklich der Integrationstest: Bei einem Patch-Konflikt oder Buildfehler stoppt der Job und liefert Logs statt eine ungetestete DLL als erfolgreich auszugeben. Der Lauf wird über GitHub Actions → **Build Kyty Windows DLL (int21)** → **Run workflow** gestartet.
+
+
+## Anpassung von ASTROHYBRID_OPT_98 an int21 (27. Dezember 2026)
+
+**Ausgangsproblem:** Der ursprüngliche Patch `0098-perf-context-hash-reuse.patch` ließ sich nach Anwendung der Patches 0001–0097 nicht anwenden. Die Hunk-Kontexte in `hardwareContext.h`, `drawRun.cpp` und `drawRun.h` passten nicht zum resultierenden int21-Quellstand; außerdem enthielt der Patch Platzhalter-Blob-IDs. Ein erneuter Versuch mit `git am --3way` oder ein blindes `git apply --reject` ist deshalb nicht der gewählte Weg.
+
+**Neue Umsetzung:** Die eigentliche Optimierung wird jetzt durch `Tools/hybrid/apply_0098_context_hash.py` auf dem fertig gepatchten int21-Quellbaum eingepflegt. Der Windows-Workflow nimmt die ursprüngliche 0098-Datei von der normalen `git am`-Patchfolge aus und ruft das Skript nach den übrigen Patches auf.
+
+Das Skript:
+- ergänzt in `HW::Context` einen gecachten Structure-Hash samt Validitätsflag;
+- instrumentiert die im resultierenden Quelltext gefundenen `void Set*()`-Mutatoren mit einer Cache-Invalidierung;
+- hält die Cache-Felder am Ende von `Context`, sodass der Hash weiterhin nur den ursprünglichen Context-Präfix umfasst;
+- ergänzt `DrawRun::CacheContextHash()` und verwendet den Cache in `StructureKey()`;
+- berechnet den Hash vor dem Kopieren des Live-Contexts in den Draw-Snapshot.
+
+**Geänderte Dateien / Commits auf `astrohybrid-1.2.33`:**
+- `Tools/hybrid/apply_0098_context_hash.py` – Commit `0607f0867e58dbe234abbe0bf1c591cd5eb99780`.
+- `.github/workflows/build-kyty-windows.yml` – Commit `f23a1d33da9da770bfb230ec288166227085a6ab`.
+
+**Verifikationsstatus:** Die Anpassung ist in GitHub committed und der Workflow ist entsprechend umgestellt. Sie ist noch nicht durch einen vollständigen Windows-Lauf kompiliert oder getestet. Insbesondere müssen der tatsächliche Setter-Umfang nach 0001–0097, die Hash-Gleichheit vor/nach der Cache-Einführung, Reset-/Copy-Verhalten und der DrawRun-Verify-Modus im CI-Build bzw. in gezielten Tests geprüft werden. Bis dahin gilt ASTROHYBRID_OPT_98 als integriert vorbereitet, nicht als build- oder laufzeitverifiziert. Die asynchrone BDA-Readback-Implementierung bleibt ausdrücklich außerhalb dieses Schritts.
