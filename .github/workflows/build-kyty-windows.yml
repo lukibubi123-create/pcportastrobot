@@ -111,7 +111,10 @@ jobs:
             $applied++
           }
           "PATCHES_APPLIED=$applied" >> $env:GITHUB_ENV
-          Write-Host "Applied $applied patches; excluded only the two explicitly named int22 backports."
+          Write-Host "Applied mail patches; int22 backports 0094/0095 excluded."
+          $contextPatch = Join-Path $env:GITHUB_WORKSPACE "Tools\hybrid\apply_0098_context_hash.py"
+          python $contextPatch $src
+          if ($LASTEXITCODE -ne 0) { throw "ASTROHYBRID_OPT_98 application failed" }
           git -C $src log -1 --oneline
 
       - name: Configure Kyty GPU runtime
