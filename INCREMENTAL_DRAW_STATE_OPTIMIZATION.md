@@ -82,3 +82,22 @@ Der DLL-Build soll dem dokumentierten Windows-int21-Release-Verfahren entspreche
 - Keine Änderungen an Shader-/Descriptor-/UserConfig-Schlüsseln.
 - Erfolgreicher Windows-DLL-Build mit identischer Toolchain/PGO-Basis.
 - Erst danach Spieltest mit derselben Astro-Bot-Szene und identischen Einstellungen; Framezeiten/1%-Lows dokumentieren.
+
+
+## BDA-Store-Log: asynchrones Readback (Entscheidung 27. Dezember 2026)
+
+**Messung verworfen.** Die Kapazitäts-/CPU-Messung ist keine Voraussetzung und wird nicht weiter verfolgt. Ziel ist stattdessen, den BDA-Write-Settle ohne synchronen GPU->CPU-Wait im normalen Pfad auszuführen.
+
+### Vorgesehene Implementierung
+
+- Das Readback wird zweistufig: `RecordBdaWrites()` zeichnet Bitmap-Kompaktierung, Counter- und Store-Log-Präfix-Kopien in einen freien Download-Slot auf und liefert Slot-ID plus Submission-Tick zurück. Es wartet nicht auf die GPU.
+- Ein begrenzter Ring aus 8 Slots hält die Readbacks samt Tick/Shader-ID und vorhergesagten Schreibbereichen am Leben. Ein Slot darf erst wiederverwendet werden, nachdem sein Tick abgeschlossen und sein Inhalt ausgewertet wurde.
+- `ProcessPendingBdaSettles(false)` verarbeitet nur bereits abgeschlossene Slots; bei vollem Ring darf gezielt auf den ältesten Slot gewartet werden. So bleibt Backpressure begrenzt und Speicherverbrauch konstant.
+- `ParseBdaWrites(slot)` invalidiert und liest erst nach Tick-Abschluss den Download-Puffer. Das 4096-Einträge-Präfix wird wie bisher übernommen.
+- Der Rest des Logs (Tail) darf nicht aus einem einzelnen gemeinsam genutzten Puffer nachgeladen werden, solange spätere Dispatches ihn überschreiben könnten. Die Slot-/Tick-Verwaltung muss die Datenlebensdauer sichern. Nicht rechtzeitig auswertbare Tail-Einträge werden ausdrücklich als nicht übernommen gezählt; keine stillschweigende falsche Zuordnung zu einem späteren Dispatch.
+- Für die asynchrone Settling-Seite werden bekannte Schreibbereiche pro Shader vorhergesagt und vorab gesettelt. Tatsächliche, später erkannte Bereiche korrigieren die Vorhersage; bei neuen/abweichenden Schreibern wird für eine begrenzte Lernphase synchron zurückgefallen. Bei fehlender Vorhersage darf kein potenziell sichtbarer Schreibzugriff verloren gehen.
+- Der synchrone Pfad bleibt als konservativer Fallback und zum Anlernen/Recovern bestehen. Die Umstellung verändert weder Shader-Code noch Guest-Draw-Reihenfolge.
+
+### Status / Sicherheitsgrenze
+
+Diese Notiz hält die beschlossene Architektur fest; sie behauptet **nicht**, dass der asynchrone Code bereits implementiert, kompiliert oder getestet ist. Der int22-Referenzstand enthält ein Slot-basiertes `RecordBdaWrites`/`ParseBdaWrites`-Muster und eine Pending-Settle-Verwaltung in `BufferCache`; das ist als Designreferenz zu verwenden, aber wegen der int21-Basis und der Abhängigkeiten aus Patch-Serie 0001–0098 kontrolliert zurückzuportieren. Vor Freigabe sind insbesondere Slot-Wiederverwendung, GPU-Tick-Reihenfolge, Tail-Überlauf, Shader-Wechsel und Fallback bei verspäteten/abweichenden Schreibbereichen zu prüfen.
