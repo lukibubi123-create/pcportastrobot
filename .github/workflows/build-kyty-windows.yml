@@ -107,7 +107,7 @@ jobs:
       - name: Configure Kyty GPU runtime
         shell: pwsh
         env:
-          USE_PGO: \${{ inputs.use_pgo }}
+          USE_PGO: ${{ inputs.use_pgo }}
         run: |
           $src = $env:KYTY_SRC
           $build = Join-Path $env:GITHUB_WORKSPACE "Build\kyty-pgo"
