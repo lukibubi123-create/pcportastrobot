@@ -138,5 +138,5 @@ elif "m_owner->BindIndexBufferShadowed(buffer, offset, type);" not in s:
     raise RuntimeError("Could not locate CommandSink index binding route")
 
 header.write_text(s, encoding="utf-8", newline="\n")
-context_cpp.write_text(context, encoding="utf-8", newline="\\n")
+context_cpp.write_text(context, encoding="utf-8", newline="\n")
 print("Applied ASTROHYBRID_OPT_99 binding-state diffing.")
