@@ -90,7 +90,7 @@ jobs:
           git -C $src config user.email "ci@localhost"
           $patches = Get-ChildItem $patchDir -Filter "*.patch" | Sort-Object Name
           $applied = 0
-          $skipped = @("0094-perf-int22-eager-write-readbacks.patch", "0095-fix-int22-bda-store-overflow.patch")
+          $skipped = @("0094-perf-int22-eager-write-readbacks.patch", "0095-fix-int22-bda-store-overflow.patch", "0098-perf-context-hash-reuse.patch")
           $normalizedDir = Join-Path $env:RUNNER_TEMP "kyty-patches-lf"
           New-Item -ItemType Directory -Force $normalizedDir | Out-Null
           foreach ($patch in $patches) {
