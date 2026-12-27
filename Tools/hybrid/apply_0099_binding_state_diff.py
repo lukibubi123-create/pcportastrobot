@@ -69,6 +69,7 @@ if "void BindVertexBuffers2Shadowed" not in s:
 		if (same) {
 			return;
 		}
+		m_vertex_binding_shadow_valid = false;
 		if (Encoding()) {
 			m_encoder->bindVertexBuffers2(first, count, buffers, offsets, sizes, strides);
 		} else {
@@ -97,6 +98,7 @@ if "void BindVertexBuffers2Shadowed" not in s:
 		    m_index_binding_offset == offset && m_index_binding_type == type) {
 			return;
 		}
+		m_index_binding_shadow_valid = false;
 		if (Encoding()) {
 			m_encoder->bindIndexBuffer(buffer, offset, type);
 		} else {
