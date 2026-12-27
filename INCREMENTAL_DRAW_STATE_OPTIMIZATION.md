@@ -19,6 +19,8 @@
 
 **Patch begonnen:** `Source/kyty-hybrid/0098-perf-context-hash-reuse.patch`.
 
+Die int21-Headerdatei enthält 98 `void Set*`-Definitionen (der Gesprächsstand für int22 nennt 101). Der Patch invalidiert aktuell alle 98 gefundenen Setter. Die Differenz ist bewusst als Prüfpunkt festgehalten; sie darf nicht durch blindes Übernehmen der int22-Zahl übergangen werden. Der Patch ist noch nicht gegen einen vollständigen Windows-Build verifiziert.
+
 **Noch offene technische Prüfung vor einem Build:**
 - Prüfen, dass der Hash-Präfix bis zum Cache-Feld byte-identisch zur bisherigen `sizeof(HW::Context)`-Region ist (keine Änderung am Hash-Inhalt).
 - Alle Mutationspfade erfassen, nicht nur die aktuell gezählten Setter; besonders Reset, Copy/Restore und mögliche direkte Registeränderungen.
