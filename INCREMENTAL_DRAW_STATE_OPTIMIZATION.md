@@ -9,6 +9,19 @@
 - **Wichtige Kompatibilitätsprüfung:** 0094 und 0095 sind ausdrücklich als int22-Backports bezeichnet. Sie müssen gegen den festgelegten int21-Basistag einzeln geprüft werden. Nicht stillschweigend überspringen, aber auch nicht als int21-kompatibel voraussetzen. Bei Konflikten ist die Anpassung an int21 separat zu dokumentieren und zu testen.
 - Die getestete int22-Implementierung ist Referenz für das Verhalten, aber kein ungeprüftes Copy/Paste-Ziel.
 
+## Patch-Kompatibilitätsprüfung (27. Dezember 2026)
+
+Die relevanten Hunks wurden gegen die echten Dateien des int21-Tags geprüft und in einem lokalen In-Memory-Patchlauf in Reihenfolge angewendet. Das ist eine Kontext-/Anwendbarkeitsprüfung, **kein** vollständiges `git am`, kein Compile und kein Testlauf.
+
+- `0024` und `0025` passen auf die int21-Dateien. Sie sind Voraussetzung für den BufferCache-Zustand, auf dem `0080` aufsetzt.
+- `0080` scheitert mit einem Hunk, wenn man es fälschlich direkt auf den unveränderten int21-Basistag ansetzt. Nach `0024` und `0025` passen alle geprüften Hunks von `0080`. Damit ist die Reihenfolge wichtig.
+- `0085`, `0094` und `0095` passen danach in den geprüften überlappenden Dateien. Alle drei Hunks von `0094` sowie alle neun Hunks von `0095` wurden angewendet.
+- `0095` ändert die BDA-Store-Log-Kapazität auf 262144 Einträge, lädt zunächst den 4096-Einträge-Präfix und holt den Rest separat nach. Der Codegen-Fingerprint wird um die Kapazität ergänzt. Die dazugehörigen Hunks passen auf int21, einschließlich `CodegenFingerprint.cpp`.
+- Die TextureCache-Hunks von `0053`, `0065`, `0074` und anschließend `0096` passen in der geprüften Überlappung. `0096` selbst passt mit allen vier Hunks.
+- `0039` und anschließend `0097` passen in `cpuPlacement.cpp`; alle fünf Hunks von `0097` passen einschließlich Header und Tests.
+
+**Einschränkung:** Das ist noch keine vollständige Prüfung aller 97 Patches als zusammenhängende Serie. Beim zusätzlichen Stichprobenlauf wurde beispielsweise `0053` auf dem nackten int21-Baum in drei `streamBuffer.cpp`-Hunks nicht gefunden; seine TextureCache-Hunks passten. Das weist auf Abhängigkeiten aus früheren Patches hin und ist ein weiterer Grund, die ganze Serie in exakter Reihenfolge zu prüfen, statt isolierte Patch-Ergebnisse zu verallgemeinern. Vor dem DLL-Build müssen die restlichen Patch-Abhängigkeiten und alle Konflikte im vollständigen 0001–0097-Lauf geklärt werden.
+
 ## Sprint 1 – State-Key-Reuse (jetzt begonnen)
 
 **Ziel:** Den Hash des vollständigen `HW::Context` nicht bei jedem Draw erneut berechnen.
