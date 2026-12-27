@@ -32,7 +32,7 @@ if "m_vertex_binding_shadow_valid" not in s:
     s = s.replace(field_anchor, field_anchor + "\n" + fields, 1)
 
 context = context_cpp.read_text(encoding="utf-8")
-begin_reset_anchor = "\\tm_bound_pipelines = {};"
+begin_reset_anchor = "\tm_bound_pipelines = {};"
 begin_start = context.find("void CommandBuffer::Begin()")
 begin_end = context.find("void CommandBuffer::End()", begin_start)
 if begin_start < 0 or begin_end < 0:
