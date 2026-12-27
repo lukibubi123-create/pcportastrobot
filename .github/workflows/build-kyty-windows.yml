@@ -163,6 +163,9 @@ jobs:
           $build = Join-Path $env:GITHUB_WORKSPACE "Build\kyty-pgo"
           $out = Join-Path $env:GITHUB_WORKSPACE "Build\kyty-gpu"
           New-Item -ItemType Directory -Force $out | Out-Null
+          $vsPatch = Join-Path $env:GITHUB_WORKSPACE "Tools\hybrid\patch_kyty_vs_env.py"
+          python $vsPatch $src
+          if ($LASTEXITCODE -ne 0) { throw "Kyty MSVC environment compatibility patch failed" }
           python -I (Join-Path $src "tools\hybrid\build_kyty_gpu.py") $build $out
           if ($LASTEXITCODE -ne 0) { throw "kyty_gpu.dll link step failed" }
           $dll = Join-Path $out "kyty_gpu.dll"
