@@ -112,7 +112,7 @@ Der Workflow `.github/workflows/build-kyty-windows.yml` bildet den vorhandenen W
 - Buildziel: `kyty_emulator`; anschließend erzeugt `tools/hybrid/build_kyty_gpu.py` die DLL.
 - Ergebnis: GitHub Actions Artefakt `kyty-gpu-windows-int21`, 14 Tage verfügbar.
 
-**Status:** Workflow-Datei wurde auf dem Branch angelegt, aber noch nicht ausgeführt. Damit sind weder die vollständige Patch-Anwendung noch der Windows-Build bestätigt. Der erste Lauf ist ausdrücklich der Integrationstest: Bei einem Patch-Konflikt oder Buildfehler stoppt der Job und liefert Logs statt eine ungetestete DLL als erfolgreich auszugeben. Der Lauf wird über GitHub Actions → **Build Kyty Windows DLL (int21)** → **Run workflow** gestartet.
+**Historischer Status (vor dem erfolgreichen Lauf):** Der erste Workflow-Lauf diente als Integrationstest und legte den MSVC-Pfadfehler im DLL-Link-Schritt offen. Nach dem in diesem Dokument beschriebenen MSVC-Kompatibilitätsfix hat der Nutzer einen erfolgreichen Build bestätigt. Der Build ist damit als erfolgreich bestätigt; eine eigenständige Laufzeit-/Spielprüfung ist davon getrennt.
 
 
 ## Anpassung von ASTROHYBRID_OPT_98 an int21 (27. Dezember 2026)
@@ -132,7 +132,7 @@ Das Skript:
 - `Tools/hybrid/apply_0098_context_hash.py` – Commit `0607f0867e58dbe234abbe0bf1c591cd5eb99780`.
 - `.github/workflows/build-kyty-windows.yml` – Commit `f23a1d33da9da770bfb230ec288166227085a6ab`.
 
-**Verifikationsstatus:** Die Anpassung ist in GitHub committed und der Workflow ist entsprechend umgestellt. Sie ist noch nicht durch einen vollständigen Windows-Lauf kompiliert oder getestet. Insbesondere müssen der tatsächliche Setter-Umfang nach 0001–0097, die Hash-Gleichheit vor/nach der Cache-Einführung, Reset-/Copy-Verhalten und der DrawRun-Verify-Modus im CI-Build bzw. in gezielten Tests geprüft werden. Bis dahin gilt ASTROHYBRID_OPT_98 als integriert vorbereitet, nicht als build- oder laufzeitverifiziert. Die asynchrone BDA-Readback-Implementierung bleibt ausdrücklich außerhalb dieses Schritts.
+**Verifikationsstatus (aktualisiert):** Der Windows-int21-DLL-Build wurde nach dem MSVC-Kompatibilitätsfix vom Nutzer als erfolgreich bestätigt. Damit ist ASTROHYBRID_OPT_98 mindestens durch den Build gelaufen. Nicht automatisch nachgewiesen sind damit Hash-Gleichheit in allen Mutationspfaden, vollständige Reset-/Copy-Abdeckung, DrawRun-Verify-Korrektheit oder Laufzeit-Performance. Diese Punkte bleiben gezielte Sprint-1-Nachtests; die asynchrone BDA-Readback-Implementierung bleibt ausdrücklich außerhalb dieses Schritts.
 
 
 ## Windows-DLL-Build erfolgreich – MSVC-Umgebungsfix (27. Dezember 2026)
