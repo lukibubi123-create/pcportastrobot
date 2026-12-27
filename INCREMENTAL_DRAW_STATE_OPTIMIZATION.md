@@ -133,3 +133,79 @@ Das Skript:
 - `.github/workflows/build-kyty-windows.yml` – Commit `f23a1d33da9da770bfb230ec288166227085a6ab`.
 
 **Verifikationsstatus:** Die Anpassung ist in GitHub committed und der Workflow ist entsprechend umgestellt. Sie ist noch nicht durch einen vollständigen Windows-Lauf kompiliert oder getestet. Insbesondere müssen der tatsächliche Setter-Umfang nach 0001–0097, die Hash-Gleichheit vor/nach der Cache-Einführung, Reset-/Copy-Verhalten und der DrawRun-Verify-Modus im CI-Build bzw. in gezielten Tests geprüft werden. Bis dahin gilt ASTROHYBRID_OPT_98 als integriert vorbereitet, nicht als build- oder laufzeitverifiziert. Die asynchrone BDA-Readback-Implementierung bleibt ausdrücklich außerhalb dieses Schritts.
+
+
+## Windows-DLL-Build erfolgreich – MSVC-Umgebungsfix (27. Dezember 2026)
+
+**Status: vom Nutzer bestätigter erfolgreicher Build.** Der Windows-GitHub-Actions-Lauf hat nach dem MSVC-Fix funktioniert und die Kyty-DLL konnte gelinkt werden. Eine konkrete Run-ID, DLL-Größe und SHA-256-Prüfsumme wurden in dieser Dokumentationsänderung nicht mitgeliefert und werden daher nicht behauptet.
+
+### Fehlerursache
+
+Der separate Link-Schritt in `tools/hybrid/build_kyty_gpu.py` rief in `vs_environment()` fest den Pfad
+
+```text
+C:\\Program Files (x86)\\Microsoft Visual Studio\\2022\\BuildTools\\VC\\Auxiliary\\Build\\vcvars64.bat
+```
+
+auf. Der GitHub-Runner hatte die x64-MSVC-Umgebung jedoch bereits über `ilammy/msvc-dev-cmd@v1` eingerichtet und verwendete Visual Studio 2022 Enterprise. Der fest codierte BuildTools-Pfad existierte auf diesem Runner nicht; der Fehler trat vor dem eigentlichen DLL-Linken auf.
+
+### Lösung
+
+- Neues Repo-Skript `Tools/hybrid/patch_kyty_vs_env.py` ergänzt.
+- Das Skript patcht die zur Laufzeit geklonte Kyty-Datei `tools/hybrid/build_kyty_gpu.py` unmittelbar vor dem Link-Schritt.
+- Wenn `VCToolsInstallDir`, `WindowsSdkDir` und `VSCMD_ARG_TGT_ARCH=x64` vorhanden sind, gibt `vs_environment()` eine Kopie der bereits eingerichteten Prozessumgebung zurück.
+- Andernfalls bleibt der ursprüngliche `vcvars64.bat`-Pfad als Fallback erhalten.
+- Der Patch ist absichtlich fail-fast: Bei fehlender Zieldatei oder unerwarteter Anzahl der Funktionsdefinitionen wird der Build abgebrochen, statt die externe Datei blind zu verändern.
+
+### Commits
+
+- `7a92222` – `Tools/hybrid/patch_kyty_vs_env.py` hinzugefügt.
+- `1c3a43a` – Windows-Workflow führt den Kompatibilitätspatch vor `build_kyty_gpu.py` aus.
+
+### Verifikation und Grenzen
+
+Der Nutzer hat bestätigt, dass der Build nach diesem Commit funktioniert hat. Damit ist der zuvor blockierende MSVC-Initialisierungsschritt behoben. Diese Bestätigung ersetzt keine separate Laufzeit-/Spielprüfung der DLL und belegt für sich allein keine Performance-Verbesserung durch ASTROHYBRID_OPT_98. Für einen reproduzierbaren Release-Datensatz sollten Run-URL, Artefaktname, DLL-Größe und SHA-256 aus dem erfolgreichen Actions-Lauf ergänzt werden.
+
+## Nächster Sprint – Sprint 2: Binding-State-Diffing
+
+**Ziel:** Redundante Vulkan-/GPU-Bind-Aufrufe nur dann überspringen, wenn der bereits gebundene Zustand nachweislich identisch ist. Keine Änderung an Guest-Draw-Reihenfolge, Shader-Ausführung oder Descriptor-Semantik.
+
+### Arbeitspakete
+
+1. **Ist-Zustand kartieren**
+   - Bind-Aufrufe und vorhandene State-Shadows im int21-Quellbaum erfassen.
+   - Für jeden Kandidaten notieren: Pipeline/Descriptor-Set, Vertex-/Index-Buffer, Offset, Größe, Slot, Dynamic State und Lebensdauer des gecachten Handles.
+   - Prüfen, ob State-Shadows über Command-Buffer-Reset, neuen Encoder, Queue-Wechsel und Resource-Recreation korrekt zurückgesetzt werden.
+
+2. **Kandidaten priorisieren**
+   - Mit vorhandenen Diagnostiken die häufigsten redundanten Bind-Aufrufe identifizieren.
+   - Zuerst nur einen klar abgegrenzten Bind-Typ optimieren (bevorzugt Vertex-/Index-Buffer oder Descriptor-Set – abhängig von der Messung).
+   - Keine breite Refaktorierung und keine gleichzeitige Änderung mehrerer Bind-Klassen.
+
+3. **Sichere Gleichheitsprüfung implementieren**
+   - Bind nur überspringen, wenn Handle/Resource-ID und alle semantisch relevanten Parameter identisch sind.
+   - Bei unbekanntem Zustand, Reset, Resource-Recreation oder fehlendem Cache-Eintrag immer den bisherigen Bind-Pfad ausführen.
+   - Cache invalidieren, sobald der zugrunde liegende Command-Buffer-/Encoder-Zustand nicht mehr sicher bekannt ist.
+   - Falls mehrere Threads/Recording-Kontexte beteiligt sind, State nicht ungeschützt global teilen.
+
+4. **Diagnostik und Tests**
+   - Debug-Zähler für angeforderte Bindings, tatsächlich ausgegebene Bindings und übersprungene redundante Bindings ergänzen.
+   - A/B-Schalter oder klaren Fallback vorsehen, damit optimierter und bisheriger Pfad vergleichbar bleiben.
+   - Tests für identische Bindings, geänderte Offsets/Größen, andere Slots, Resource-Recreation, Command-Buffer-Reset und unbekannten Zustand hinzufügen.
+
+5. **Build und Performancevergleich**
+   - Eigenständigen Patch erstellen; Sprint 1 bleibt separater Rücksprungpunkt.
+   - Windows-int21-DLL mit derselben Toolchain und PGO-Konfiguration bauen.
+   - Erst Korrektheit/Verify, dann identische Spielszenen und Einstellungen vergleichen.
+   - CPU-Zeit im Recording/Binding-Pfad, Bind-Aufruf-Zähler, Framezeit-Median und 1%-Lows dokumentieren. Eine Optimierung nur behalten, wenn die Messung einen reproduzierbaren Vorteil ohne Korrektheitsabweichung zeigt.
+
+### Sprint-2-Abnahmekriterien
+
+- Kein übersprungener Bind-Aufruf bei unbekanntem oder ungültigem Cache-Zustand.
+- Geänderte Resource, Handles, Offsets, Größen oder Slots lösen weiterhin einen echten Bind-Aufruf aus.
+- Command-Buffer-Reset und Resource-Recreation invalidieren alle betroffenen Shadows.
+- Verify-/Fallback-Pfad zeigt keine Zustandsabweichungen.
+- Windows-int21-DLL baut erfolgreich.
+- Reproduzierbare A/B-Messung zeigt geringere CPU-Kosten im optimierten Bind-Pfad; keine Verschlechterung der Framezeit-Verteilung.
+
+**Nicht in Sprint 2:** asynchrones BDA-Readback, Draw-Sorting, Multi-Draw-Indirect, Änderungen am Shader-Code oder Änderungen außerhalb von Kyty. Diese Themen bleiben getrennt, damit ein Sprint nur eine klar messbare Zustandsoptimierung enthält.
