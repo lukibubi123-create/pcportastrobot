@@ -1,0 +1,65 @@
+From 1111111111111111111111111111111111111111 Mon Sep 17 00:00:00 2001
+From: AstroHybrid contributors <noreply@localhost>
+Date: Mon, 28 Dec 2026 12:00:00 +0000
+Subject: [PATCH] fix(reflex): release swapchain mutex before present wait
+
+Do not hold the Reflex state mutex across vkQueuePresentKHR. This keeps
+simulation and render-submit markers from waiting behind VSync. Protect
+the state independently in BeginPresent and EndPresent, and make the
+pending frame ID atomic across producer/presenter threads.
+
+---
+ src/graphics/presentation/window/lowLatency.cpp | 22 ++++++++++----------
+ 1 file changed, 11 insertions(+), 11 deletions(-)
+
+diff --git a/src/graphics/presentation/window/lowLatency.cpp b/src/graphics/presentation/window/lowLatency.cpp
+index fe23dea6..11111111 100644
+--- a/src/graphics/presentation/window/lowLatency.cpp
++++ b/src/graphics/presentation/window/lowLatency.cpp
+@@ -31,7 +31,7 @@ struct State {
+ 	std::atomic<uint64_t> gpu_frame {0};
+ 	// Presenter.
+-	uint64_t next_present_frame = 0;
++	std::atomic<uint64_t> next_present_frame {0};
+ 	uint64_t last_present_id    = 0;
+ 	int64_t  report_ns          = 0;
+ 	// Statistics (any thread).
+@@ -355,7 +355,7 @@ void SetNextPresentFrame(uint64_t frame) {
+ 	if (Enabled()) {
+-		Get().next_present_frame = frame;
++		Get().next_present_frame.store(frame, std::memory_order_release);
+ 	}
+ }
+ 
+@@ -365,25 +365,23 @@ uint64_t BeginPresent(VkSwapchainKHR swapchain) {
+ 		return 0;
+ 	}
+ 	auto& s = Get();
+-	s.mutex.lock();
++	std::lock_guard<std::mutex> lock(s.mutex);
+ 	if (s.swapchain != swapchain) {
+ 		return 0;
+ 	}
+-	const auto frame     = s.next_present_frame;
+-	s.next_present_frame = 0;
++	const auto frame = s.next_present_frame.exchange(0, std::memory_order_acq_rel);
+ 	if (frame == 0 || frame <= s.last_present_id) {
+ 		return 0;
+ 	}
+@@ -397,12 +395,12 @@ void EndPresent(VkSwapchainKHR swapchain, uint64_t present_id) {
+ 	if (!Enabled()) {
+ 		return;
+ 	}
+-	auto& s = Get();
++	auto&                       s = Get();
++	std::lock_guard<std::mutex> lock(s.mutex);
+ 	if (s.swapchain == swapchain) {
+ 		MarkLocked(s, present_id, VK_LATENCY_MARKER_PRESENT_END_NV);
+ 		Report(s);
+ 	}
+-	s.mutex.unlock();
+ }
+ 
+ } // namespace Libs::Graphics::LowLatency
+-- 
+2.55.0
