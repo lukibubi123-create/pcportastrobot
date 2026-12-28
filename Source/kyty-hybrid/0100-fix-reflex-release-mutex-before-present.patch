@@ -10,7 +10,8 @@ pending frame ID atomic across producer/presenter threads.
 
 ---
  src/graphics/presentation/window/lowLatency.cpp | 22 ++++++++++----------
- 1 file changed, 12 insertions(+), 13 deletions(-)
+ src/graphics/presentation/window/lowLatency.h   |  7 ++++---
+ 2 files changed, 16 insertions(+), 16 deletions(-)
 
 diff --git a/src/graphics/presentation/window/lowLatency.cpp b/src/graphics/presentation/window/lowLatency.cpp
 index fe23dea6..11111111 100644
@@ -70,5 +71,28 @@ index fe23dea6..11111111 100644
  }
  
  } // namespace Libs::Graphics::LowLatency
+diff --git a/src/graphics/presentation/window/lowLatency.h b/src/graphics/presentation/window/lowLatency.h
+index c30fd2b8..f52506e 100644
+--- a/src/graphics/presentation/window/lowLatency.h
++++ b/src/graphics/presentation/window/lowLatency.h
+@@ -24,8 +24,9 @@
+ // Every 10 s the presenter reads the driver's own per-frame reports (vkGetLatencyTimingsNV) and
+ // prints "LowLatency 10s: ..."; reports with filled timestamps are the proof the driver is acting
+-// on the markers. Calls naming the swapchain are serialized by one mutex (also held around
+-// vkQueuePresentKHR), as the swapchain is externally synchronized.
++// on the markers. Calls referencing s.swapchain serialize against OnSwapchainDestroyed via s.mutex,
++// without holding s.mutex across vkQueuePresentKHR so simulation/render-submit markers and
++// vkLatencySleepNV never stall behind VSync waits.
+ namespace Libs::Graphics::LowLatency {
+@@ -54,8 +55,8 @@ void                   EndCpuFlip(uint64_t frame);
+ // Presenter.
+ void SetNextPresentFrame(uint64_t frame);
+ // Around vkQueuePresentKHR (present thread): Begin returns the present ID to chain (0: none) and
+-// takes the swapchain mutex; End marks PRESENT_END and releases it.
++// marks PRESENT_START; End marks PRESENT_END and runs periodic reports (s.mutex is not held across
++// vkQueuePresentKHR).
+ [[nodiscard]] uint64_t BeginPresent(VkSwapchainKHR swapchain);
+ void EndPresent(VkSwapchainKHR swapchain, uint64_t present_id);
+
 -- 
 2.55.0
