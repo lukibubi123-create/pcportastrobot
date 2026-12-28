@@ -53,9 +53,10 @@ diff --git a/src/graphics/presentation/window/lowLatency.cpp b/src/graphics/pres
 index 11111111..33333333 100644
 --- a/src/graphics/presentation/window/lowLatency.cpp
 +++ b/src/graphics/presentation/window/lowLatency.cpp
-@@ -2,11 +2,14 @@
+@@ -2,12 +2,15 @@
  #include "graphics/presentation/window/lowLatency.h"
  
+ #include "graphics/host_gpu/renderer/frameGen.h"
  #include "graphics/host_gpu/vulkanCommon.h"
 +#include "graphics/presentation/window/latencyInterval.h"
  
