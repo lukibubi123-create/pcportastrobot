@@ -24,13 +24,6 @@ index fe23dea6..11111111 100644
  	uint64_t last_present_id    = 0;
  	int64_t  report_ns          = 0;
  	// Statistics (any thread).
-@@ -355,5 +355,5 @@ void SetNextPresentFrame(uint64_t frame) {
- 	if (Enabled()) {
--		Get().next_present_frame = frame;
-+		Get().next_present_frame.store(frame, std::memory_order_release);
- 	}
- }
- 
 @@ -351,7 +351,6 @@ uint64_t BeginPresent(VkSwapchainKHR swapchain) {
  	if (FrameGen::Active()) {
 -		auto& s              = Get();
@@ -40,6 +33,13 @@ index fe23dea6..11111111 100644
  		FrameGen::PresentStart(t_frame_gen_present);
  		return 0;
  	}
+@@ -355,5 +355,5 @@ void SetNextPresentFrame(uint64_t frame) {
+ 	if (Enabled()) {
+-		Get().next_present_frame = frame;
++		Get().next_present_frame.store(frame, std::memory_order_release);
+ 	}
+ }
+ 
 @@ -365,12 +365,11 @@ uint64_t BeginPresent(VkSwapchainKHR swapchain) {
  		return 0;
  	}
