@@ -16,7 +16,7 @@ diff --git a/src/graphics/presentation/window/lowLatency.cpp b/src/graphics/pres
 index fe23dea6..11111111 100644
 --- a/src/graphics/presentation/window/lowLatency.cpp
 +++ b/src/graphics/presentation/window/lowLatency.cpp
-@@ -31,7 +31,7 @@ struct State {
+@@ -31,6 +31,6 @@ struct State {
  	std::atomic<uint64_t> gpu_frame {0};
  	// Presenter.
 -	uint64_t next_present_frame = 0;
@@ -24,14 +24,14 @@ index fe23dea6..11111111 100644
  	uint64_t last_present_id    = 0;
  	int64_t  report_ns          = 0;
  	// Statistics (any thread).
-@@ -355,7 +355,7 @@ void SetNextPresentFrame(uint64_t frame) {
+@@ -355,5 +355,5 @@ void SetNextPresentFrame(uint64_t frame) {
  	if (Enabled()) {
 -		Get().next_present_frame = frame;
 +		Get().next_present_frame.store(frame, std::memory_order_release);
  	}
  }
  
-@@ -365,17 +365,15 @@ uint64_t BeginPresent(VkSwapchainKHR swapchain) {
+@@ -365,12 +365,11 @@ uint64_t BeginPresent(VkSwapchainKHR swapchain) {
  		return 0;
  	}
  	auto& s = Get();
@@ -46,7 +46,7 @@ index fe23dea6..11111111 100644
  	if (frame == 0 || frame <= s.last_present_id) {
  		return 0;
  	}
-@@ -397,10 +395,10 @@ void EndPresent(VkSwapchainKHR swapchain, uint64_t present_id) {
+@@ -397,13 +395,12 @@ void EndPresent(VkSwapchainKHR swapchain, uint64_t present_id) {
  	if (!Enabled()) {
  		return;
  	}
