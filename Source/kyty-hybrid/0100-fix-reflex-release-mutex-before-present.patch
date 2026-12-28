@@ -31,7 +31,7 @@ index fe23dea6..11111111 100644
  	}
  }
  
-@@ -365,25 +365,23 @@ uint64_t BeginPresent(VkSwapchainKHR swapchain) {
+@@ -365,17 +365,15 @@ uint64_t BeginPresent(VkSwapchainKHR swapchain) {
  		return 0;
  	}
  	auto& s = Get();
@@ -46,7 +46,7 @@ index fe23dea6..11111111 100644
  	if (frame == 0 || frame <= s.last_present_id) {
  		return 0;
  	}
-@@ -397,12 +395,12 @@ void EndPresent(VkSwapchainKHR swapchain, uint64_t present_id) {
+@@ -397,10 +395,10 @@ void EndPresent(VkSwapchainKHR swapchain, uint64_t present_id) {
  	if (!Enabled()) {
  		return;
  	}
