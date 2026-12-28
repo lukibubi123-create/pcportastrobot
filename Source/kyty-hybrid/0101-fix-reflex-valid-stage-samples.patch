@@ -53,7 +53,7 @@ diff --git a/src/graphics/presentation/window/lowLatency.cpp b/src/graphics/pres
 index 11111111..33333333 100644
 --- a/src/graphics/presentation/window/lowLatency.cpp
 +++ b/src/graphics/presentation/window/lowLatency.cpp
-@@ -2,12 +2,15 @@
+@@ -2,11 +2,14 @@
  #include "graphics/presentation/window/lowLatency.h"
  
  #include "graphics/host_gpu/vulkanCommon.h"
@@ -68,7 +68,7 @@ index 11111111..33333333 100644
  #include <mutex>
 +#include <string>
  #include <vector>
-@@ -96,6 +99,17 @@ void EndGuestFrame(uint64_t frame) {
+@@ -96,6 +99,16 @@ void EndGuestFrame(uint64_t frame) {
  	Mark(frame + 1, VK_LATENCY_MARKER_SIMULATION_START_NV);
  }
  
@@ -85,7 +85,7 @@ index 11111111..33333333 100644
  void Report(State& s) {
  	// Called with s.mutex held, from the presenter.
  	const auto now = NowNs();
-@@ -121,37 +135,22 @@ void Report(State& s) {
+@@ -121,39 +135,23 @@ void Report(State& s) {
  	if (!reports.empty()) {
  		s.timings(s.device, s.swapchain, &query);
  	}
