@@ -34,7 +34,7 @@ index fe23dea6..11111111 100644
  		return 0;
  	}
 @@ -355,5 +355,5 @@ void SetNextPresentFrame(uint64_t frame) {
- 	if (Enabled()) {
+ 	if (Counting()) {
 -		Get().next_present_frame = frame;
 +		Get().next_present_frame.store(frame, std::memory_order_release);
  	}
