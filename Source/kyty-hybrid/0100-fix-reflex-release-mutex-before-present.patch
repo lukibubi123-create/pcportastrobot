@@ -10,7 +10,7 @@ pending frame ID atomic across producer/presenter threads.
 
 ---
  src/graphics/presentation/window/lowLatency.cpp | 22 ++++++++++----------
- 1 file changed, 11 insertions(+), 11 deletions(-)
+ 1 file changed, 12 insertions(+), 13 deletions(-)
 
 diff --git a/src/graphics/presentation/window/lowLatency.cpp b/src/graphics/presentation/window/lowLatency.cpp
 index fe23dea6..11111111 100644
@@ -31,6 +31,15 @@ index fe23dea6..11111111 100644
  	}
  }
  
+@@ -351,7 +351,6 @@ uint64_t BeginPresent(VkSwapchainKHR swapchain) {
+ 	if (FrameGen::Active()) {
+-		auto& s              = Get();
+-		t_frame_gen_present  = s.next_present_frame;
+-		s.next_present_frame = 0;
++		t_frame_gen_present = Get().next_present_frame.exchange(0, std::memory_order_acq_rel);
+ 		FrameGen::PresentStart(t_frame_gen_present);
+ 		return 0;
+ 	}
 @@ -365,12 +365,11 @@ uint64_t BeginPresent(VkSwapchainKHR swapchain) {
  		return 0;
  	}
